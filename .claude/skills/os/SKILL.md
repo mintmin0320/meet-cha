@@ -56,6 +56,7 @@ python3 .claude/loop/bin/digest.py
 - 고치는 순서: 지침(md) → 플레이북 → 스크립트 → 훅. 뒤로 갈수록 강한 개입이라 근거도 더 필요하다.
 - 수정 대상은 `.claude/` 아래와 `CLAUDE.md` 뿐이다.
 - **상한을 강제한다**: `CLAUDE.md` 40줄, `OS.md` 150줄, `principles.md` 60줄. 초과하면 축약하거나 하위 문서로 내린다.
+  **단 기계가 써넣는 블록은 세지 않는다** — `CLAUDE.md` 끝의 `nextjs-agent-rules` 는 `next dev` 가 다시 붙이므로 지워도 돌아온다. 사람이 쓴 부분만 상한 대상이다.
   ```bash
   wc -l CLAUDE.md .claude/loop/OS.md .claude/loop/principles.md
   ```
@@ -70,6 +71,7 @@ python3 .claude/loop/bin/digest.py
 2. `.claude/loop/lessons.md` 에 승격된 배움을 `- [날짜] (근거 N회) 배움 — 그래서 이렇게 한다` 로 적는다.
 3. `.claude/loop/changelog.md` 에 한 줄: **무엇을 · 왜(어떤 데이터 근거로) · 되돌리는 법**.
 4. 구조가 바뀌었으면 `OS.md` 를 갱신한다. 실측·로그는 `OS.md` 에 넣지 않는다 (헌법과 실측이 어긋나는 drift 방지).
+5. **`next.md` 의 「`/os` 가 봐야 할 것」에서 이번에 처리한 항목을 지운다.** `/dev` 가 신고하는 창구는 거기뿐이라, 반영하고도 안 지우면 다음 회전이 **이미 끝난 일을 다시 인계한다.** 실제로 그렇게 돼서 열린 gotcha 가 0건인데 "2건 열려 있으니 `/os` 를 돌려라"는 잘못된 권고가 나갔다(2026-08-16). 남은 항목이 없으면 그 절을 통째로 지운다.
 
 ## 5. 보고
 

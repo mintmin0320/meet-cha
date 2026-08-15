@@ -35,11 +35,13 @@ python3 .claude/loop/bin/digest.py --brief
 | 에러 수정 | `.claude/skills/dev/modes/fix.md` | 동작이 기대와 다르다 |
 | 기능 개발 | `.claude/skills/dev/modes/feature.md` | 없던 걸 만든다 |
 | 리팩토링 | `.claude/skills/dev/modes/refactor.md` | 동작은 그대로, 구조를 바꾼다 |
-| 재작성 | `.claude/skills/dev/modes/rebuild.md` | 옛 프로젝트의 동작을 새 코드로 옮긴다 |
+| 재작성 | `.claude/skills/dev/modes/rebuild.md` | 옛 프로젝트를 원본 삼아 새 제품의 조각을 짓는다 |
 | 기타 | `.claude/skills/dev/modes/misc.md` | 위 넷이 아니다 (조사·설정·문서·정리) |
 
+**코드를 안 짜고 설계 결정만 하는 회전**(네이밍·용어 확정, 범위 계약, 데이터 모양 결정)은 기타가 아니라 **그 결정이 속한 모드**로 간다. 결정은 곧 그 모드의 작업이라 같은 기준으로 판정돼야 한다.
+
 재작성은 **여러 회전에 걸친다.** 한 회전은 `.claude/loop/inventory.md` 의 조각 하나를 처리하는 것으로 끝난다.
-조각의 동작을 확정한 뒤부터는 기능 개발 모드와 같은 걸음이지만, **완료 판정 기준은 "요구를 만족하나"가 아니라 "옛 동작과 같나"** 다.
+조각의 동작을 확정한 뒤부터는 기능 개발 모드와 같은 걸음이고, **완료 판정 기준도 "새 제품 스펙을 만족하나"** 다 — 이 프로젝트는 제품이 바뀌었으므로 옛 동작과 대조해 판정하지 않는다(`rebuild.md` 갈래 B).
 
 **고른 모드의 플레이북만 읽는다.** 넷 다 읽지 않는다 — 안 쓸 컨텍스트는 소음이다.
 
