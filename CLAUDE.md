@@ -33,3 +33,13 @@
 
 - 작업이 끝나면 **반드시 꼬리를 남긴다**: 실행 기록 + 다음 작업 인계(`.claude/loop/next.md`).
 - 기록은 `.claude/loop/` 아래에 모인다. 집계·계산은 `.claude/loop/bin/` 스크립트(결정적)가 한다.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+# This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
