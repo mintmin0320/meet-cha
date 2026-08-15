@@ -1,0 +1,4 @@
+# 머신 로컬 경로가 들어가므로 추적하지 않는다 (다른 머신에서 깨진다)
+.claude/loop/sources.json
+
+.DS_Store

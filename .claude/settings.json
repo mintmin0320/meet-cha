@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python3 .claude/loop/bin/digest.py:*)",
+      "Bash(python3 .claude/loop/bin/record_run.py:*)",
+      "Bash(python3 .claude/loop/bin/record_gotcha.py:*)"
+    ]
+  }
+}
