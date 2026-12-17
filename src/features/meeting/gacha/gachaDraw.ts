@@ -7,7 +7,7 @@ import {
   type Gacha,
   type GachaDraw,
 } from "./gacha"
-import { meetingStore } from "./meetingStore"
+import { meetingStore } from "../meetingStore"
 
 /**
  * 캡슐 하나를 뽑아 결과를 박는다. **어느 캡슐이 나올지는 서버가 정한다** —

@@ -9,12 +9,16 @@ import { truncate } from "@/shared/lib/truncate"
 import { Button, pinnedToBottom } from "@/shared/ui/Button"
 import { Modal } from "@/shared/ui/Modal"
 
-import { PRIZE_MAX_LENGTH } from "../gacha"
+import { PRIZE_MAX_LENGTH } from "../../gacha/gacha"
 import type { TripStepResult } from "../trip"
 import { registerPrize } from "../tripActions"
 
-import { GachaMachine, mintLabelPosition, mintLabelStyle } from "./GachaMachine"
-import { useErrorToast } from "./useErrorToast"
+import {
+  GachaMachine,
+  mintLabelPosition,
+  mintLabelStyle,
+} from "../../gacha/ui/GachaMachine"
+import { useErrorToast } from "../../ui/useErrorToast"
 
 type PrizeStepProps = {
   meetingId: string

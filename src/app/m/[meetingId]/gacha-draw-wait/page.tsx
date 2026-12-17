@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation"
 
-import { readTripSeat } from "@/features/meeting/tripAccess"
-import { GachaWait } from "@/features/meeting/ui/GachaWait"
+import { readTripSeat } from "@/features/meeting/trip/tripAccess"
+import { GachaWait } from "@/features/meeting/gacha/ui/GachaWait"
 
 export default async function GachaDrawWaitPage({
   params,

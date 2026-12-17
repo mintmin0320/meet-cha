@@ -1,4 +1,4 @@
-import type { Gacha } from "./gacha"
+import type { Gacha } from "../gacha/gacha"
 
 /**
  * 여정(trip) — **가는 사람이 처음부터 정해진** 약속의 진행.

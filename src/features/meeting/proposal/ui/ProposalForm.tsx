@@ -4,8 +4,8 @@ import { useActionState, useState } from "react"
 
 import { AddressSearch, type PickedAddress } from "@/shared/ui/AddressSearch"
 
-import { PLACE_LABEL_MAX_LENGTH, type ProposalResult } from "../meeting"
-import { submitProposal } from "../meetingActions"
+import { PLACE_LABEL_MAX_LENGTH, type ProposalResult } from "../../meeting"
+import { submitProposal } from "../../meetingActions"
 
 import { proposalKindLabel } from "./proposalCopy"
 

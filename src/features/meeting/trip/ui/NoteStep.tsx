@@ -10,7 +10,7 @@ import { NOTE_MAX_LENGTH, type TripStepResult } from "../trip"
 import { saveNote } from "../tripActions"
 
 import { presetNotes } from "./noteCopy"
-import { useErrorToast } from "./useErrorToast"
+import { useErrorToast } from "../../ui/useErrorToast"
 
 type NoteStepProps = {
   meetingId: string

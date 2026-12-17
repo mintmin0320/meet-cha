@@ -2,9 +2,9 @@
 
 import { useActionState } from "react"
 
-import { PRIZE_MAX_LENGTH } from "../gacha"
-import type { ProposalResult } from "../meeting"
-import { setPrize } from "../meetingActions"
+import { PRIZE_MAX_LENGTH } from "../../gacha/gacha"
+import type { ProposalResult } from "../../meeting"
+import { setPrize } from "../../meetingActions"
 
 type PrizeFormProps = {
   meetingId: string

@@ -13,7 +13,7 @@ import { startTrip } from "../tripActions"
 
 import { LocationField } from "./LocationField"
 import { RouteSearching } from "./RouteSearching"
-import { useErrorToast } from "./useErrorToast"
+import { useErrorToast } from "../../ui/useErrorToast"
 
 type FieldName = "departure" | "spot"
 

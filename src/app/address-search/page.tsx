@@ -1,4 +1,4 @@
-import { TripStartForm } from "@/features/meeting/ui/TripStartForm"
+import { TripStartForm } from "@/features/meeting/trip/ui/TripStartForm"
 import { FlowTitle } from "@/shared/ui/FlowTitle"
 
 export default function AddressSearchPage() {

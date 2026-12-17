@@ -1,4 +1,4 @@
-import { Splash } from "@/features/meeting/ui/Splash"
+import { Splash } from "@/features/meeting/trip/ui/Splash"
 
 export default function Home() {
   return <Splash />

@@ -2,7 +2,7 @@ import { notFound, redirect } from "next/navigation"
 
 import { meetingStore } from "@/features/meeting/meetingStore"
 import { readSeatToken } from "@/features/meeting/participantSession"
-import { GachaRoom } from "@/features/meeting/ui/GachaRoom"
+import { GachaRoom } from "@/features/meeting/proposal/ui/GachaRoom"
 
 export default async function GachaPage({
   params,

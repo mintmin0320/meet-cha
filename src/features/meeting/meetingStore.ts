@@ -1,6 +1,6 @@
 import { randomBytes, randomUUID } from "node:crypto"
 
-import type { Gacha, GachaDraw } from "./gacha"
+import type { Gacha, GachaDraw } from "./gacha/gacha"
 import {
   MEETING_CAPACITY,
   roleForSeat,
@@ -11,7 +11,7 @@ import {
   type Place,
   type SeatClaim,
 } from "./meeting"
-import type { Route, Trip } from "./trip"
+import type { Route, Trip } from "./trip/trip"
 
 /**
  * 약속 저장소 — **1차 임시 구현(서버 메모리)**.

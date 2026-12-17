@@ -1,8 +1,8 @@
 import Link from "next/link"
 
 import type { BurdenVerdict } from "../burden"
-import { gachaStage, type GachaStage } from "../gacha"
-import type { Proposal } from "../meeting"
+import { gachaStage, type GachaStage } from "../../gacha/gacha"
+import type { Proposal } from "../../meeting"
 
 import { proposalKindLabel } from "./proposalCopy"
 

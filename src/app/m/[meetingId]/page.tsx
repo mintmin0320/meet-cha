@@ -3,10 +3,14 @@ import { notFound, redirect } from "next/navigation"
 import { MEETING_CAPACITY } from "@/features/meeting/meeting"
 import { meetingStore } from "@/features/meeting/meetingStore"
 import { readSeatToken } from "@/features/meeting/participantSession"
-import { selectedRoute, tripStep, tripStepPath } from "@/features/meeting/trip"
+import {
+  selectedRoute,
+  tripStep,
+  tripStepPath,
+} from "@/features/meeting/trip/trip"
 import { JoinGate } from "@/features/meeting/ui/JoinGate"
-import { MeetingRoom } from "@/features/meeting/ui/MeetingRoom"
-import { TripDrawRoom } from "@/features/meeting/ui/TripDrawRoom"
+import { MeetingRoom } from "@/features/meeting/proposal/ui/MeetingRoom"
+import { TripDrawRoom } from "@/features/meeting/trip/ui/TripDrawRoom"
 import { TripJoinGate } from "@/features/meeting/ui/TripJoinGate"
 import { AutoRefresh } from "@/shared/ui/AutoRefresh"
 

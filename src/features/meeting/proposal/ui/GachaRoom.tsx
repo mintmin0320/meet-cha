@@ -4,12 +4,12 @@ import { AutoRefresh } from "@/shared/ui/AutoRefresh"
 
 import { judgeProposal } from "../burden"
 import { burdenMeasurer } from "../burdenMeasurer"
-import { gachaStage } from "../gacha"
-import type { Meeting, Participant, Proposal } from "../meeting"
-import { drawGacha } from "../meetingActions"
+import { gachaStage } from "../../gacha/gacha"
+import type { Meeting, Participant, Proposal } from "../../meeting"
+import { drawGacha } from "../../meetingActions"
 
-import { GachaMachine } from "./GachaMachine"
-import { GachaReveal } from "./GachaReveal"
+import { GachaMachine } from "../../gacha/ui/GachaMachine"
+import { GachaReveal } from "../../gacha/ui/GachaReveal"
 import { PrizeForm } from "./PrizeForm"
 
 type GachaRoomProps = {

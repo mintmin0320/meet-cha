@@ -1,8 +1,8 @@
 import Image from "next/image"
 
 import { meetingInviteUrl } from "@/features/meeting/meeting"
-import { readTravelerSeat } from "@/features/meeting/tripAccess"
-import { ShareButton } from "@/features/meeting/ui/ShareButton"
+import { readTravelerSeat } from "@/features/meeting/trip/tripAccess"
+import { ShareButton } from "@/features/meeting/trip/ui/ShareButton"
 import { AutoRefresh } from "@/shared/ui/AutoRefresh"
 
 export default async function SharePage({

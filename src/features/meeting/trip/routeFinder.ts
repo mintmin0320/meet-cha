@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto"
 
-import type { Place } from "./meeting"
+import type { Place } from "../meeting"
 import { markBestRoute, type Route, type Transport } from "./trip"
 
 /**

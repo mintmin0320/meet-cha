@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import type { Gacha } from "./gacha"
+import type { Gacha } from "../gacha/gacha"
 import {
   NOTE_MAX_LENGTH,
   checkNote,

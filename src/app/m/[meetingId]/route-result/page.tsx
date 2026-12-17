@@ -1,6 +1,6 @@
-import { selectedRoute, tripStepPath } from "@/features/meeting/trip"
-import { readTravelerSeat } from "@/features/meeting/tripAccess"
-import { RouteResult } from "@/features/meeting/ui/RouteResult"
+import { selectedRoute, tripStepPath } from "@/features/meeting/trip/trip"
+import { readTravelerSeat } from "@/features/meeting/trip/tripAccess"
+import { RouteResult } from "@/features/meeting/trip/ui/RouteResult"
 import { FlowTitle } from "@/shared/ui/FlowTitle"
 
 /** 주소 끝의 괄호 안(동·건물명)이 있으면 그걸 짧은 이름으로 쓴다. */

@@ -6,12 +6,12 @@ import { useFormStatus } from "react-dom"
 
 import { Button, pinnedToBottom } from "@/shared/ui/Button"
 
-import type { CapsuleColor } from "../gacha"
+import type { CapsuleColor } from "../../gacha/gacha"
 import { drawTripGacha } from "../tripActions"
 
 import { BurdenAnalogy } from "./BurdenAnalogy"
-import { CapsuleCardModal } from "./CapsuleCardModal"
-import { GachaMachine } from "./GachaMachine"
+import { CapsuleCardModal } from "../../gacha/ui/CapsuleCardModal"
+import { GachaMachine } from "../../gacha/ui/GachaMachine"
 
 type TripDrawRoomProps = {
   meetingId: string

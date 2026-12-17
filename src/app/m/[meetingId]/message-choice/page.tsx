@@ -1,5 +1,5 @@
-import { readTravelerSeat } from "@/features/meeting/tripAccess"
-import { NoteStep } from "@/features/meeting/ui/NoteStep"
+import { readTravelerSeat } from "@/features/meeting/trip/tripAccess"
+import { NoteStep } from "@/features/meeting/trip/ui/NoteStep"
 import { FlowTitle } from "@/shared/ui/FlowTitle"
 
 export default async function MessageChoicePage({

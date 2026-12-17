@@ -7,7 +7,7 @@ import {
   meetingInviteUrl,
   type Meeting,
   type Participant,
-} from "../meeting"
+} from "../../meeting"
 
 import { DepartureForm } from "./DepartureForm"
 import { ProposalForm } from "./ProposalForm"

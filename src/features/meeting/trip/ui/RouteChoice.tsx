@@ -8,7 +8,7 @@ import type { Route, TripStepResult } from "../trip"
 import { chooseRoute } from "../tripActions"
 
 import { RouteCard } from "./RouteCard"
-import { useErrorToast } from "./useErrorToast"
+import { useErrorToast } from "../../ui/useErrorToast"
 
 type RouteChoiceProps = {
   meetingId: string

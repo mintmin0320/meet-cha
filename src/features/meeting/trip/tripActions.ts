@@ -3,11 +3,11 @@
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 
-import { checkPrize, PRIZE_MAX_LENGTH, type PrizeCheck } from "./gacha"
-import { drawCapsule } from "./gachaDraw"
-import { checkPlaceAddress, type Place } from "./meeting"
-import { meetingStore } from "./meetingStore"
-import { readSeatToken, seatCookie } from "./participantSession"
+import { checkPrize, PRIZE_MAX_LENGTH, type PrizeCheck } from "../gacha/gacha"
+import { drawCapsule } from "../gacha/gachaDraw"
+import { checkPlaceAddress, type Place } from "../meeting"
+import { meetingStore } from "../meetingStore"
+import { readSeatToken, seatCookie } from "../participantSession"
 import { routeFinder } from "./routeFinder"
 import {
   checkNote,

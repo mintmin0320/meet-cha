@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import { judgeProposal, pickFarther, type BurdenMeasurer } from "./burden"
-import type { Meeting, Place, Proposal } from "./meeting"
+import type { Meeting, Place, Proposal } from "../meeting"
 
 const of = (participantId: string, durationMinutes: number) => ({
   participantId,

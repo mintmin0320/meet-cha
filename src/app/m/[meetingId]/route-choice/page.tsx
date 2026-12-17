@@ -1,9 +1,9 @@
 import Image from "next/image"
 
-import { ROUTES_ARE_PROVISIONAL } from "@/features/meeting/routeFinder"
-import { readTravelerSeat } from "@/features/meeting/tripAccess"
-import { LocationField } from "@/features/meeting/ui/LocationField"
-import { RouteChoice } from "@/features/meeting/ui/RouteChoice"
+import { ROUTES_ARE_PROVISIONAL } from "@/features/meeting/trip/routeFinder"
+import { readTravelerSeat } from "@/features/meeting/trip/tripAccess"
+import { LocationField } from "@/features/meeting/trip/ui/LocationField"
+import { RouteChoice } from "@/features/meeting/trip/ui/RouteChoice"
 import { FlowTitle } from "@/shared/ui/FlowTitle"
 
 export default async function RouteChoicePage({

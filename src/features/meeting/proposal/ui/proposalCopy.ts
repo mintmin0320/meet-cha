@@ -1,4 +1,4 @@
-import type { ProposalKind } from "../meeting"
+import type { ProposalKind } from "../../meeting"
 
 /**
  * 제안 종류를 화면 말로 옮긴다.

@@ -1,4 +1,4 @@
-import type { Meeting, Place, Proposal } from "./meeting"
+import type { Meeting, Place, Proposal } from "../meeting"
 
 /**
  * 이동 부담(burden) — "누가 더 멀리 가나"를 재는 지표.

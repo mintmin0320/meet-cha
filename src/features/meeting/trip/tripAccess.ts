@@ -1,8 +1,8 @@
 import { notFound, redirect } from "next/navigation"
 
-import type { Meeting, Participant, Proposal } from "./meeting"
-import { meetingStore } from "./meetingStore"
-import { readSeatToken } from "./participantSession"
+import type { Meeting, Participant, Proposal } from "../meeting"
+import { meetingStore } from "../meetingStore"
+import { readSeatToken } from "../participantSession"
 import { tripStep, tripStepPath, type Trip, type TripStep } from "./trip"
 
 export type TripSeat = {

@@ -4,10 +4,10 @@ import { refresh } from "next/cache"
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 
-import { judgeProposal } from "./burden"
-import { burdenMeasurer } from "./burdenMeasurer"
-import { checkPrize, PRIZE_MAX_LENGTH, type PrizeCheck } from "./gacha"
-import { drawCapsule } from "./gachaDraw"
+import { judgeProposal } from "./proposal/burden"
+import { burdenMeasurer } from "./proposal/burdenMeasurer"
+import { checkPrize, PRIZE_MAX_LENGTH, type PrizeCheck } from "./gacha/gacha"
+import { drawCapsule } from "./gacha/gachaDraw"
 import {
   checkPlaceAddress,
   checkPlaceLabel,

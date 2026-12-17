@@ -1,7 +1,7 @@
 import { BASE_URL } from "@/shared/config/env"
 
-import type { Gacha } from "./gacha"
-import type { Trip } from "./trip"
+import type { Gacha } from "./gacha/gacha"
+import type { Trip } from "./trip/trip"
 
 /**
  * 약속(meeting) — 주고받기가 일어나는 단위.
