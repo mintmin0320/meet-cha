@@ -1,5 +1,6 @@
-# 머신 로컬 경로가 들어가므로 추적하지 않는다 (다른 머신에서 깨진다)
-.claude/loop/sources.json
+# 작업 기록·인계·미정 기획은 이 머신에만 둔다 (공개 저장소에 올리지 않는다)
+.claude/loop/
+docs/product-brief.md
 
 .DS_Store
 
