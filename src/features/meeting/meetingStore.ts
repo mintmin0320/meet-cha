@@ -1,5 +1,6 @@
 import { randomBytes, randomUUID } from "node:crypto"
 
+import type { Gacha, GachaDraw } from "./gacha"
 import {
   MEETING_CAPACITY,
   roleForSeat,
@@ -10,6 +11,7 @@ import {
   type Place,
   type SeatClaim,
 } from "./meeting"
+import type { Route, Trip } from "./trip"
 
 /**
  * 약속 저장소 — **1차 임시 구현(서버 메모리)**.
@@ -38,14 +40,37 @@ function createMeetingId(): string {
 }
 
 function cloneProposal(proposal: Proposal): Proposal {
-  return { ...proposal, place: { ...proposal.place } }
+  return {
+    ...proposal,
+    place: { ...proposal.place },
+    gacha: proposal.gacha && {
+      ...proposal.gacha,
+      draw: proposal.gacha.draw && { ...proposal.gacha.draw },
+    },
+  }
+}
+
+function cloneParticipant(participant: Participant): Participant {
+  return {
+    ...participant,
+    departure: participant.departure ? { ...participant.departure } : null,
+  }
+}
+
+function cloneRoute(route: Route): Route {
+  return { ...route, transports: [...route.transports] }
+}
+
+function cloneTrip(trip: Trip): Trip {
+  return { ...trip, routes: trip.routes.map(cloneRoute) }
 }
 
 function clone(meeting: Meeting): Meeting {
   return {
     ...meeting,
-    participants: meeting.participants.map((participant) => ({ ...participant })),
+    participants: meeting.participants.map(cloneParticipant),
     proposals: meeting.proposals.map(cloneProposal),
+    trip: meeting.trip && cloneTrip(meeting.trip),
   }
 }
 
@@ -62,6 +87,7 @@ export const meetingStore = {
       id: createMeetingId(),
       participants: [],
       proposals: [],
+      trip: null,
       createdAt: new Date().toISOString(),
     }
     meetings.set(meeting.id, meeting)
@@ -81,23 +107,43 @@ export const meetingStore = {
   async claimSeat(meetingId: string): Promise<SeatClaim> {
     const meeting = meetings.get(meetingId)
     if (!meeting) return { status: "notFound" }
-    if (meeting.participants.length >= MEETING_CAPACITY) return { status: "full" }
+    if (meeting.participants.length >= MEETING_CAPACITY)
+      return { status: "full" }
 
     const participant: Participant = {
       id: randomUUID(),
       role: roleForSeat(meeting.participants.length),
       token: randomBytes(32).toString("base64url"),
+      departure: null,
       joinedAt: new Date().toISOString(),
     }
     meeting.participants.push(participant)
-    return { status: "claimed", participant: { ...participant } }
+    return { status: "claimed", participant: cloneParticipant(participant) }
+  },
+
+  /** 참가자의 출발 지점을 정하거나 바꾼다. 누구 것인지는 부르는 쪽이 신원을 확인해 넘긴다. */
+  async setDeparture(
+    meetingId: string,
+    participantId: string,
+    departure: Place,
+  ): Promise<Participant | null> {
+    const participant = meetings
+      .get(meetingId)
+      ?.participants.find((candidate) => candidate.id === participantId)
+    if (!participant) return null
+
+    participant.departure = { ...departure }
+    return cloneParticipant(participant)
   },
 
   /**
    * 제안을 이력 끝에 붙인다. 자리와 달리 **정원이 없어** 경합이 없다 —
    * 낼 자격이 있는지는 부르는 쪽(서버 액션)이 신원을 확인해 판정한다.
    */
-  async addProposal(meetingId: string, input: NewProposal): Promise<Proposal | null> {
+  async addProposal(
+    meetingId: string,
+    input: NewProposal,
+  ): Promise<Proposal | null> {
     const meeting = meetings.get(meetingId)
     if (!meeting) return null
 
@@ -106,10 +152,77 @@ export const meetingStore = {
       participantId: input.participantId,
       kind: input.kind,
       place: { ...input.place },
+      gacha: null,
       createdAt: new Date().toISOString(),
     }
     meeting.proposals.push(proposal)
     return cloneProposal(proposal)
+  },
+
+  /**
+   * 제안에 조건을 건다. **이미 걸려 있으면 덮어쓰지 않고 null** — 있는지 보는 것과 거는 것이
+   * 갈라지면 두 번 눌렀을 때 조건이 바뀐다.
+   */
+  async setPrize(
+    meetingId: string,
+    proposalId: string,
+    input: { prizeById: string; prize: string },
+  ): Promise<Gacha | null> {
+    const proposal = meetings
+      .get(meetingId)
+      ?.proposals.find((candidate) => candidate.id === proposalId)
+    if (!proposal || proposal.gacha) return null
+
+    proposal.gacha = {
+      prizeById: input.prizeById,
+      prize: input.prize,
+      draw: null,
+    }
+    return { ...proposal.gacha }
+  },
+
+  /**
+   * 뽑은 결과를 박는다. **한 번 뽑히면 다시 뽑히지 않는다** — 이미 결과가 있으면 그걸 돌려준다.
+   * 다시 뽑아 마음에 드는 걸 고를 수 있으면 뽑기가 아니다.
+   */
+  async recordDraw(
+    meetingId: string,
+    proposalId: string,
+    draw: GachaDraw,
+  ): Promise<GachaDraw | null> {
+    const gacha = meetings
+      .get(meetingId)
+      ?.proposals.find((candidate) => candidate.id === proposalId)?.gacha
+    if (!gacha) return null
+
+    gacha.draw ??= { ...draw }
+    return { ...gacha.draw }
+  },
+
+  /** 약속에 여정을 붙인다. 이미 있으면 덮어쓰지 않고 null. */
+  async setTrip(meetingId: string, trip: Trip): Promise<Trip | null> {
+    const meeting = meetings.get(meetingId)
+    if (!meeting || meeting.trip) return null
+
+    meeting.trip = cloneTrip(trip)
+    return cloneTrip(meeting.trip)
+  },
+
+  /** 후보 가운데 하나를 고른다. 후보에 없는 경로면 null. */
+  async selectRoute(meetingId: string, routeId: string): Promise<Trip | null> {
+    const trip = meetings.get(meetingId)?.trip
+    if (!trip || !trip.routes.some((route) => route.id === routeId)) return null
+
+    trip.selectedRouteId = routeId
+    return cloneTrip(trip)
+  },
+
+  async setNote(meetingId: string, note: string): Promise<Trip | null> {
+    const trip = meetings.get(meetingId)?.trip
+    if (!trip) return null
+
+    trip.note = note
+    return cloneTrip(trip)
   },
 
   async findParticipantByToken(
@@ -119,6 +232,6 @@ export const meetingStore = {
     const participant = meetings
       .get(meetingId)
       ?.participants.find((candidate) => candidate.token === token)
-    return participant ? { ...participant } : null
+    return participant ? cloneParticipant(participant) : null
   },
 }

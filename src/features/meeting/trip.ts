@@ -1,0 +1,92 @@
+import type { Gacha } from "./gacha"
+
+/**
+ * 여정(trip) — **가는 사람이 처음부터 정해진** 약속의 진행.
+ *
+ * 한 사람이 만날 곳까지 가는 경로를 고르고, 뽑기에 조건을 걸고, 한마디를 붙여 링크를 보낸다.
+ * 받은 사람은 뽑기만 한다. 제안을 주고받아 누가 더 멀리 가는지 가리는 흐름과 달리
+ * 여기서는 가는 쪽이 곧 조건을 거는 쪽이다.
+ */
+
+/** 경로를 이루는 교통수단. */
+export type Transport =
+  "subway" | "cityBus" | "intercityBus" | "expressBus" | "train" | "air"
+
+/** 경로 후보 하나. */
+export type Route = {
+  id: string
+  transports: Transport[]
+  durationMinutes: number
+  fareWon: number
+  transferCount: number
+  /** 후보 가운데 가장 빨리 닿는 경로 */
+  isBest: boolean
+}
+
+export type Trip = {
+  /** 가는 사람. 이 사람이 뽑기에 조건을 건다. */
+  travelerId: string
+  /** 만날 곳을 담은 제안 */
+  proposalId: string
+  routes: Route[]
+  selectedRouteId: string | null
+  /** 링크를 받는 사람에게 남기는 한마디 */
+  note: string | null
+}
+
+/** 여정의 걸음 가운데 폼이 서버에서 돌려받는 것. 성공하면 다음 화면으로 넘어가 돌려줄 말이 없다. */
+export type TripStepResult = {
+  error: string | null
+}
+
+export const NOTE_MAX_LENGTH = 50
+
+export type NoteCheck =
+  { ok: true; note: string } | { ok: false; reason: "empty" | "tooLong" }
+
+export function checkNote(value: unknown): NoteCheck {
+  if (typeof value !== "string") return { ok: false, reason: "empty" }
+
+  const note = value.trim()
+  if (note.length === 0) return { ok: false, reason: "empty" }
+  if (note.length > NOTE_MAX_LENGTH) return { ok: false, reason: "tooLong" }
+
+  return { ok: true, note }
+}
+
+export function selectedRoute(trip: Trip): Route | null {
+  return trip.routes.find((route) => route.id === trip.selectedRouteId) ?? null
+}
+
+/** 후보 가운데 가장 빠른 경로에 표시를 붙인다. 같은 시간이면 앞선 것 하나만. */
+export function markBestRoute(routes: Omit<Route, "isBest">[]): Route[] {
+  const fastest = Math.min(...routes.map((route) => route.durationMinutes))
+  const bestIndex = routes.findIndex(
+    (route) => route.durationMinutes === fastest,
+  )
+  return routes.map((route, index) => ({
+    ...route,
+    isBest: index === bestIndex,
+  }))
+}
+
+/** 가는 사람이 지금 해야 할 걸음. 화면 이동과 서버 액션이 같은 판정을 쓴다. */
+export type TripStep = "chooseRoute" | "setPrize" | "writeNote" | "share"
+
+export function tripStep(trip: Trip, gacha: Gacha | null): TripStep {
+  if (!selectedRoute(trip)) return "chooseRoute"
+  if (!gacha) return "setPrize"
+  if (!trip.note) return "writeNote"
+  return "share"
+}
+
+const stepSegment: Record<TripStep, string> = {
+  chooseRoute: "route-choice",
+  setPrize: "gacha-create",
+  writeNote: "message-choice",
+  share: "share",
+}
+
+export function tripStepPath(meetingId: string, step: TripStep): string {
+  return `/m/${meetingId}/${stepSegment[step]}`
+}

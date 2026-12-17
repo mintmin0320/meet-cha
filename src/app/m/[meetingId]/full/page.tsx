@@ -6,7 +6,8 @@ export default function MeetingFullPage() {
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-3 p-6">
       <h1 className="font-title text-2xl">자리가 다 찼어요</h1>
       <p className="text-sm text-neutral-500">
-        이 약속에는 이미 {MEETING_CAPACITY}명이 들어와 있어요. 새 약속을 만들어 보세요.
+        이 약속에는 이미 {MEETING_CAPACITY}명이 들어와 있어요. 새 약속을 만들어
+        보세요.
       </p>
     </main>
   )

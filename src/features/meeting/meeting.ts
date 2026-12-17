@@ -1,5 +1,8 @@
 import { BASE_URL } from "@/shared/config/env"
 
+import type { Gacha } from "./gacha"
+import type { Trip } from "./trip"
+
 /**
  * 약속(meeting) — 주고받기가 일어나는 단위.
  *
@@ -22,6 +25,11 @@ export type Participant = {
    * Supabase 를 붙일 때 익명 인증 세션이 이 자리를 대신한다.
    */
   token: string
+  /**
+   * 이 사람이 어디서 오는지. 이동 부담을 재는 기준점이다.
+   * **본인 화면에만 보여 준다** — 집 주소일 수 있어 상대에게는 정했는지 여부만 알린다.
+   */
+  departure: Place | null
   joinedAt: string
 }
 
@@ -30,6 +38,11 @@ export type Meeting = {
   participants: Participant[]
   /** 주고받은 제안이 쌓이는 이력. 최신이 뒤로 간다. */
   proposals: Proposal[]
+  /**
+   * 가는 사람이 처음부터 정해진 약속이면 그 진행이 여기 담긴다.
+   * 제안을 주고받아 정하는 약속은 null 이다.
+   */
+  trip: Trip | null
   createdAt: string
 }
 
@@ -48,16 +61,20 @@ export type ProposalKind = "reach" | "spot"
 /**
  * 제안이 가리키는 장소.
  *
- * 지금은 사람이 적은 한 줄뿐이다. 주소 검색(#10)·좌표 변환(#11)이 붙으면
- * `roadAddress`·`coordinates` 가 **이 안으로** 들어온다 — 그때 `place` 라는
- * 필드 이름과 호출부는 그대로 두고 내용만 자란다.
+ * `label` 은 화면에 보이는 한 줄, `roadAddress` 는 주소 검색으로 고른 주소다.
+ * 사람이 손으로만 적은 장소는 주소가 없다 — 그런 장소는 이동 부담을 잴 수 없다.
+ * 좌표 변환(#11)이 붙으면 `coordinates` 가 **이 안으로** 들어온다.
  */
 export type Place = {
   label: string
+  roadAddress?: string
 }
 
 /** 한 줄로 읽히는 길이까지만 받는다. 서버가 판정하고, 폼은 같은 값을 힌트로만 쓴다. */
 export const PLACE_LABEL_MAX_LENGTH = 30
+
+/** 주소 검색이 돌려주는 값의 상한. 실제 도로명 주소는 이보다 한참 짧다. */
+export const PLACE_ADDRESS_MAX_LENGTH = 100
 
 export type Proposal = {
   id: string
@@ -65,6 +82,8 @@ export type Proposal = {
   participantId: string
   kind: ProposalKind
   place: Place
+  /** 이 제안에 붙은 뽑기. 조건이 걸리기 전에는 없다. */
+  gacha: Gacha | null
   createdAt: string
 }
 
@@ -87,17 +106,31 @@ export function isProposalKind(value: unknown): value is ProposalKind {
 
 /** 장소 한 줄 검사 결과. 판정을 화면 문구와 분리해 두면 문구가 바뀌어도 규칙은 그대로다. */
 export type PlaceLabelCheck =
-  | { ok: true; label: string }
-  | { ok: false; reason: "empty" | "tooLong" }
+  { ok: true; label: string } | { ok: false; reason: "empty" | "tooLong" }
 
 export function checkPlaceLabel(value: unknown): PlaceLabelCheck {
   if (typeof value !== "string") return { ok: false, reason: "empty" }
 
   const label = value.trim()
   if (label.length === 0) return { ok: false, reason: "empty" }
-  if (label.length > PLACE_LABEL_MAX_LENGTH) return { ok: false, reason: "tooLong" }
+  if (label.length > PLACE_LABEL_MAX_LENGTH)
+    return { ok: false, reason: "tooLong" }
 
   return { ok: true, label }
+}
+
+/**
+ * 주소 검색으로 고른 주소 검사. 화면의 검색 위젯을 거치지 않고도 값이 올 수 있어
+ * 서버가 모양만은 본다. **실재하는 주소인지는 여기서 알 수 없다** — 좌표 변환이 붙으면 거기서 걸러진다.
+ */
+export function checkPlaceAddress(value: unknown): string | null {
+  if (typeof value !== "string") return null
+
+  const address = value.trim()
+  if (address.length === 0 || address.length > PLACE_ADDRESS_MAX_LENGTH)
+    return null
+
+  return address
 }
 
 /** 자리 배정 순서가 곧 역할이다. 첫 자리가 약속을 만든 사람. */

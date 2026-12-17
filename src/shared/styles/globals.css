@@ -1,3 +1,16 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer utilities {
+  /* 뽑는 버튼에만 쓰는 네 가지 캡슐색 띠 */
+  .bg-capsule-gradient {
+    background: linear-gradient(
+      to right,
+      #f8d169 3%,
+      #fc9a7b 27%,
+      #95acff 72%,
+      #77dbce 96%
+    );
+  }
+}
