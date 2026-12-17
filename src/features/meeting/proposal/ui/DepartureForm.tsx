@@ -5,7 +5,7 @@ import { startTransition, useActionState, useState } from "react"
 import { AddressSearch, type PickedAddress } from "@/shared/ui/AddressSearch"
 
 import type { ProposalResult } from "../../meeting"
-import { setDeparture } from "../../meetingActions"
+import { setDeparture } from "../proposalActions"
 
 type DepartureFormProps = {
   meetingId: string

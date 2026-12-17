@@ -6,7 +6,7 @@ import { judgeProposal } from "../burden"
 import { burdenMeasurer } from "../burdenMeasurer"
 import { gachaStage } from "../../gacha/gacha"
 import type { Meeting, Participant, Proposal } from "../../meeting"
-import { drawGacha } from "../../meetingActions"
+import { drawGacha } from "../proposalActions"
 
 import { GachaMachine } from "../../gacha/ui/GachaMachine"
 import { GachaReveal } from "../../gacha/ui/GachaReveal"

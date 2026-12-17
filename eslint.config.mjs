@@ -27,7 +27,8 @@ const eslintConfig = defineConfig([
     },
   },
 
-  // features 끼리의 가로 참조도 막는다. 공유가 필요하면 shared 로 내린다.
+  // features 는 위층(app)을 몰라야 한다.
+  // 기능 폴더가 지금은 meeting 하나라 features 끼리의 가로 참조 규칙은 아직 없다 — 둘째 기능이 생길 때 정한다.
   {
     files: ["src/features/**/*.{ts,tsx}"],
     rules: {
