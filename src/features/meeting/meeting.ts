@@ -28,6 +28,8 @@ export type Participant = {
 export type Meeting = {
   id: string
   participants: Participant[]
+  /** 주고받은 제안이 쌓이는 이력. 최신이 뒤로 간다. */
+  proposals: Proposal[]
   createdAt: string
 }
 
@@ -36,6 +38,67 @@ export type SeatClaim =
   | { status: "claimed"; participant: Participant }
   | { status: "full" }
   | { status: "notFound" }
+
+/**
+ * 제안의 종류. 두 갈래를 각각 다른 개념으로 두지 않고 한 줄기에 쌓는다 —
+ * "여기까지 갈게"와 "여기서 만나자"는 서로에게 답이 되는 같은 대화의 수(手)다.
+ */
+export type ProposalKind = "reach" | "spot"
+
+/**
+ * 제안이 가리키는 장소.
+ *
+ * 지금은 사람이 적은 한 줄뿐이다. 주소 검색(#10)·좌표 변환(#11)이 붙으면
+ * `roadAddress`·`coordinates` 가 **이 안으로** 들어온다 — 그때 `place` 라는
+ * 필드 이름과 호출부는 그대로 두고 내용만 자란다.
+ */
+export type Place = {
+  label: string
+}
+
+/** 한 줄로 읽히는 길이까지만 받는다. 서버가 판정하고, 폼은 같은 값을 힌트로만 쓴다. */
+export const PLACE_LABEL_MAX_LENGTH = 30
+
+export type Proposal = {
+  id: string
+  /** 누가 냈나. 자리(participant)를 가리키지 사람을 가리키지 않는다. */
+  participantId: string
+  kind: ProposalKind
+  place: Place
+  createdAt: string
+}
+
+/** 제안 폼이 서버에서 돌려받는 것. 성공하면 돌려줄 말이 없다. */
+export type ProposalResult = {
+  error: string | null
+}
+
+/**
+ * 제안은 **두 사람이 다 모인 뒤부터** 열린다.
+ * 주고받는 제품이라 받을 사람이 없는 동안의 제안은 성립하지 않는다.
+ */
+export function isProposalOpen(meeting: Meeting): boolean {
+  return meeting.participants.length >= MEETING_CAPACITY
+}
+
+export function isProposalKind(value: unknown): value is ProposalKind {
+  return value === "reach" || value === "spot"
+}
+
+/** 장소 한 줄 검사 결과. 판정을 화면 문구와 분리해 두면 문구가 바뀌어도 규칙은 그대로다. */
+export type PlaceLabelCheck =
+  | { ok: true; label: string }
+  | { ok: false; reason: "empty" | "tooLong" }
+
+export function checkPlaceLabel(value: unknown): PlaceLabelCheck {
+  if (typeof value !== "string") return { ok: false, reason: "empty" }
+
+  const label = value.trim()
+  if (label.length === 0) return { ok: false, reason: "empty" }
+  if (label.length > PLACE_LABEL_MAX_LENGTH) return { ok: false, reason: "tooLong" }
+
+  return { ok: true, label }
+}
 
 /** 자리 배정 순서가 곧 역할이다. 첫 자리가 약속을 만든 사람. */
 export function roleForSeat(seatIndex: number): ParticipantRole {

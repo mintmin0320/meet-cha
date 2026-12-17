@@ -1,5 +1,8 @@
 import { MEETING_CAPACITY, meetingInviteUrl, type Meeting, type Participant } from "../meeting"
 
+import { ProposalForm } from "./ProposalForm"
+import { ProposalHistory } from "./ProposalHistory"
+
 type MeetingRoomProps = {
   meeting: Meeting
   me: Participant
@@ -11,8 +14,8 @@ const roleLabel: Record<Participant["role"], string> = {
 }
 
 /**
- * 약속 화면 — 아직은 "내가 이 약속의 누구인가" 까지만 보여준다.
- * 제안 주고받기(#28)·부담 판정(#29)이 이 자리 위에 얹힌다.
+ * 약속 화면. 혼자인 동안은 초대 링크만, 둘이 모이면 제안을 주고받는다.
+ * 부담 판정(#29)이 이 이력 위에 얹힌다.
  */
 export function MeetingRoom({ meeting, me }: MeetingRoomProps) {
   const inviteUrl = meetingInviteUrl(meeting.id)
@@ -36,7 +39,10 @@ export function MeetingRoom({ meeting, me }: MeetingRoomProps) {
           </p>
         </section>
       ) : (
-        <p className="text-sm">두 사람이 다 모였다.</p>
+        <section className="flex flex-col gap-4">
+          <ProposalHistory proposals={meeting.proposals} meId={me.id} />
+          <ProposalForm meetingId={meeting.id} />
+        </section>
       )}
     </main>
   )

@@ -5,6 +5,9 @@ import {
   roleForSeat,
   type Meeting,
   type Participant,
+  type Proposal,
+  type ProposalKind,
+  type Place,
   type SeatClaim,
 } from "./meeting"
 
@@ -34,8 +37,23 @@ function createMeetingId(): string {
     .toString()
 }
 
+function cloneProposal(proposal: Proposal): Proposal {
+  return { ...proposal, place: { ...proposal.place } }
+}
+
 function clone(meeting: Meeting): Meeting {
-  return { ...meeting, participants: meeting.participants.map((p) => ({ ...p })) }
+  return {
+    ...meeting,
+    participants: meeting.participants.map((participant) => ({ ...participant })),
+    proposals: meeting.proposals.map(cloneProposal),
+  }
+}
+
+/** 저장소에 넘기는 제안. id·시각은 저장소가 매긴다. */
+type NewProposal = {
+  participantId: string
+  kind: ProposalKind
+  place: Place
 }
 
 export const meetingStore = {
@@ -43,6 +61,7 @@ export const meetingStore = {
     const meeting: Meeting = {
       id: createMeetingId(),
       participants: [],
+      proposals: [],
       createdAt: new Date().toISOString(),
     }
     meetings.set(meeting.id, meeting)
@@ -72,6 +91,25 @@ export const meetingStore = {
     }
     meeting.participants.push(participant)
     return { status: "claimed", participant: { ...participant } }
+  },
+
+  /**
+   * 제안을 이력 끝에 붙인다. 자리와 달리 **정원이 없어** 경합이 없다 —
+   * 낼 자격이 있는지는 부르는 쪽(서버 액션)이 신원을 확인해 판정한다.
+   */
+  async addProposal(meetingId: string, input: NewProposal): Promise<Proposal | null> {
+    const meeting = meetings.get(meetingId)
+    if (!meeting) return null
+
+    const proposal: Proposal = {
+      id: randomUUID(),
+      participantId: input.participantId,
+      kind: input.kind,
+      place: { ...input.place },
+      createdAt: new Date().toISOString(),
+    }
+    meeting.proposals.push(proposal)
+    return cloneProposal(proposal)
   },
 
   async findParticipantByToken(
