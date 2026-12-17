@@ -46,3 +46,6 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 !.env.example
+
+# 옛 프로젝트의 뽑기 그림 — 공개 허락 전이라 저장소에 올리지 않는다 (이 머신에만 있다)
+/public/gacha/
