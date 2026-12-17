@@ -7,6 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "vitest run",
+    "check": "pnpm lint && pnpm typecheck && pnpm test",
     "format": "prettier --write ."
   },
   "dependencies": {
@@ -16,6 +19,7 @@
     "react-daum-postcode": "^4.0.0",
     "react-dom": "19.2.8",
     "react-hot-toast": "^2.6.0",
+    "server-only": "^0.0.1",
     "tailwind-merge": "^2.6.1",
     "zustand": "^5.0.15"
   },
@@ -31,7 +35,8 @@
     "prettier": "^3.9.6",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "tailwindcss": "3.4.19",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
   },
   "packageManager": "pnpm@10.11.1"
 }
