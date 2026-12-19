@@ -81,7 +81,7 @@ export async function startTrip(
   })
 
   const cookieStore = await cookies()
-  cookieStore.set(seatCookie(meeting.id, traveler.token))
+  cookieStore.set(seatCookie(meeting.id, claim.token))
 
   redirect(tripStepPath(meeting.id, "chooseRoute"))
 }

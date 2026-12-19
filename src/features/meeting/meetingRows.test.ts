@@ -1,0 +1,123 @@
+import { describe, expect, it } from "vitest"
+
+import {
+  MEETING_COLUMNS,
+  toGacha,
+  toMeeting,
+  type GachaRow,
+  type MeetingRow,
+} from "./meetingRows"
+
+const undrawn: GachaRow = {
+  prize_by_id: "p-host",
+  prize: "밥 사기",
+  drawn_capsule: null,
+  drawn_prize: null,
+  drawn_by_id: null,
+  drawn_at: null,
+}
+
+function meetingRow(overrides: Partial<MeetingRow> = {}): MeetingRow {
+  return {
+    id: "abc",
+    created_at: "2026-12-19T00:00:00+00:00",
+    participants: [],
+    proposals: [],
+    trips: null,
+    ...overrides,
+  }
+}
+
+describe("저장된 행을 약속으로 읽는다", () => {
+  it("자리 번호가 곧 역할이다 — 0 번이 만든 쪽, 1 번이 초대받은 쪽", () => {
+    const meeting = toMeeting(
+      meetingRow({
+        // 조회는 순서를 보장하지 않는다. 뒤집혀 와도 자리 순서로 세운다.
+        participants: [
+          { id: "g", seat: 1, departure: null, joined_at: "t2" },
+          { id: "h", seat: 0, departure: null, joined_at: "t1" },
+        ],
+      }),
+    )
+
+    expect(
+      meeting.participants.map((participant) => [
+        participant.id,
+        participant.role,
+      ]),
+    ).toEqual([
+      ["h", "host"],
+      ["g", "guest"],
+    ])
+  })
+
+  it("제안은 쌓인 순서대로 이력이 된다", () => {
+    const proposal = (id: string, seq: number) => ({
+      id,
+      seq,
+      participant_id: "h",
+      kind: "spot" as const,
+      place: { label: id },
+      created_at: "t",
+      gachas: null,
+    })
+
+    const meeting = toMeeting(
+      meetingRow({ proposals: [proposal("둘째", 8), proposal("첫째", 3)] }),
+    )
+
+    expect(meeting.proposals.map((item) => item.id)).toEqual(["첫째", "둘째"])
+  })
+
+  it("여정이 없는 약속은 여정이 null 이다", () => {
+    expect(toMeeting(meetingRow()).trip).toBeNull()
+    expect(toMeeting(meetingRow({ trips: [] })).trip).toBeNull()
+  })
+
+  it("여정은 객체로 와도 배열로 와도 같은 것으로 읽는다", () => {
+    const trip = {
+      traveler_id: "h",
+      proposal_id: "p",
+      routes: [],
+      selected_route_id: null,
+      note: null,
+    }
+
+    expect(toMeeting(meetingRow({ trips: trip })).trip).toEqual(
+      toMeeting(meetingRow({ trips: [trip] })).trip,
+    )
+  })
+})
+
+describe("뽑기를 읽는다", () => {
+  it("조건만 걸리고 아직 안 뽑혔으면 결과가 없다", () => {
+    expect(toGacha(undrawn)).toEqual({
+      prizeById: "p-host",
+      prize: "밥 사기",
+      draw: null,
+    })
+  })
+
+  it("뽑혔으면 그 순간의 캡슐·내용물·뽑은 사람·시각이 결과로 남는다", () => {
+    expect(
+      toGacha({
+        ...undrawn,
+        drawn_capsule: "orange",
+        drawn_prize: "영화 티켓 반띵",
+        drawn_by_id: "p-guest",
+        drawn_at: "2026-12-19T01:00:00+00:00",
+      }).draw,
+    ).toEqual({
+      capsule: "orange",
+      prize: "영화 티켓 반띵",
+      drawnById: "p-guest",
+      drawnAt: "2026-12-19T01:00:00+00:00",
+    })
+  })
+})
+
+describe("조회하는 칸", () => {
+  it("자리 토큰의 해시는 읽어 오지 않는다 — 화면까지 갈 길을 아예 만들지 않는다", () => {
+    expect(MEETING_COLUMNS).not.toContain("token")
+  })
+})

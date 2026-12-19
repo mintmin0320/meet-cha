@@ -21,11 +21,6 @@ export type Participant = {
   id: string
   role: ParticipantRole
   /**
-   * 이 자리의 주인임을 증명하는 값. httpOnly 쿠키에만 담고 화면으로 내려보내지 않는다.
-   * Supabase 를 붙일 때 익명 인증 세션이 이 자리를 대신한다.
-   */
-  token: string
-  /**
    * 이 사람이 어디서 오는지. 이동 부담을 재는 기준점이다.
    * **본인 화면에만 보여 준다** — 집 주소일 수 있어 상대에게는 정했는지 여부만 알린다.
    */
@@ -48,7 +43,8 @@ export type Meeting = {
 
 /** 빈 자리를 차지하려는 시도의 결과. */
 export type SeatClaim =
-  | { status: "claimed"; participant: Participant }
+  /** `token` 은 자리의 주인임을 증명하는 값이다. 여기서 한 번만 나오고, httpOnly 쿠키에만 담는다. */
+  | { status: "claimed"; participant: Participant; token: string }
   | { status: "full" }
   | { status: "notFound" }
 

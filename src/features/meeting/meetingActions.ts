@@ -22,7 +22,7 @@ export async function createMeeting(): Promise<never> {
   }
 
   const store = await cookies()
-  store.set(seatCookie(meeting.id, claim.participant.token))
+  store.set(seatCookie(meeting.id, claim.token))
 
   redirect(`/m/${meeting.id}`)
 }
@@ -49,7 +49,7 @@ export async function joinMeeting(formData: FormData): Promise<never> {
   if (claim.status === "notFound") redirect(`/m/${meetingId}`)
 
   const cookieStore = await cookies()
-  cookieStore.set(seatCookie(meetingId, claim.participant.token))
+  cookieStore.set(seatCookie(meetingId, claim.token))
 
   redirect(`/m/${meetingId}`)
 }

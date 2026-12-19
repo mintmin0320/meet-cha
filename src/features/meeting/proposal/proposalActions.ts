@@ -92,7 +92,7 @@ export async function submitProposal(
       : { label: place.label },
   })
 
-  // 저장소가 Next 캐시 밖(서버 메모리)이라 무효화할 캐시가 없다.
+  // 저장소 조회는 Next 캐시를 거치지 않아(매번 DB 에서 새로 읽는다) 무효화할 캐시가 없다.
   // 필요한 건 현재 라우트를 다시 렌더해 받는 것뿐이다.
   refresh()
   return { error: null }

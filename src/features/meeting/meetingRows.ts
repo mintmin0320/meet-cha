@@ -1,0 +1,140 @@
+import type { Gacha, GachaDraw } from "./gacha/gacha"
+import {
+  roleForSeat,
+  type Meeting,
+  type Participant,
+  type Place,
+  type Proposal,
+  type ProposalKind,
+} from "./meeting"
+import type { Route, Trip } from "./trip/trip"
+
+/**
+ * 저장된 행을 약속으로 읽는 규칙.
+ *
+ * 테이블의 모양(snake_case, 흩어진 뽑기 결과 칸)을 아는 곳은 여기와 저장소뿐이다.
+ * 화면과 규칙은 `meeting.ts` 의 모양만 본다.
+ */
+
+export type ParticipantRow = {
+  id: string
+  seat: number
+  departure: Place | null
+  joined_at: string
+}
+
+export type GachaRow = {
+  prize_by_id: string
+  prize: string
+  drawn_capsule: GachaDraw["capsule"] | null
+  drawn_prize: string | null
+  drawn_by_id: string | null
+  drawn_at: string | null
+}
+
+export type ProposalRow = {
+  id: string
+  seq: number
+  participant_id: string
+  kind: ProposalKind
+  place: Place
+  created_at: string
+  /** 하나뿐인 관계라 객체로 오지만, 조회 방식에 따라 배열로도 온다. */
+  gachas?: GachaRow | GachaRow[] | null
+}
+
+export type TripRow = {
+  traveler_id: string
+  proposal_id: string
+  routes: Route[]
+  selected_route_id: string | null
+  note: string | null
+}
+
+export type MeetingRow = {
+  id: string
+  created_at: string
+  participants: ParticipantRow[]
+  proposals: ProposalRow[]
+  trips: TripRow | TripRow[] | null
+}
+
+/** 조회에 쓰는 칸 목록. **자리 토큰의 해시는 읽어 오지 않는다.** */
+export const PARTICIPANT_COLUMNS = "id, seat, departure, joined_at"
+export const GACHA_COLUMNS =
+  "prize_by_id, prize, drawn_capsule, drawn_prize, drawn_by_id, drawn_at"
+export const PROPOSAL_COLUMNS =
+  "id, seq, participant_id, kind, place, created_at"
+export const TRIP_COLUMNS =
+  "traveler_id, proposal_id, routes, selected_route_id, note"
+export const MEETING_COLUMNS = `id, created_at, participants(${PARTICIPANT_COLUMNS}), proposals(${PROPOSAL_COLUMNS}, gachas(${GACHA_COLUMNS})), trips(${TRIP_COLUMNS})`
+
+function single<T>(value: T | T[] | null | undefined): T | null {
+  if (Array.isArray(value)) return value[0] ?? null
+  return value ?? null
+}
+
+export function toParticipant(row: ParticipantRow): Participant {
+  return {
+    id: row.id,
+    role: roleForSeat(row.seat),
+    departure: row.departure,
+    joinedAt: row.joined_at,
+  }
+}
+
+export function toGachaDraw(row: GachaRow): GachaDraw | null {
+  if (!row.drawn_at || !row.drawn_capsule || !row.drawn_by_id) return null
+  if (row.drawn_prize === null) return null
+
+  return {
+    capsule: row.drawn_capsule,
+    prize: row.drawn_prize,
+    drawnById: row.drawn_by_id,
+    drawnAt: row.drawn_at,
+  }
+}
+
+export function toGacha(row: GachaRow): Gacha {
+  return {
+    prizeById: row.prize_by_id,
+    prize: row.prize,
+    draw: toGachaDraw(row),
+  }
+}
+
+export function toProposal(row: ProposalRow): Proposal {
+  const gacha = single(row.gachas)
+  return {
+    id: row.id,
+    participantId: row.participant_id,
+    kind: row.kind,
+    place: row.place,
+    gacha: gacha && toGacha(gacha),
+    createdAt: row.created_at,
+  }
+}
+
+export function toTrip(row: TripRow): Trip {
+  return {
+    travelerId: row.traveler_id,
+    proposalId: row.proposal_id,
+    routes: row.routes,
+    selectedRouteId: row.selected_route_id,
+    note: row.note,
+  }
+}
+
+export function toMeeting(row: MeetingRow): Meeting {
+  const trip = single(row.trips)
+  return {
+    id: row.id,
+    // 자리 순서가 곧 역할이고, 제안은 쌓인 순서가 곧 이력이다. 조회가 순서를 보장하지 않아 여기서 세운다.
+    participants: [...row.participants]
+      .sort((a, b) => a.seat - b.seat)
+      .map(toParticipant),
+    proposals: [...row.proposals].sort((a, b) => a.seq - b.seq).map(toProposal),
+    trip: trip && toTrip(trip),
+    createdAt: row.created_at,
+  }
+}

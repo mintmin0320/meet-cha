@@ -1,11 +1,12 @@
 import "server-only"
 
-import { randomBytes, randomUUID } from "node:crypto"
+import { createHash, randomBytes } from "node:crypto"
+
+import { supabaseServer } from "@/shared/lib/supabaseServer"
 
 import type { Gacha, GachaDraw } from "./gacha/gacha"
 import {
   MEETING_CAPACITY,
-  roleForSeat,
   type Meeting,
   type Participant,
   type Proposal,
@@ -13,67 +14,63 @@ import {
   type Place,
   type SeatClaim,
 } from "./meeting"
-import type { Route, Trip } from "./trip/trip"
+import {
+  GACHA_COLUMNS,
+  MEETING_COLUMNS,
+  PARTICIPANT_COLUMNS,
+  PROPOSAL_COLUMNS,
+  TRIP_COLUMNS,
+  toGacha,
+  toGachaDraw,
+  toMeeting,
+  toParticipant,
+  toProposal,
+  toTrip,
+  type GachaRow,
+  type MeetingRow,
+  type ParticipantRow,
+  type ProposalRow,
+  type TripRow,
+} from "./meetingRows"
+import type { Trip } from "./trip/trip"
 
 /**
- * 약속 저장소 — **1차 임시 구현(서버 메모리)**.
+ * 약속 저장소 — Supabase(Postgres).
  *
- * Supabase 는 1차에 붙이지 않기로 했다(`.claude/loop/inventory.md` 「현재 단계」).
- * 그래서 여기만 갈아끼우면 되도록 호출부는 전부 async 인터페이스로만 이 모듈을 본다.
+ * 서버에서만 부른다. 호출부는 이 모듈의 async 인터페이스만 보고, 테이블 모양은 모른다.
+ * 테이블 정의는 `supabase/migrations/` 에 있다.
  *
- * 서버에서만 부를 것. 개발 서버를 재시작하면 내용이 사라진다.
+ * **쪼개지면 안 되는 규칙은 DB 제약에 맡긴다** — 「확인하고 나서 쓰는」 두 걸음으로 나누면
+ * 동시에 들어온 요청 둘이 같이 통과한다. 그래서 일단 쓰고, 제약에 걸렸는지로 판정한다.
  */
 
-type MeetingTable = Map<string, Meeting>
+/** Postgres 오류 코드. */
+const UNIQUE_VIOLATION = "23505"
+const FOREIGN_KEY_VIOLATION = "23503"
+/** 번호 모양이 아닌 값을 번호 칸에 댔다. 주소로 들어온 엉뚱한 값이 여기 걸린다 — 없는 것으로 친다. */
+const INVALID_TEXT_REPRESENTATION = "22P02"
 
-// Next 개발 서버는 모듈을 다시 평가하므로, 전역에 고정해 두지 않으면 자리 배정이 리로드마다 초기화된다.
-const globalForMeetings = globalThis as typeof globalThis & {
-  meetingTable?: MeetingTable
+type StoreError = { code?: string; message: string }
+
+/** 예상한 갈래가 아닌 오류는 삼키지 않는다. 조용히 null 을 돌려주면 「없다」와 「고장 났다」가 섞인다. */
+function fail(doing: string, error: StoreError): never {
+  throw new Error(
+    `약속 저장소: ${doing} 실패 (${error.code ?? "?"}) ${error.message}`,
+  )
 }
-
-const meetings: MeetingTable = (globalForMeetings.meetingTable ??= new Map())
 
 /** 주소창에 그대로 노출되는 값이라 짧고 읽기 쉬운 문자만 쓴다. */
 function createMeetingId(): string {
   const alphabet = "abcdefghjkmnpqrstuvwxyz23456789"
-  return Array.from(randomBytes(10), (byte) => alphabet[byte % alphabet.length])
-    .join("")
-    .toString()
+  return Array.from(
+    randomBytes(10),
+    (byte) => alphabet[byte % alphabet.length],
+  ).join("")
 }
 
-function cloneProposal(proposal: Proposal): Proposal {
-  return {
-    ...proposal,
-    place: { ...proposal.place },
-    gacha: proposal.gacha && {
-      ...proposal.gacha,
-      draw: proposal.gacha.draw && { ...proposal.gacha.draw },
-    },
-  }
-}
-
-function cloneParticipant(participant: Participant): Participant {
-  return {
-    ...participant,
-    departure: participant.departure ? { ...participant.departure } : null,
-  }
-}
-
-function cloneRoute(route: Route): Route {
-  return { ...route, transports: [...route.transports] }
-}
-
-function cloneTrip(trip: Trip): Trip {
-  return { ...trip, routes: trip.routes.map(cloneRoute) }
-}
-
-function clone(meeting: Meeting): Meeting {
-  return {
-    ...meeting,
-    participants: meeting.participants.map(cloneParticipant),
-    proposals: meeting.proposals.map(cloneProposal),
-    trip: meeting.trip && cloneTrip(meeting.trip),
-  }
+/** 자리 토큰은 원문을 저장하지 않는다. 저장소가 새도 남의 자리에 앉을 수 없게. */
+function hashToken(token: string): string {
+  return createHash("sha256").update(token).digest("hex")
 }
 
 /** 저장소에 넘기는 제안. id·시각은 저장소가 매긴다. */
@@ -83,44 +80,78 @@ type NewProposal = {
   place: Place
 }
 
+/** 그 제안이 그 약속의 것인지. 남의 약속 번호에 제안 번호를 끼워 넣는 걸 막는다. */
+async function proposalBelongs(
+  meetingId: string,
+  proposalId: string,
+): Promise<boolean> {
+  const { data, error } = await supabaseServer()
+    .from("proposals")
+    .select("id")
+    .eq("id", proposalId)
+    .eq("meeting_id", meetingId)
+    .maybeSingle()
+  if (error) {
+    if (error.code === INVALID_TEXT_REPRESENTATION) return false
+    fail("제안 확인", error)
+  }
+  return data !== null
+}
+
 export const meetingStore = {
   async create(): Promise<Meeting> {
-    const meeting: Meeting = {
-      id: createMeetingId(),
+    const { data, error } = await supabaseServer()
+      .from("meetings")
+      .insert({ id: createMeetingId() })
+      .select("id, created_at")
+      .single<{ id: string; created_at: string }>()
+    if (error) fail("약속 만들기", error)
+
+    return {
+      id: data.id,
       participants: [],
       proposals: [],
       trip: null,
-      createdAt: new Date().toISOString(),
+      createdAt: data.created_at,
     }
-    meetings.set(meeting.id, meeting)
-    return clone(meeting)
   },
 
   async find(meetingId: string): Promise<Meeting | null> {
-    const meeting = meetings.get(meetingId)
-    return meeting ? clone(meeting) : null
+    const { data, error } = await supabaseServer()
+      .from("meetings")
+      .select(MEETING_COLUMNS)
+      .eq("id", meetingId)
+      .maybeSingle<MeetingRow>()
+    if (error) fail("약속 읽기", error)
+
+    return data && toMeeting(data)
   },
 
   /**
-   * 빈 자리 하나를 차지한다. **정원 검사와 자리 추가가 갈라지면 안 되는 자리**라
-   * 서비스가 아니라 저장소가 통째로 들고 있는다 — Supabase 로 옮길 때 여기가
-   * 트랜잭션/유니크 제약으로 바뀌면 되고, 호출부는 손대지 않는다.
+   * 빈 자리 하나를 차지한다. **정원 검사와 자리 추가가 갈라지면 안 되는 자리**다.
+   * 앞 자리부터 넣어 보고, 「그 자리는 이미 있다」는 제약에 걸리면 다음 자리로 간다.
+   * 동시에 여럿이 들어와도 한 자리에 한 사람만 앉는다.
+   *
+   * 자리 토큰의 원문은 여기서 한 번만 돌려준다. 부르는 쪽이 쿠키에 심는다.
    */
   async claimSeat(meetingId: string): Promise<SeatClaim> {
-    const meeting = meetings.get(meetingId)
-    if (!meeting) return { status: "notFound" }
-    if (meeting.participants.length >= MEETING_CAPACITY)
-      return { status: "full" }
+    const token = randomBytes(32).toString("base64url")
 
-    const participant: Participant = {
-      id: randomUUID(),
-      role: roleForSeat(meeting.participants.length),
-      token: randomBytes(32).toString("base64url"),
-      departure: null,
-      joinedAt: new Date().toISOString(),
+    for (let seat = 0; seat < MEETING_CAPACITY; seat += 1) {
+      const { data, error } = await supabaseServer()
+        .from("participants")
+        .insert({ meeting_id: meetingId, seat, token_hash: hashToken(token) })
+        .select(PARTICIPANT_COLUMNS)
+        .single<ParticipantRow>()
+
+      if (!error) {
+        return { status: "claimed", participant: toParticipant(data), token }
+      }
+      if (error.code === FOREIGN_KEY_VIOLATION) return { status: "notFound" }
+      if (error.code !== UNIQUE_VIOLATION) fail("자리 배정", error)
     }
-    meeting.participants.push(participant)
-    return { status: "claimed", participant: cloneParticipant(participant) }
+
+    return { status: "full" }
   },
 
   /** 참가자의 출발 지점을 정하거나 바꾼다. 누구 것인지는 부르는 쪽이 신원을 확인해 넘긴다. */
@@ -129,13 +160,19 @@ export const meetingStore = {
     participantId: string,
     departure: Place,
   ): Promise<Participant | null> {
-    const participant = meetings
-      .get(meetingId)
-      ?.participants.find((candidate) => candidate.id === participantId)
-    if (!participant) return null
+    const { data, error } = await supabaseServer()
+      .from("participants")
+      .update({ departure })
+      .eq("id", participantId)
+      .eq("meeting_id", meetingId)
+      .select(PARTICIPANT_COLUMNS)
+      .maybeSingle<ParticipantRow>()
+    if (error) {
+      if (error.code === INVALID_TEXT_REPRESENTATION) return null
+      fail("출발 지점 저장", error)
+    }
 
-    participant.departure = { ...departure }
-    return cloneParticipant(participant)
+    return data && toParticipant(data)
   },
 
   /**
@@ -146,94 +183,157 @@ export const meetingStore = {
     meetingId: string,
     input: NewProposal,
   ): Promise<Proposal | null> {
-    const meeting = meetings.get(meetingId)
-    if (!meeting) return null
-
-    const proposal: Proposal = {
-      id: randomUUID(),
-      participantId: input.participantId,
-      kind: input.kind,
-      place: { ...input.place },
-      gacha: null,
-      createdAt: new Date().toISOString(),
+    const { data, error } = await supabaseServer()
+      .from("proposals")
+      .insert({
+        meeting_id: meetingId,
+        participant_id: input.participantId,
+        kind: input.kind,
+        place: input.place,
+      })
+      .select(PROPOSAL_COLUMNS)
+      .single<ProposalRow>()
+    if (error) {
+      if (
+        error.code === FOREIGN_KEY_VIOLATION ||
+        error.code === INVALID_TEXT_REPRESENTATION
+      )
+        return null
+      fail("제안 저장", error)
     }
-    meeting.proposals.push(proposal)
-    return cloneProposal(proposal)
+
+    return toProposal(data)
   },
 
   /**
-   * 제안에 조건을 건다. **이미 걸려 있으면 덮어쓰지 않고 null** — 있는지 보는 것과 거는 것이
-   * 갈라지면 두 번 눌렀을 때 조건이 바뀐다.
+   * 제안에 조건을 건다. **이미 걸려 있으면 덮어쓰지 않고 null** — 제안 하나에 뽑기는 하나뿐이라는
+   * 제약이 막는다. 두 번 눌러도 처음 건 조건이 남는다.
    */
   async setPrize(
     meetingId: string,
     proposalId: string,
     input: { prizeById: string; prize: string },
   ): Promise<Gacha | null> {
-    const proposal = meetings
-      .get(meetingId)
-      ?.proposals.find((candidate) => candidate.id === proposalId)
-    if (!proposal || proposal.gacha) return null
+    if (!(await proposalBelongs(meetingId, proposalId))) return null
 
-    proposal.gacha = {
-      prizeById: input.prizeById,
-      prize: input.prize,
-      draw: null,
+    const { data, error } = await supabaseServer()
+      .from("gachas")
+      .insert({
+        proposal_id: proposalId,
+        prize_by_id: input.prizeById,
+        prize: input.prize,
+      })
+      .select(GACHA_COLUMNS)
+      .single<GachaRow>()
+    if (error) {
+      if (error.code === UNIQUE_VIOLATION) return null
+      fail("조건 걸기", error)
     }
-    return { ...proposal.gacha }
+
+    return toGacha(data)
   },
 
   /**
-   * 뽑은 결과를 박는다. **한 번 뽑히면 다시 뽑히지 않는다** — 이미 결과가 있으면 그걸 돌려준다.
-   * 다시 뽑아 마음에 드는 걸 고를 수 있으면 뽑기가 아니다.
+   * 뽑은 결과를 박는다. **한 번 뽑히면 다시 뽑히지 않는다** — 「아직 안 뽑힌」 행만 고치고,
+   * 이미 결과가 있으면 그걸 돌려준다. 다시 뽑아 마음에 드는 걸 고를 수 있으면 뽑기가 아니다.
    */
   async recordDraw(
     meetingId: string,
     proposalId: string,
     draw: GachaDraw,
   ): Promise<GachaDraw | null> {
-    const gacha = meetings
-      .get(meetingId)
-      ?.proposals.find((candidate) => candidate.id === proposalId)?.gacha
-    if (!gacha) return null
+    if (!(await proposalBelongs(meetingId, proposalId))) return null
 
-    gacha.draw ??= { ...draw }
-    return { ...gacha.draw }
+    const written = await supabaseServer()
+      .from("gachas")
+      .update({
+        drawn_capsule: draw.capsule,
+        drawn_prize: draw.prize,
+        drawn_by_id: draw.drawnById,
+        drawn_at: draw.drawnAt,
+      })
+      .eq("proposal_id", proposalId)
+      .is("drawn_at", null)
+      .select(GACHA_COLUMNS)
+      .maybeSingle<GachaRow>()
+    if (written.error) fail("뽑기 결과 저장", written.error)
+    if (written.data) return toGachaDraw(written.data)
+
+    // 고친 행이 없다 — 조건이 안 걸렸거나, 누가 먼저 뽑았다.
+    const existing = await supabaseServer()
+      .from("gachas")
+      .select(GACHA_COLUMNS)
+      .eq("proposal_id", proposalId)
+      .maybeSingle<GachaRow>()
+    if (existing.error) fail("뽑기 결과 읽기", existing.error)
+
+    return existing.data && toGachaDraw(existing.data)
   },
 
   /** 약속에 여정을 붙인다. 이미 있으면 덮어쓰지 않고 null. */
   async setTrip(meetingId: string, trip: Trip): Promise<Trip | null> {
-    const meeting = meetings.get(meetingId)
-    if (!meeting || meeting.trip) return null
+    const { data, error } = await supabaseServer()
+      .from("trips")
+      .insert({
+        meeting_id: meetingId,
+        traveler_id: trip.travelerId,
+        proposal_id: trip.proposalId,
+        routes: trip.routes,
+        selected_route_id: trip.selectedRouteId,
+        note: trip.note,
+      })
+      .select(TRIP_COLUMNS)
+      .single<TripRow>()
+    if (error) {
+      if (
+        error.code === UNIQUE_VIOLATION ||
+        error.code === FOREIGN_KEY_VIOLATION
+      )
+        return null
+      fail("여정 저장", error)
+    }
 
-    meeting.trip = cloneTrip(trip)
-    return cloneTrip(meeting.trip)
+    return toTrip(data)
   },
 
-  /** 후보 가운데 하나를 고른다. 후보에 없는 경로면 null. */
+  /** 후보 가운데 하나를 고른다. 후보에 없는 경로면 null — 「후보에 그 번호가 있는 행만」 고친다. */
   async selectRoute(meetingId: string, routeId: string): Promise<Trip | null> {
-    const trip = meetings.get(meetingId)?.trip
-    if (!trip || !trip.routes.some((route) => route.id === routeId)) return null
+    const { data, error } = await supabaseServer()
+      .from("trips")
+      .update({ selected_route_id: routeId })
+      .eq("meeting_id", meetingId)
+      .contains("routes", JSON.stringify([{ id: routeId }]))
+      .select(TRIP_COLUMNS)
+      .maybeSingle<TripRow>()
+    if (error) fail("경로 고르기", error)
 
-    trip.selectedRouteId = routeId
-    return cloneTrip(trip)
+    return data && toTrip(data)
   },
 
   async setNote(meetingId: string, note: string): Promise<Trip | null> {
-    const trip = meetings.get(meetingId)?.trip
-    if (!trip) return null
+    const { data, error } = await supabaseServer()
+      .from("trips")
+      .update({ note })
+      .eq("meeting_id", meetingId)
+      .select(TRIP_COLUMNS)
+      .maybeSingle<TripRow>()
+    if (error) fail("한마디 저장", error)
 
-    trip.note = note
-    return cloneTrip(trip)
+    return data && toTrip(data)
   },
 
   async findParticipantByToken(
     meetingId: string,
     token: string,
   ): Promise<Participant | null> {
-    const participant = meetings
-      .get(meetingId)
-      ?.participants.find((candidate) => candidate.token === token)
-    return participant ? cloneParticipant(participant) : null
+    const { data, error } = await supabaseServer()
+      .from("participants")
+      .select(PARTICIPANT_COLUMNS)
+      .eq("meeting_id", meetingId)
+      .eq("token_hash", hashToken(token))
+      .maybeSingle<ParticipantRow>()
+    if (error) fail("자리 확인", error)
+
+    return data && toParticipant(data)
   },
 }
