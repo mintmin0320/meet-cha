@@ -8,7 +8,7 @@ import { drawCapsule } from "../gacha/gachaDraw"
 import { checkPlaceAddress, type Place } from "../meeting"
 import { meetingStore } from "../meetingStore"
 import { readSeatToken, seatCookie } from "../participantSession"
-import { routeFinder } from "./routeFinder"
+import { routeFinder, type RouteSearchFailure } from "./routeFinder"
 import {
   checkNote,
   NOTE_MAX_LENGTH,
@@ -26,6 +26,14 @@ function readPlace(formData: FormData, prefix: string): Place | null {
   return roadAddress && label ? { label, roadAddress } : null
 }
 
+const routeSearchError: Record<RouteSearchFailure, string> = {
+  placeNotFound: "주소의 위치를 찾지 못했어요. 다른 주소로 골라 주세요.",
+  tooClose: "걸어갈 만큼 가까운 곳이에요. 조금 더 먼 곳으로 골라 주세요.",
+  noRoute:
+    "대중교통으로 가는 경로를 찾지 못했어요. 다른 주소로 다시 해 주세요.",
+  unavailable: "지금은 경로를 알아볼 수 없어요. 잠시 뒤 다시 해 주세요.",
+}
+
 /**
  * 출발 지점과 만날 곳을 받아 약속을 만들고, 만든 사람을 가는 사람으로 앉힌 뒤 경로 후보를 붙인다.
  * 자리 배정은 서버가 한다 — 링크에는 약속 번호만 실린다.
@@ -40,10 +48,10 @@ export async function startTrip(
     return { error: "출발 지점과 만날 곳을 모두 검색해서 골라 주세요." }
   }
 
-  const routes = await routeFinder.find(departure, spot)
-  if (routes.length === 0) {
-    return { error: "경로를 찾지 못했어요. 다른 주소로 다시 해 주세요." }
-  }
+  // 경로를 못 찾으면 약속을 만들지 않는다. 주소 화면에 남아 다시 고르게 한다.
+  const search = await routeFinder.find(departure, spot)
+  if (!search.ok) return { error: routeSearchError[search.reason] }
+  const routes = search.routes
 
   const meeting = await meetingStore.create()
   const claim = await meetingStore.claimSeat(meeting.id)

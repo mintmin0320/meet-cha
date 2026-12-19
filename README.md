@@ -10,6 +10,8 @@ cp .env.example .env.local
 pnpm dev
 ```
 
+경로를 실제로 조회하려면 `.env.local` 에 키 둘(카카오 로컬 API, ODsay)을 채운다. 받는 곳은 `.env.example` 에 적혀 있다. 키가 없으면 주소 화면에서 「지금은 경로를 알아볼 수 없어요」로 멈춘다.
+
 ## 스택
 
 |               | 버전                         | 비고                                                                                |
