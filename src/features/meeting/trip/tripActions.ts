@@ -1,5 +1,7 @@
 "use server"
 
+import { randomUUID } from "node:crypto"
+
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 
@@ -8,16 +10,21 @@ import { drawCapsule } from "../gacha/gachaDraw"
 import { checkPlaceAddress, type Place } from "../meeting"
 import { meetingStore } from "../meetingStore"
 import { readSeatToken, seatCookie } from "../participantSession"
-import { routeFinder, type RouteSearchFailure } from "./routeFinder"
+import type { Coordinates } from "./geocoder"
+import { readRouteDrafts } from "./odsayRoute"
+import { routeFinder } from "./routeFinder"
 import {
   checkNote,
+  markBestRoute,
   NOTE_MAX_LENGTH,
   selectedRoute,
   tripStep,
   tripStepPath,
   type NoteCheck,
+  type Route,
   type TripStepResult,
 } from "./trip"
+import { routeSearchError } from "./ui/routeCopy"
 
 /** 주소 검색으로 고른 장소 하나를 폼에서 읽는다. 검색 위젯을 거치지 않고도 값이 올 수 있어 모양을 본다. */
 function readPlace(formData: FormData, prefix: string): Place | null {
@@ -26,16 +33,48 @@ function readPlace(formData: FormData, prefix: string): Place | null {
   return roadAddress && label ? { label, roadAddress } : null
 }
 
-const routeSearchError: Record<RouteSearchFailure, string> = {
-  placeNotFound: "주소의 위치를 찾지 못했어요. 다른 주소로 골라 주세요.",
-  tooClose: "걸어갈 만큼 가까운 곳이에요. 조금 더 먼 곳으로 골라 주세요.",
-  noRoute:
-    "대중교통으로 가는 경로를 찾지 못했어요. 다른 주소로 다시 해 주세요.",
-  unavailable: "지금은 경로를 알아볼 수 없어요. 잠시 뒤 다시 해 주세요.",
+const placesMissingError = "출발 지점과 만날 곳을 모두 검색해서 골라 주세요."
+
+export type TripEndsResult =
+  | { ok: true; from: Coordinates; to: Coordinates }
+  | { ok: false; error: string }
+
+/**
+ * 경로를 조회할 두 지점의 좌표를 돌려준다. 경로 조회는 이 좌표로 브라우저가 한다.
+ * 아직 약속을 만들지 않는다 — 경로를 못 찾으면 주소 화면에 남아 다시 고르게 하려는 것이다.
+ */
+export async function locateTripEnds(
+  formData: FormData,
+): Promise<TripEndsResult> {
+  const departure = readPlace(formData, "departure")
+  const spot = readPlace(formData, "spot")
+  if (!departure || !spot) return { ok: false, error: placesMissingError }
+
+  const ends = await routeFinder.locate(departure, spot)
+  return ends.ok ? ends : { ok: false, error: routeSearchError[ends.reason] }
+}
+
+/** 브라우저가 조회해 폼에 실어 보낸 경로 후보를 읽는다. 믿지 않고 모양을 다시 본다. */
+function readRoutes(formData: FormData): Route[] | null {
+  const sent = formData.get("routes")
+  if (typeof sent !== "string") return null
+
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(sent)
+  } catch {
+    return null
+  }
+
+  const drafts = readRouteDrafts(parsed)
+  // 번호는 서버가 붙인다.
+  return drafts
+    ? markBestRoute(drafts.map((draft) => ({ ...draft, id: randomUUID() })))
+    : null
 }
 
 /**
- * 출발 지점과 만날 곳을 받아 약속을 만들고, 만든 사람을 가는 사람으로 앉힌 뒤 경로 후보를 붙인다.
+ * 출발 지점과 만날 곳, 그 사이의 경로 후보를 받아 약속을 만들고, 만든 사람을 가는 사람으로 앉힌다.
  * 자리 배정은 서버가 한다 — 링크에는 약속 번호만 실린다.
  */
 export async function startTrip(
@@ -44,14 +83,10 @@ export async function startTrip(
 ): Promise<TripStepResult> {
   const departure = readPlace(formData, "departure")
   const spot = readPlace(formData, "spot")
-  if (!departure || !spot) {
-    return { error: "출발 지점과 만날 곳을 모두 검색해서 골라 주세요." }
-  }
+  if (!departure || !spot) return { error: placesMissingError }
 
-  // 경로를 못 찾으면 약속을 만들지 않는다. 주소 화면에 남아 다시 고르게 한다.
-  const search = await routeFinder.find(departure, spot)
-  if (!search.ok) return { error: routeSearchError[search.reason] }
-  const routes = search.routes
+  const routes = readRoutes(formData)
+  if (!routes) return { error: routeSearchError.unavailable }
 
   const meeting = await meetingStore.create()
   const claim = await meetingStore.claimSeat(meeting.id)

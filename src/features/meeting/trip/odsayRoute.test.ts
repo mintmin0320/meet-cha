@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest"
 
-import { readOdsayRoutes, ROUTE_CANDIDATE_COUNT } from "./odsayRoute"
+import {
+  readOdsayRoutes,
+  readRouteDrafts,
+  ROUTE_CANDIDATE_COUNT,
+  type RouteDraft,
+} from "./odsayRoute"
 
 /**
  * 아래 응답은 실제 ODsay 응답(2026-12-19)에서 이 규칙이 읽는 필드만 남긴 것이다.
@@ -197,5 +202,51 @@ describe("경로를 못 받았을 때를 가른다", () => {
       ok: false,
       reason: "unavailable",
     })
+  })
+})
+
+describe("브라우저가 보낸 경로 후보를 다시 본다", () => {
+  const draft: RouteDraft = {
+    transports: ["subway", "cityBus"],
+    durationMinutes: 44,
+    fareWon: 1500,
+    transferCount: 1,
+  }
+
+  it("우리 화면이 읽은 모양 그대로면 받는다", () => {
+    expect(readRouteDrafts([draft])).toEqual([draft])
+  })
+
+  it("정해진 필드 말고 딸려 온 것(번호·가장 빠름 표시 등)은 버린다 — 그건 서버가 붙인다", () => {
+    expect(readRouteDrafts([{ ...draft, id: "x", isBest: true }])).toEqual([
+      draft,
+    ])
+  })
+
+  it("후보가 없거나 다섯 개를 넘으면 받지 않는다", () => {
+    expect(readRouteDrafts([])).toBeNull()
+    expect(
+      readRouteDrafts(Array(ROUTE_CANDIDATE_COUNT + 1).fill(draft)),
+    ).toBeNull()
+    expect(readRouteDrafts("경로")).toBeNull()
+  })
+
+  it("하나라도 어긋나면 나머지도 받지 않는다", () => {
+    expect(readRouteDrafts([draft, { ...draft, fareWon: -1 }])).toBeNull()
+  })
+
+  it.each([
+    ["모르는 탈것", { transports: ["rocket"] }],
+    ["같은 탈것을 두 번", { transports: ["subway", "subway"] }],
+    ["탈것 없음", { transports: [] }],
+    ["0분", { durationMinutes: 0 }],
+    ["소수 시간", { durationMinutes: 1.5 }],
+    ["글자로 온 요금", { fareWon: "1500" }],
+    ["터무니없이 긴 시간", { durationMinutes: 60 * 24 * 30 }],
+    ["터무니없이 큰 요금", { fareWon: 100_000_000 }],
+    ["탈것 수보다 적은 환승", { transferCount: 0 }],
+    ["음수 환승", { transports: ["subway"], transferCount: -1 }],
+  ])("%s 은(는) 받지 않는다", (_name, wrong) => {
+    expect(readRouteDrafts([{ ...draft, ...wrong }])).toBeNull()
   })
 })

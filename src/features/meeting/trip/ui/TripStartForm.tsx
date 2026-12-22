@@ -8,10 +8,12 @@ import { AddressSearch, type PickedAddress } from "@/shared/ui/AddressSearch"
 import { Button, pinnedToBottom } from "@/shared/ui/Button"
 import { Modal } from "@/shared/ui/Modal"
 
+import { searchOdsay } from "../odsaySearch"
 import type { TripStepResult } from "../trip"
-import { startTrip } from "../tripActions"
+import { locateTripEnds, startTrip } from "../tripActions"
 
 import { LocationField } from "./LocationField"
+import { routeSearchError } from "./routeCopy"
 import { RouteSearching } from "./RouteSearching"
 import { useErrorToast } from "../../ui/useErrorToast"
 
@@ -19,9 +21,30 @@ type FieldName = "departure" | "spot"
 
 const initialResult: TripStepResult = { error: null }
 
+/**
+ * 서버에서 두 지점의 좌표를 받고, 브라우저에서 경로를 조회해, 후보를 실어 약속을 만들러 보낸다.
+ * 경로 조회만 브라우저에서 하는 까닭은 `odsaySearch` 에 있다.
+ */
+async function findRoutesAndStart(
+  previous: TripStepResult,
+  formData: FormData,
+): Promise<TripStepResult> {
+  const ends = await locateTripEnds(formData)
+  if (!ends.ok) return { error: ends.error }
+
+  const reading = await searchOdsay(ends.from, ends.to)
+  if (!reading.ok) return { error: routeSearchError[reading.reason] }
+
+  formData.set("routes", JSON.stringify(reading.routes))
+  return startTrip(previous, formData)
+}
+
 /** 출발 지점과 만날 곳을 주소 검색으로 정하고 경로를 알아보러 간다. */
 export function TripStartForm() {
-  const [result, formAction, pending] = useActionState(startTrip, initialResult)
+  const [result, formAction, pending] = useActionState(
+    findRoutesAndStart,
+    initialResult,
+  )
   const [places, setPlaces] = useState<Record<FieldName, PickedAddress | null>>(
     { departure: null, spot: null },
   )

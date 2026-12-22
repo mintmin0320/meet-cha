@@ -1,4 +1,18 @@
+import type { OdsayRouteReading } from "../odsayRoute"
+import type { RouteEndsFailure } from "../routeFinder"
 import type { Transport } from "../trip"
+
+type RouteSearchFailure =
+  RouteEndsFailure | Extract<OdsayRouteReading, { ok: false }>["reason"]
+
+/** 경로를 알아보지 못했을 때의 안내. 좌표를 찾는 서버와 경로를 조회하는 브라우저가 같이 쓴다. */
+export const routeSearchError: Record<RouteSearchFailure, string> = {
+  placeNotFound: "주소의 위치를 찾지 못했어요. 다른 주소로 골라 주세요.",
+  tooClose: "걸어갈 만큼 가까운 곳이에요. 조금 더 먼 곳으로 골라 주세요.",
+  noRoute:
+    "대중교통으로 가는 경로를 찾지 못했어요. 다른 주소로 다시 해 주세요.",
+  unavailable: "지금은 경로를 알아볼 수 없어요. 잠시 뒤 다시 해 주세요.",
+}
 
 type TransportTone = "blue" | "mint" | "yellow"
 
