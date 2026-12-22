@@ -48,5 +48,6 @@ next-env.d.ts
 !.env.example
 
 # 공개하면 안 되는 파일을 두는 곳 — 저장소에 올리지 않는다 (이 머신에만 있다)
-# gacha-original/ 은 옛 프로젝트의 뽑기 그림이다. 공개 허락 전이라 public/gacha/ 에는 임시 그림을 둔다.
+# 옛 프로젝트의 그림들이다(gacha-original · route-original · icons-original). 공개 허락 전이라
+# public/ 에는 새로 그린 임시 그림을 둔다.
 /private/

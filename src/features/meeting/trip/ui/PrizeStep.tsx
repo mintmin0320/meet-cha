@@ -84,7 +84,7 @@ export function PrizeStep({ meetingId }: PrizeStepProps) {
         >
           {pending ? (
             <Image
-              src="/icons/spinner.webp"
+              src="/icons/spinner.svg"
               alt="등록하는 중"
               width={40}
               height={40}
