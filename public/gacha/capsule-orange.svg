@@ -1,0 +1,15 @@
+<svg width="211" height="254" viewBox="0 0 211 254" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g transform="rotate(12 105 127)">
+<clipPath id="o"><circle cx="105" cy="127" r="92"/></clipPath>
+<circle cx="105" cy="127" r="92" fill="#FFE4D2"/>
+<g clip-path="url(#o)">
+<rect x="13" y="143.56" width="184" height="92" fill="#FF9B7D"/>
+<rect x="13" y="143.56" width="184" height="8.28" fill="#F07F5E" opacity="0.35"/>
+</g>
+<circle cx="105" cy="127" r="90.5" stroke="#F07F5E" stroke-opacity="0.25" stroke-width="3"/>
+</g>
+<g transform="rotate(12 105 92)">
+<rect x="41.0" y="74.0" width="128" height="36" rx="10" fill="#fff" fill-opacity="0.92"/>
+<text x="105" y="97.4" text-anchor="middle" font-family="'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif" font-size="15" font-weight="700" letter-spacing="-0.3" fill="#F07F5E">영화 티켓 반띵</text>
+</g>
+</svg>

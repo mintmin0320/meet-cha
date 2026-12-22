@@ -1,0 +1,20 @@
+<svg width="120" height="120" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g>
+<animateTransform attributeName="transform" type="translate" dur="0.65s" repeatCount="indefinite"
+  values="0 0;0 -8;0 0" keyTimes="0;0.5;1" calcMode="spline" keySplines="0.3 0 0.7 1;0.3 0 0.7 1"/>
+<g>
+<animateTransform attributeName="transform" type="rotate" dur="1.3s" repeatCount="indefinite"
+  values="-14 60 62;16 60 62;-32.0 60 62;-14 60 62" keyTimes="0;0.35;0.75;1"/>
+<g transform="rotate(0 60 62)">
+<clipPath id="r"><circle cx="60" cy="62" r="44"/></clipPath>
+<circle cx="60" cy="62" r="44" fill="#FDF1CF"/>
+<g clip-path="url(#r)">
+<rect x="16" y="69.92" width="88" height="44" fill="#F9D56B"/>
+<rect x="16" y="69.92" width="88" height="3.96" fill="#E0B43C" opacity="0.35"/>
+</g>
+<circle cx="60" cy="62" r="42.5" stroke="#E0B43C" stroke-opacity="0.25" stroke-width="3"/>
+<ellipse cx="41.519999999999996" cy="34.72" rx="8.8" ry="3.96" fill="#fff" opacity="0.9" transform="rotate(-32 41.519999999999996 34.72)"/>
+</g>
+</g>
+</g>
+</svg>

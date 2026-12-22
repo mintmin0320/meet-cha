@@ -39,7 +39,7 @@ export function GachaWait({ text, nextHref }: GachaWaitProps) {
           priority
         />
         <Image
-          src="/gacha/rolling-orange.webp"
+          src="/gacha/rolling-orange.svg"
           width={120}
           height={120}
           alt=""
@@ -48,7 +48,7 @@ export function GachaWait({ text, nextHref }: GachaWaitProps) {
           unoptimized
         />
         <Image
-          src="/gacha/rolling-mint.webp"
+          src="/gacha/rolling-mint.svg"
           width={120}
           height={120}
           alt=""
@@ -57,7 +57,7 @@ export function GachaWait({ text, nextHref }: GachaWaitProps) {
           unoptimized
         />
         <Image
-          src="/gacha/rolling-yellow.webp"
+          src="/gacha/rolling-yellow.svg"
           width={120}
           height={120}
           alt=""

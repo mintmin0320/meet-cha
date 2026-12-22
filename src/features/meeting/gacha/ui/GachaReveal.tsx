@@ -44,7 +44,7 @@ export function GachaReveal({ capsule, prize, owedByMe }: GachaRevealProps) {
             priority
           />
           <Image
-            src="/gacha/rolling-orange.webp"
+            src="/gacha/rolling-orange.svg"
             width={120}
             height={120}
             alt=""
@@ -52,7 +52,7 @@ export function GachaReveal({ capsule, prize, owedByMe }: GachaRevealProps) {
             className="absolute left-[10%] top-[37%]"
           />
           <Image
-            src="/gacha/rolling-mint.webp"
+            src="/gacha/rolling-mint.svg"
             width={120}
             height={120}
             alt=""
@@ -60,7 +60,7 @@ export function GachaReveal({ capsule, prize, owedByMe }: GachaRevealProps) {
             className="absolute left-[50%] top-[37%]"
           />
           <Image
-            src="/gacha/rolling-yellow.webp"
+            src="/gacha/rolling-yellow.svg"
             width={120}
             height={120}
             alt=""

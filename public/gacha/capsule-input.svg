@@ -1,0 +1,14 @@
+<svg width="360" height="360" viewBox="0 0 360 360" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g transform="rotate(0 180 180)">
+<clipPath id="i"><circle cx="180" cy="180" r="172"/></clipPath>
+<circle cx="180" cy="180" r="172" fill="#D6F1EC"/>
+<g clip-path="url(#i)">
+<rect x="8" y="210.96" width="344" height="172" fill="#6FD8C8"/>
+<rect x="8" y="210.96" width="344" height="15.479999999999999" fill="#4FBFAE" opacity="0.35"/>
+</g>
+<circle cx="180" cy="180" r="170.5" stroke="#4FBFAE" stroke-opacity="0.25" stroke-width="3"/>
+</g>
+<g transform="rotate(0 180 133.6)">
+<rect x="49.0" y="75.6" width="262" height="116" rx="20" fill="#fff" fill-opacity="0.92"/>
+</g>
+</svg>

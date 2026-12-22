@@ -1,0 +1,15 @@
+<svg width="270" height="282" viewBox="0 0 270 282" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g transform="rotate(-14 135 141)">
+<clipPath id="y"><circle cx="135" cy="141" r="100"/></clipPath>
+<circle cx="135" cy="141" r="100" fill="#FDF1CF"/>
+<g clip-path="url(#y)">
+<rect x="35" y="159.0" width="200" height="100" fill="#F9D56B"/>
+<rect x="35" y="159.0" width="200" height="9.0" fill="#E0B43C" opacity="0.35"/>
+</g>
+<circle cx="135" cy="141" r="98.5" stroke="#E0B43C" stroke-opacity="0.25" stroke-width="3"/>
+</g>
+<g transform="rotate(-14 135 104)">
+<rect x="66.0" y="86.0" width="138" height="36" rx="10" fill="#fff" fill-opacity="0.92"/>
+<text x="135" y="109.4" text-anchor="middle" font-family="'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif" font-size="15" font-weight="700" letter-spacing="-0.3" fill="#E0B43C">카페 음료 사주기</text>
+</g>
+</svg>
