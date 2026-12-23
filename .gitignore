@@ -1,6 +1,6 @@
-# 작업 기록·인계·미정 기획은 이 머신에만 둔다 (공개 저장소에 올리지 않는다)
+# 작업 기록·인계·옛 기획은 이 머신에만 둔다 (공개 저장소에 올리지 않는다)
 .claude/loop/
-docs/product-brief.md
+docs/archive/
 
 .DS_Store
 
