@@ -5,5 +5,38 @@
       "Bash(python3 .claude/loop/bin/record_run.py:*)",
       "Bash(python3 .claude/loop/bin/record_gotcha.py:*)"
     ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/.claude/hooks/check_code.py",
+              "edit"
+            ],
+            "timeout": 60
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/.claude/hooks/check_code.py",
+              "stop"
+            ],
+            "timeout": 60
+          }
+        ]
+      }
+    ]
   }
 }
