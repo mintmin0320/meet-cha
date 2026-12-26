@@ -21,8 +21,8 @@ const browser = await chromium.launch({ channel: "chrome", headless: true })
 const PARK = { longitude: 126.9345, latitude: 37.5285 }
 /** 거기서 동쪽으로 350m 쯤 */
 const PARK_EAST = { longitude: 126.9385, latitude: 37.5285 }
-/** 다시 북쪽으로 300m 쯤 */
-const PARK_NORTH = { longitude: 126.9385, latitude: 37.5312 }
+/** 다시 북쪽으로 55m 쯤 — 지도가 따라가지 않아도 지도 안에 남는 거리다 */
+const PARK_NORTH = { longitude: 126.9385, latitude: 37.529 }
 
 async function open({ blockMap = false, at = null } = {}) {
   const context = await browser.newContext({
@@ -137,37 +137,64 @@ try {
     `${moved.longitude},${moved.latitude} · 지도 한가운데에서 ${Math.round(where.offCenter)}px`,
   )
 
+  check(
+    "내 위치를 보여 주는 동안 지도에 「현재 위치가 맞나요?」가 떠 있다",
+    await located.getByText("현재 위치가 맞나요?").isVisible(),
+  )
+  check(
+    "만날 곳을 정하기 전에는 지도에 전환 버튼이 없다",
+    (await located
+      .getByRole("button", { name: "만날 곳", exact: true })
+      .count()) === 0,
+  )
+
   await pickAddress(located, "만날 곳 입력하기", "강남대로 396")
   await pin(located).waitFor({ timeout: 15000 })
   await located.waitForTimeout(1500)
-  const dotWhere = await onMap(located, dot(located))
-  const pinWhere = await onMap(located, pin(located))
+  where = await onMap(located, pin(located))
   check(
-    "만날 곳을 정하면 지도에 만날 곳이 표시되고, 내 위치와 한 화면에 들어온다",
-    dotWhere.inside && pinWhere.inside,
-    `만날 곳 ${await pin(located).getAttribute("data-at")}`,
+    "만날 곳을 정하면 지도가 만날 곳으로 옮겨 가 가까이에서 보여 주고, 「만날 곳이 맞나요?」가 뜬다",
+    where.inside &&
+      where.offCenter < 40 &&
+      (await located.getByText("만날 곳이 맞나요?").isVisible()),
+    `만날 곳 ${await pin(located).getAttribute("data-at")} · 지도 한가운데에서 ${Math.round(where.offCenter)}px`,
+  )
+
+  await located.getByRole("button", { name: "내 위치", exact: true }).click()
+  await located.waitForTimeout(1500)
+  where = await onMap(located, dot(located))
+  check(
+    "전환 버튼으로 「내 위치」를 고르면 지도가 내 위치로 돌아간다",
+    where.offCenter < 12 &&
+      (await located.getByText("현재 위치가 맞나요?").isVisible()),
+    `지도 한가운데에서 ${Math.round(where.offCenter)}px`,
   )
 
   // 지도를 손으로 끈다
   const mapBox = await located.locator("[data-map]").boundingBox()
-  await located.mouse.move(mapBox.x + 100, mapBox.y + 100)
+  await located.mouse.move(mapBox.x + 100, mapBox.y + 120)
   await located.mouse.down()
-  await located.mouse.move(mapBox.x + 160, mapBox.y + 120, { steps: 8 })
+  await located.mouse.move(mapBox.x + 150, mapBox.y + 140, { steps: 8 })
   await located.mouse.up()
   await located.waitForTimeout(800)
-  const pinBefore = await pin(located).boundingBox()
   await located.context().setGeolocation({ ...PARK_NORTH, accuracy: 20 })
   moved = await waitUntilAt(dot(located), PARK_NORTH)
   await located.waitForTimeout(1000)
-  const pinAfter = await pin(located).boundingBox()
+  where = await onMap(located, dot(located))
   check(
     "지도를 손으로 옮긴 뒤에는 점이 움직여도 지도가 따라가지 않는다",
-    isAt(moved, PARK_NORTH) &&
-      Math.abs(pinAfter.x - pinBefore.x) < 2 &&
-      Math.abs(pinAfter.y - pinBefore.y) < 2,
-    `만날 곳 표시가 화면에서 ${Math.round(Math.hypot(pinAfter.x - pinBefore.x, pinAfter.y - pinBefore.y))}px 움직였다`,
+    isAt(moved, PARK_NORTH) && where.offCenter > 30,
+    `점이 지도 한가운데에서 ${Math.round(where.offCenter)}px`,
   )
 
+  await located.getByRole("button", { name: "내 위치", exact: true }).click()
+  await located.waitForTimeout(1500)
+  where = await onMap(located, dot(located))
+  check(
+    "손으로 옮긴 뒤에도 「내 위치」를 다시 누르면 지도가 내 위치로 돌아간다",
+    where.offCenter < 12,
+    `지도 한가운데에서 ${Math.round(where.offCenter)}px`,
+  )
   const mapless = await open({ blockMap: true })
   await mapless
     .locator('[data-map="failed"]')

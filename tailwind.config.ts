@@ -38,6 +38,11 @@ const config: Config = {
           "0%": { transform: "translateY(100%)" },
           "100%": { transform: "translateY(0)" },
         },
+        // 지금 위치를 알리는 고리. 점 둘레에서 퍼져 나가며 옅어진다.
+        mapRipple: {
+          "0%": { transform: "scale(1)", opacity: "0.45" },
+          "70%, 100%": { transform: "scale(2.6)", opacity: "0" },
+        },
         pulseGrow: {
           "0%, 100%": { transform: "scale(1)" },
           "50%": { transform: "scale(1.2)" },
@@ -45,6 +50,7 @@ const config: Config = {
       },
       animation: {
         "slide-up": "slideUp 0.3s ease-out",
+        "map-ripple": "mapRipple 1.8s ease-out infinite",
         "pulse-grow": "pulseGrow 2s ease-in-out infinite",
       },
     },

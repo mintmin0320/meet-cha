@@ -10,6 +10,7 @@ import { Button, pinnedToBottom } from "@/shared/ui/Button"
 import { Modal } from "@/shared/ui/Modal"
 
 import { searchOdsay } from "../odsaySearch"
+import type { MapSubject } from "../mapSubject"
 import type { TripStepResult } from "../trip"
 import { locatePlace, locateTripEnds, startTrip } from "../tripActions"
 
@@ -17,7 +18,7 @@ import { CurrentPlaceOffer } from "./CurrentPlaceOffer"
 import { LocationField } from "./LocationField"
 import { routeSearchError } from "./routeCopy"
 import { RouteSearching } from "./RouteSearching"
-import { TripStartMap } from "./TripStartMap"
+import { TripStartMap, type MapAsk } from "./TripStartMap"
 import { useCurrentPlace } from "./useCurrentPlace"
 import { useErrorToast } from "../../ui/useErrorToast"
 
@@ -59,28 +60,35 @@ export function TripStartForm() {
   const [searching, setSearching] = useState<FieldName | null>(null)
   /** 지도에 올리려고 찾아 둔 좌표. 주소별로 모아 둬서 늦게 온 답이 다른 주소의 자리를 차지하지 못한다. */
   const [located, setLocated] = useState<Record<string, Coordinates>>({})
+  const [mapAsk, setMapAsk] = useState<MapAsk>({ subject: "me", round: 0 })
 
   const here = useCurrentPlace()
   const startsFromHere = places.departure?.coordinates !== undefined
 
   useErrorToast(result)
 
+  /** 지도에 그것을 보여 달라고 한다. 방금 정한 자리가 맞는지 바로 확인하게 하려는 것이다. */
+  function lookAt(subject: MapSubject) {
+    setMapAsk((prev) => ({ subject, round: prev.round + 1 }))
+  }
+
   function handlePick(address: PickedAddress) {
     if (searching) setPlaces((prev) => ({ ...prev, [searching]: address }))
     setSearching(null)
 
-    // 만날 곳은 고르자마자 지도에 올린다. 좌표를 못 찾으면 지도에만 안 보일 뿐 나머지는 그대로다.
-    if (searching === "spot" && !(address.roadAddress in located)) {
-      locatePlace(address.roadAddress)
-        .then((coordinates) => {
-          if (coordinates)
-            setLocated((prev) => ({
-              ...prev,
-              [address.roadAddress]: coordinates,
-            }))
-        })
-        .catch(() => {})
+    // 만날 곳은 고르자마자 지도에 올려 보여 준다. 좌표를 못 찾으면 지도에만 안 보일 뿐 나머지는 그대로다.
+    if (searching !== "spot") return
+    if (address.roadAddress in located) {
+      lookAt("spot")
+      return
     }
+    locatePlace(address.roadAddress)
+      .then((coordinates) => {
+        if (!coordinates) return
+        setLocated((prev) => ({ ...prev, [address.roadAddress]: coordinates }))
+        lookAt("spot")
+      })
+      .catch(() => {})
   }
 
   return (
@@ -93,6 +101,8 @@ export function TripStartForm() {
             spot={
               places.spot ? (located[places.spot.roadAddress] ?? null) : null
             }
+            ask={mapAsk}
+            onAsk={lookAt}
           />
         </div>
         {/* 아래 여백은 바닥에 붙은 버튼의 자리다. 낮은 화면에서 끝까지 내리면 만날 곳 칸이 버튼 위로 올라온다. */}
@@ -109,9 +119,10 @@ export function TripStartForm() {
               <CurrentPlaceOffer
                 label={here.place.label}
                 rough={here.rough}
-                onStartHere={() =>
+                onStartHere={() => {
                   setPlaces((prev) => ({ ...prev, departure: here.place }))
-                }
+                  lookAt("me")
+                }}
               />
             )}
           </div>

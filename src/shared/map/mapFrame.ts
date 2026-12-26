@@ -3,8 +3,9 @@ import type { Coordinates } from "@/shared/location/coordinates"
 /**
  * 지도가 어디를 비출지 정하는 규칙.
  *
- * 지도는 올려 둔 표시를 비춘다. 다만 사용자가 지도를 손으로 옮긴 뒤에는
- * 표시가 움직여도 멋대로 따라가지 않는다 — 보던 곳을 빼앗지 않는다.
+ * 지도는 표시 가운데 **하나**를 가까이에서 비춘다 — 그 자리가 맞는지 알아볼 수 있는 크기로.
+ * 다만 사용자가 지도를 손으로 옮긴 뒤에는 표시가 움직여도 멋대로 따라가지 않는다.
+ * 다시 비춰 달라고 하면(`round` 가 바뀌면) 그때는 간다.
  */
 
 /** 지도에 올리는 표시 하나. 무엇을 뜻하는지는 지도가 모른다 — 모양만 안다. */
@@ -15,30 +16,24 @@ export type MapMark = {
   look: "dot" | "pin"
 }
 
-export type MapFrame =
-  /** 한 곳을 가운데에 두고 비춘다 */
-  | { kind: "around"; at: Coordinates }
-  /** 여러 곳이 한 화면에 들어오게 비춘다 */
-  | { kind: "span"; points: Coordinates[] }
+/** 지도가 비출 표시. */
+export type MapFocus = {
+  id: string
+  /** 비춰 달라고 할 때마다 바뀌는 번호. 같은 표시를 다시 골라도 지도가 그리로 돌아간다 */
+  round: number
+}
+
+/** 지도에 올라 있는 것 전부. */
+export type MapScene = {
+  marks: MapMark[]
+  focus: MapFocus | null
+}
 
 function isSamePoint(a: Coordinates, b: Coordinates): boolean {
   return a.longitude === b.longitude && a.latitude === b.latitude
 }
 
-/** 표시가 없으면 `fallback` 을, 하나면 그곳을, 여럿이면 모두가 들어오게 비춘다. */
-export function frameOf(fallback: Coordinates, marks: MapMark[]): MapFrame {
-  const points: Coordinates[] = []
-  for (const { coordinates } of marks) {
-    if (!points.some((point) => isSamePoint(point, coordinates)))
-      points.push(coordinates)
-  }
-
-  if (points.length === 0) return { kind: "around", at: fallback }
-  if (points.length === 1) return { kind: "around", at: points[0] }
-  return { kind: "span", points }
-}
-
-export function isSameMarks(a: MapMark[], b: MapMark[]): boolean {
+function isSameMarks(a: MapMark[], b: MapMark[]): boolean {
   return (
     a.length === b.length &&
     a.every((mark, index) => {
@@ -52,30 +47,44 @@ export function isSameMarks(a: MapMark[], b: MapMark[]): boolean {
   )
 }
 
-/**
- * 정해진 자리(`pin`)가 생기거나 사라지거나 옮겨졌는가.
- * `dot` 은 세지 않는다 — 움직이는 것이고, 위치를 잠깐 놓치면 사라졌다 다시 나타나기도 한다.
- */
-function pinsChanged(shown: MapMark[], next: MapMark[]): boolean {
-  const pinsOf = (marks: MapMark[]) =>
-    marks.filter((mark) => mark.look === "pin")
-  return !isSameMarks(pinsOf(shown), pinsOf(next))
+export function isSameScene(a: MapScene, b: MapScene): boolean {
+  return (
+    a.focus?.id === b.focus?.id &&
+    a.focus?.round === b.focus?.round &&
+    isSameMarks(a.marks, b.marks)
+  )
+}
+
+/** 지도가 비출 자리. 비출 표시를 안 골랐거나 그 표시가 지도에 없으면 없다. */
+export function focusPoint(scene: MapScene): Coordinates | null {
+  const { focus, marks } = scene
+  if (!focus) return null
+  return marks.find((mark) => mark.id === focus.id)?.coordinates ?? null
 }
 
 /**
- * 표시가 바뀌었을 때 지도를 다시 맞출지 정한다.
- * `shown` 은 지금 지도에 올라 있는 표시고, 아직 아무것도 비춘 적이 없으면 `null` 이다.
+ * 지도를 `focusPoint` 로 옮길지 정한다.
+ * `shown` 은 지금 지도에 올라 있는 것이고, 아직 아무것도 올린 적이 없으면 `null` 이다.
  */
 export function shouldReframe(
-  shown: MapMark[] | null,
-  next: MapMark[],
+  shown: MapScene | null,
+  next: MapScene,
   movedByHand: boolean,
 ): boolean {
+  const point = focusPoint(next)
+  // 비출 표시가 없으면(위치를 놓쳤다) 보던 곳에 그대로 둔다.
+  if (!point) return false
   if (shown === null) return true
-  if (isSameMarks(shown, next)) return false
-  // 표시가 다 사라졌으면(위치를 놓쳤다) 보던 곳에 그대로 둔다. 처음 정해 둔 곳으로 튀지 않는다.
-  if (next.length === 0) return false
-  // 자리를 새로 정한 건 사용자가 한 일이다. 손으로 옮겨 둔 지도라도 그곳을 보여 준다.
-  if (pinsChanged(shown, next)) return true
+
+  // 비춰 달라고 한 건 사용자가 한 일이다. 손으로 옮겨 둔 지도라도 그리로 간다.
+  if (
+    shown.focus?.id !== next.focus?.id ||
+    shown.focus?.round !== next.focus?.round
+  )
+    return true
+
+  const before = focusPoint(shown)
+  if (before && isSamePoint(before, point)) return false
+  // 비추던 표시가 움직였거나 다시 나타났다. 손으로 옮기기 전에만 따라간다.
   return !movedByHand
 }

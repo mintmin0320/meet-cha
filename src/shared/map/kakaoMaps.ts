@@ -5,7 +5,6 @@ export type KakaoMaps = {
   /** 지도 본체를 마저 불러오고, 끝나면 알린다 */
   load(onReady: () => void): void
   LatLng: new (latitude: number, longitude: number) => KakaoLatLng
-  LatLngBounds: new () => KakaoLatLngBounds
   Map: new (
     container: HTMLElement,
     options: { center: KakaoLatLng; level: number },
@@ -20,19 +19,10 @@ export type KakaoMaps = {
 }
 
 export type KakaoLatLng = object
-export type KakaoLatLngBounds = { extend(point: KakaoLatLng): void }
 export type KakaoMap = {
   setCenter(point: KakaoLatLng): void
   /** 숫자가 클수록 넓게 보인다 */
   setLevel(level: number): void
-  /** 범위가 다 들어오게 맞춘다. 여백은 위·오른쪽·아래·왼쪽(px) */
-  setBounds(
-    bounds: KakaoLatLngBounds,
-    top?: number,
-    right?: number,
-    bottom?: number,
-    left?: number,
-  ): void
 }
 export type KakaoOverlay = {
   setPosition(point: KakaoLatLng): void
