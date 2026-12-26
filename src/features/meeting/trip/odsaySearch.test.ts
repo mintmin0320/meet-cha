@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
+import { readRouteDrafts } from "./odsayRoute"
 import { searchOdsay } from "./odsaySearch"
 
 const from = { longitude: 126.9779, latitude: 37.5664 }
@@ -85,5 +86,34 @@ describe("브라우저에서 경로를 조회한다", () => {
       reason: "unavailable",
     })
     expect(lookups).not.toHaveBeenCalled()
+  })
+})
+
+describe("로컬에서는 가짜 응답으로 한도를 아낀다", () => {
+  it("NEXT_PUBLIC_ODSAY_MOCK 이 1 이면 ODsay 를 부르지 않고 후보 다섯을 돌려준다", async () => {
+    vi.stubEnv("NEXT_PUBLIC_ODSAY_MOCK", "1")
+    const lookups = stubOdsay(subwayRoute)
+
+    const reading = await searchOdsay(from, to)
+
+    expect(lookups).not.toHaveBeenCalled()
+    expect(reading.ok && reading.routes).toHaveLength(5)
+  })
+
+  it("가짜 응답의 후보는 서버가 다시 보는 모양을 통과한다", async () => {
+    vi.stubEnv("NEXT_PUBLIC_ODSAY_MOCK", "1")
+
+    const reading = await searchOdsay(from, to)
+
+    expect(reading.ok && readRouteDrafts(reading.routes)).toHaveLength(5)
+  })
+
+  it("값이 1 이 아니면 진짜 조회를 한다", async () => {
+    vi.stubEnv("NEXT_PUBLIC_ODSAY_MOCK", "0")
+    const lookups = stubOdsay(subwayRoute)
+
+    await searchOdsay(from, to)
+
+    expect(lookups).toHaveBeenCalledTimes(1)
   })
 })

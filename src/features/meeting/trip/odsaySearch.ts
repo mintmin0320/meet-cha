@@ -9,6 +9,9 @@ import { readOdsayRoutes, type OdsayRouteReading } from "./odsayRoute"
  *
  * 여기서 읽은 후보는 화면에 보여 주려는 것이 아니라 서버로 보내려는 것이다.
  * 서버는 받은 후보를 믿지 않고 모양을 다시 본다(`readRouteDrafts`).
+ *
+ * `NEXT_PUBLIC_ODSAY_MOCK=1` 이면 ODsay 를 부르지 않고 가짜 응답(`odsayMock`)을 읽는다 —
+ * 로컬에서 하루 한도를 아끼려는 것이다. 배포 환경에는 이 값을 넣지 않는다.
  */
 
 const ENDPOINT = "https://api.odsay.com/v1/api/searchPubTransPathT"
@@ -18,6 +21,13 @@ export async function searchOdsay(
   from: Coordinates,
   to: Coordinates,
 ): Promise<OdsayRouteReading> {
+  if (process.env.NEXT_PUBLIC_ODSAY_MOCK === "1") {
+    // 가짜 응답은 켰을 때만 따로 받아 온다. 배포한 묶음에는 실리지 않는다.
+    const { mockOdsayBody, MOCK_DELAY_MS } = await import("./odsayMock")
+    await new Promise((resolve) => setTimeout(resolve, MOCK_DELAY_MS))
+    return readOdsayRoutes(mockOdsayBody)
+  }
+
   const key = process.env.NEXT_PUBLIC_ODSAY_WEB_KEY?.trim()
   if (!key) {
     console.error("NEXT_PUBLIC_ODSAY_WEB_KEY 가 없어 경로를 조회하지 못했다")
