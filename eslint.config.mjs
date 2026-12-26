@@ -2,10 +2,15 @@ import { defineConfig, globalIgnores } from "eslint/config"
 import nextVitals from "eslint-config-next/core-web-vitals"
 import nextTs from "eslint-config-next/typescript"
 import prettier from "eslint-config-prettier/flat"
+import effectRules from "eslint-plugin-react-you-might-not-need-an-effect"
 
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
+
+  // 이펙트는 바깥 시스템과 맞출 때만 쓴다 (README 「이펙트」).
+  // 파생 상태·이펙트 연쇄·이펙트로 이벤트 처리 같은 쓰임을 에러로 막는다.
+  effectRules.configs.strict,
 
   // 계층 방향을 강제한다: shared 는 아래층이므로 위층(features/app)을 몰라야 한다.
   // 옛 프로젝트에서 shared 컴포넌트가 features 를 역참조하며 결합이 굳었던 전례가 있다.

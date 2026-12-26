@@ -22,8 +22,7 @@
     "react-dom": "19.2.8",
     "react-hot-toast": "^2.6.0",
     "server-only": "^0.0.1",
-    "tailwind-merge": "^2.6.1",
-    "zustand": "^5.0.15"
+    "tailwind-merge": "^2.6.1"
   },
   "devDependencies": {
     "@types/node": "^20",
@@ -33,6 +32,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.3.1",
     "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-react-you-might-not-need-an-effect": "^1.4.1",
     "playwright-core": "^1.66.1",
     "postcss": "^8.5.26",
     "prettier": "^3.9.6",
