@@ -1,4 +1,5 @@
-import type { Gacha } from "../gacha/gacha"
+import type { Gacha, GachaDraw } from "../gacha/gacha"
+import type { Meeting } from "../meeting"
 
 /**
  * 여정(trip) — **가는 사람이 처음부터 정해진** 약속의 진행.
@@ -89,4 +90,42 @@ const stepSegment: Record<TripStep, string> = {
 
 export function tripStepPath(meetingId: string, step: TripStep): string {
   return `/m/${meetingId}/${stepSegment[step]}`
+}
+
+/**
+ * 링크를 받은 사람의 화면에 실리는 것 **전부**다. 여기 없는 값은 받는 사람의 브라우저로 가지 않는다 —
+ * 가는 사람의 출발 지점과 그 좌표, 고르지 않은 경로 후보가 그렇다.
+ */
+export type TripDrawView = {
+  /** 가는 사람이 링크를 보낼 준비를 마쳤는가 */
+  ready: boolean
+  durationMinutes: number
+  fareWon: number
+  /** 걸린 조건. 준비를 마치기 전에는 null */
+  prize: string | null
+  /** 가는 사람이 남긴 한마디. 준비를 마치기 전에는 null */
+  note: string | null
+  /** 이미 뽑았으면 그 결과 */
+  draw: Pick<GachaDraw, "capsule" | "prize"> | null
+}
+
+export function tripDrawView(meeting: Meeting): TripDrawView | null {
+  const trip = meeting.trip
+  const spot = meeting.proposals.find(
+    (proposal) => proposal.id === trip?.proposalId,
+  )
+  if (!trip || !spot) return null
+
+  const route = selectedRoute(trip)
+  const ready = tripStep(trip, spot.gacha) === "share"
+  const draw = spot.gacha?.draw
+
+  return {
+    ready,
+    durationMinutes: route?.durationMinutes ?? 0,
+    fareWon: route?.fareWon ?? 0,
+    prize: ready ? (spot.gacha?.prize ?? null) : null,
+    note: ready ? trip.note : null,
+    draw: draw ? { capsule: draw.capsule, prize: draw.prize } : null,
+  }
 }

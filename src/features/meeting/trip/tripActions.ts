@@ -7,10 +7,9 @@ import { redirect } from "next/navigation"
 
 import { checkPrize, PRIZE_MAX_LENGTH, type PrizeCheck } from "../gacha/gacha"
 import { drawCapsule } from "../gacha/gachaDraw"
-import { checkPlaceAddress, type Place } from "../meeting"
+import { checkPlaceAddress, type Coordinates, type Place } from "../meeting"
 import { meetingStore } from "../meetingStore"
 import { readSeatToken, seatCookie } from "../participantSession"
-import type { Coordinates } from "./geocoder"
 import { readRouteDrafts } from "./odsayRoute"
 import { routeFinder } from "./routeFinder"
 import {
@@ -88,6 +87,10 @@ export async function startTrip(
   const routes = readRoutes(formData)
   if (!routes) return { error: routeSearchError.unavailable }
 
+  // 저장할 좌표는 서버가 주소로 다시 구한다. 브라우저에 한 번 내려갔던 값은 받지 않는다.
+  const ends = await routeFinder.locate(departure, spot)
+  if (!ends.ok) return { error: routeSearchError[ends.reason] }
+
   const meeting = await meetingStore.create()
   const claim = await meetingStore.claimSeat(meeting.id)
   if (claim.status !== "claimed") {
@@ -98,11 +101,14 @@ export async function startTrip(
   }
   const traveler = claim.participant
 
-  await meetingStore.setDeparture(meeting.id, traveler.id, departure)
+  await meetingStore.setDeparture(meeting.id, traveler.id, {
+    ...departure,
+    coordinates: ends.from,
+  })
   const proposal = await meetingStore.addProposal(meeting.id, {
     participantId: traveler.id,
     kind: "spot",
-    place: spot,
+    place: { ...spot, coordinates: ends.to },
   })
   if (!proposal)
     throw new Error(`약속 ${meeting.id} 에 만날 곳을 올리지 못했다`)

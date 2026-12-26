@@ -1,4 +1,4 @@
-import type { Coordinates } from "./geocoder"
+import type { Coordinates } from "../meeting"
 import { readOdsayRoutes, type OdsayRouteReading } from "./odsayRoute"
 
 /**

@@ -6,10 +6,7 @@ import "server-only"
  * 키는 서버에만 둔다(`KAKAO_REST_API_KEY`). 브라우저에서 부르지 않는다.
  */
 
-export type Coordinates = {
-  longitude: number
-  latitude: number
-}
+import type { Coordinates } from "../meeting"
 
 export type GeocodeResult =
   | { status: "found"; coordinates: Coordinates }

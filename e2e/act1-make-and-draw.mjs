@@ -44,6 +44,27 @@ async function pickAddress(page, fieldText, query) {
   await page.waitForTimeout(800)
 }
 
+/** 저장된 약속을 직접 읽는다. 저장소 키가 없으면 null — 그 확인은 건너뛴다. */
+async function readSaved(table, query) {
+  const { SUPABASE_URL, SUPABASE_SECRET_KEY } = process.env
+  if (!SUPABASE_URL || !SUPABASE_SECRET_KEY) return null
+  const response = await fetch(`${SUPABASE_URL}/rest/v1/${table}?${query}`, {
+    headers: {
+      apikey: SUPABASE_SECRET_KEY,
+      Authorization: `Bearer ${SUPABASE_SECRET_KEY}`,
+    },
+  })
+  return response.ok ? response.json() : null
+}
+
+/** 두 좌표가 같은 동네인가. 주소 하나가 가리키는 점은 조회마다 조금씩 다를 수 있다. */
+function isNear(coordinates, longitude, latitude) {
+  return (
+    Math.abs(coordinates?.longitude - longitude) < 0.01 &&
+    Math.abs(coordinates?.latitude - latitude) < 0.01
+  )
+}
+
 async function deleteMeeting(meetingId) {
   const { SUPABASE_URL, SUPABASE_SECRET_KEY } = process.env
   if (!SUPABASE_URL || !SUPABASE_SECRET_KEY) {
@@ -97,6 +118,27 @@ try {
     routeCount >= 1 && routeCount <= 5,
     `${routeCount}개`,
   )
+
+  // 현재 위치로 시작하기 스펙(docs/specs/start-from-my-location.md) 1단계 — 화면이 같아 여기서 같이 본다
+  const savedDeparture = await readSaved(
+    "participants",
+    `meeting_id=eq.${meetingId}&seat=eq.0&select=departure`,
+  )
+  const savedSpot = await readSaved(
+    "proposals",
+    `meeting_id=eq.${meetingId}&select=place`,
+  )
+  if (savedDeparture && savedSpot) {
+    const from = savedDeparture[0]?.departure?.coordinates
+    const to = savedSpot[0]?.place?.coordinates
+    check(
+      "주소로 정한 출발 지점과 만날 곳의 좌표가 약속에 저장된다",
+      isNear(from, 126.978, 37.566) && isNear(to, 127.028, 37.498),
+      JSON.stringify({ from, to }),
+    )
+  } else {
+    console.log("건너뜀  저장된 좌표 확인 (저장소 키가 없다)")
+  }
 
   // 받는 사람: 가는 사람이 준비를 마치기 전에 들어온다
   await receiver.goto(inviteUrl)
@@ -196,6 +238,12 @@ try {
     Boolean(drawn) &&
       (await receiver.locator("body").innerText()).includes(drawn) &&
       !(await drawButton.isVisible()),
+  )
+
+  const receiverPage = await receiver.content()
+  check(
+    "받는 사람의 화면에는 가는 사람의 출발 지점이 실리지 않는다",
+    !receiverPage.includes("세종대로") && !receiverPage.includes("126.97"),
   )
 
   const missing = await latecomer.goto(`${BASE}/m/zzzzzzzzzz`)

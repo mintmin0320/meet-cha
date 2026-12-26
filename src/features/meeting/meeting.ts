@@ -59,11 +59,31 @@ export type ProposalKind = "reach" | "spot"
  *
  * `label` 은 화면에 보이는 한 줄, `roadAddress` 는 주소 검색으로 고른 주소다.
  * 사람이 손으로만 적은 장소는 주소가 없다 — 그런 장소는 이동 부담을 잴 수 없다.
- * 좌표 변환(#11)이 붙으면 `coordinates` 가 **이 안으로** 들어온다.
+ * `coordinates` 는 서버가 그 주소로 구한 좌표다. 좌표를 저장하기 전에 만든 약속에는 없다.
  */
 export type Place = {
   label: string
   roadAddress?: string
+  coordinates?: Coordinates
+}
+
+/** 지도 위의 한 점. 경도·위도의 순서를 헷갈리지 않게 이름으로 든다. */
+export type Coordinates = {
+  longitude: number
+  latitude: number
+}
+
+/** 좌표로 읽을 수 있는 값인지 본다. 숫자가 아니거나 지구 밖이면 좌표가 아니다. */
+export function readCoordinates(value: unknown): Coordinates | null {
+  if (typeof value !== "object" || value === null) return null
+  if (!("longitude" in value) || !("latitude" in value)) return null
+
+  const { longitude, latitude } = value
+  if (typeof longitude !== "number" || typeof latitude !== "number") return null
+  if (!Number.isFinite(longitude) || !Number.isFinite(latitude)) return null
+  if (Math.abs(longitude) > 180 || Math.abs(latitude) > 90) return null
+
+  return { longitude, latitude }
 }
 
 /** 한 줄로 읽히는 길이까지만 받는다. 서버가 판정하고, 폼은 같은 값을 힌트로만 쓴다. */

@@ -4,7 +4,7 @@ import { MEETING_CAPACITY } from "@/features/meeting/meeting"
 import { meetingStore } from "@/features/meeting/meetingStore"
 import { readSeatToken } from "@/features/meeting/participantSession"
 import {
-  selectedRoute,
+  tripDrawView,
   tripStep,
   tripStepPath,
 } from "@/features/meeting/trip/trip"
@@ -56,8 +56,9 @@ export default async function MeetingPage({
     redirect(tripStepPath(meetingId, tripStep(trip, spot.gacha)))
   }
 
-  const route = selectedRoute(trip)
-  const ready = tripStep(trip, spot.gacha) === "share"
+  const view = tripDrawView(meeting)
+  if (!view) notFound()
+  const { ready, ...shown } = view
 
   return (
     <>
@@ -67,15 +68,7 @@ export default async function MeetingPage({
       <TripDrawRoom
         key={ready ? "ready" : "waiting"}
         meetingId={meetingId}
-        durationMinutes={route?.durationMinutes ?? 0}
-        fareWon={route?.fareWon ?? 0}
-        prize={ready ? (spot.gacha?.prize ?? null) : null}
-        note={ready ? trip.note : null}
-        draw={
-          spot.gacha?.draw
-            ? { capsule: spot.gacha.draw.capsule, prize: spot.gacha.draw.prize }
-            : null
-        }
+        {...shown}
       />
     </>
   )

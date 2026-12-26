@@ -1,7 +1,7 @@
 import "server-only"
 
-import type { Place } from "../meeting"
-import { geocoder, type Coordinates } from "./geocoder"
+import type { Coordinates, Place } from "../meeting"
+import { geocoder } from "./geocoder"
 
 /**
  * 경로를 조회할 두 지점을 찾는 수단 — 출발 지점과 만날 곳의 주소를 좌표로 바꾼다(카카오).

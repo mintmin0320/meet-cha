@@ -6,6 +6,7 @@ import {
   toMeeting,
   type GachaRow,
   type MeetingRow,
+  type PlaceRow,
 } from "./meetingRows"
 
 const undrawn: GachaRow = {
@@ -119,5 +120,66 @@ describe("뽑기를 읽는다", () => {
 describe("조회하는 칸", () => {
   it("자리 토큰의 해시는 읽어 오지 않는다 — 화면까지 갈 길을 아예 만들지 않는다", () => {
     expect(MEETING_COLUMNS).not.toContain("token")
+  })
+})
+
+describe("저장된 장소를 읽는다", () => {
+  const seoulStation = { longitude: 126.9707, latitude: 37.5547 }
+
+  function spotRow(place: unknown): MeetingRow {
+    return meetingRow({
+      participants: [
+        { id: "h", seat: 0, departure: place as PlaceRow, joined_at: "t1" },
+      ],
+      proposals: [
+        {
+          id: "s",
+          seq: 1,
+          participant_id: "h",
+          kind: "spot",
+          place: place as PlaceRow,
+          created_at: "t2",
+        },
+      ],
+    })
+  }
+
+  it("좌표가 없는 옛 약속도 그대로 열린다", () => {
+    const meeting = toMeeting(
+      spotRow({ label: "서울역", roadAddress: "서울 용산구 한강대로 405" }),
+    )
+
+    expect(meeting.participants[0].departure).toEqual({
+      label: "서울역",
+      roadAddress: "서울 용산구 한강대로 405",
+    })
+    expect(meeting.proposals[0].place.coordinates).toBeUndefined()
+  })
+
+  it("출발 지점과 만날 곳의 좌표가 같이 읽힌다", () => {
+    const meeting = toMeeting(
+      spotRow({ label: "서울역", coordinates: seoulStation }),
+    )
+
+    expect(meeting.participants[0].departure?.coordinates).toEqual(seoulStation)
+    expect(meeting.proposals[0].place.coordinates).toEqual(seoulStation)
+  })
+
+  it("좌표가 깨져 있으면 좌표만 버리고 장소는 읽는다", () => {
+    for (const broken of [
+      { longitude: "126.97", latitude: 37.55 },
+      { longitude: 126.97 },
+      { longitude: 126.97, latitude: 137.55 },
+      { longitude: 226.97, latitude: 37.55 },
+      { longitude: Number.NaN, latitude: 37.55 },
+      "126.97,37.55",
+      null,
+    ]) {
+      const meeting = toMeeting(
+        spotRow({ label: "서울역", coordinates: broken }),
+      )
+
+      expect(meeting.proposals[0].place).toEqual({ label: "서울역" })
+    }
   })
 })

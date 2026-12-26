@@ -1,5 +1,6 @@
 import type { Gacha, GachaDraw } from "./gacha/gacha"
 import {
+  readCoordinates,
   roleForSeat,
   type Meeting,
   type Participant,
@@ -16,10 +17,17 @@ import type { Route, Trip } from "./trip/trip"
  * 화면과 규칙은 `meeting.ts` 의 모양만 본다.
  */
 
+/** 저장된 장소. 좌표는 나중에 생긴 칸이라 없을 수 있고, 있어도 읽어 보기 전에는 믿지 않는다. */
+export type PlaceRow = {
+  label: string
+  roadAddress?: string
+  coordinates?: unknown
+}
+
 export type ParticipantRow = {
   id: string
   seat: number
-  departure: Place | null
+  departure: PlaceRow | null
   joined_at: string
 }
 
@@ -37,7 +45,7 @@ export type ProposalRow = {
   seq: number
   participant_id: string
   kind: ProposalKind
-  place: Place
+  place: PlaceRow
   created_at: string
   /** 하나뿐인 관계라 객체로 오지만, 조회 방식에 따라 배열로도 온다. */
   gachas?: GachaRow | GachaRow[] | null
@@ -74,11 +82,17 @@ function single<T>(value: T | T[] | null | undefined): T | null {
   return value ?? null
 }
 
+export function toPlace(row: PlaceRow): Place {
+  const { coordinates: saved, ...place } = row
+  const coordinates = readCoordinates(saved)
+  return coordinates ? { ...place, coordinates } : place
+}
+
 export function toParticipant(row: ParticipantRow): Participant {
   return {
     id: row.id,
     role: roleForSeat(row.seat),
-    departure: row.departure,
+    departure: row.departure && toPlace(row.departure),
     joinedAt: row.joined_at,
   }
 }
@@ -109,7 +123,7 @@ export function toProposal(row: ProposalRow): Proposal {
     id: row.id,
     participantId: row.participant_id,
     kind: row.kind,
-    place: row.place,
+    place: toPlace(row.place),
     gacha: gacha && toGacha(gacha),
     createdAt: row.created_at,
   }

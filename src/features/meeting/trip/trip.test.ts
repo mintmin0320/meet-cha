@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest"
 
 import type { Gacha } from "../gacha/gacha"
+import type { Meeting } from "../meeting"
 import {
   NOTE_MAX_LENGTH,
   checkNote,
   markBestRoute,
   selectedRoute,
+  tripDrawView,
   tripStep,
   tripStepPath,
   type Trip,
@@ -90,5 +92,101 @@ describe("checkNote", () => {
       ok: false,
       reason: "tooLong",
     })
+  })
+})
+
+describe("받는 사람이 보는 것", () => {
+  const home = {
+    label: "우리집 앞 골목",
+    roadAddress: "서울 마포구 비밀로 12",
+    coordinates: { longitude: 126.912345, latitude: 37.554321 },
+  }
+
+  function meetingWith(gacha: Gacha | null, note: string | null): Meeting {
+    return {
+      id: "abc",
+      createdAt: "t0",
+      participants: [
+        { id: "traveler", role: "host", departure: home, joinedAt: "t1" },
+        { id: "receiver", role: "guest", departure: null, joinedAt: "t2" },
+      ],
+      proposals: [
+        {
+          id: "spot",
+          participantId: "traveler",
+          kind: "spot",
+          place: {
+            label: "강남역",
+            coordinates: { longitude: 127.0276, latitude: 37.4979 },
+          },
+          gacha,
+          createdAt: "t3",
+        },
+      ],
+      trip: {
+        travelerId: "traveler",
+        proposalId: "spot",
+        routes,
+        selectedRouteId: "a",
+        note,
+      },
+    }
+  }
+
+  const prized: Gacha = { prizeById: "traveler", prize: "밥 사기", draw: null }
+
+  it("가는 사람의 출발 지점과 그 좌표는 어디에도 실리지 않는다", () => {
+    const sent = JSON.stringify(tripDrawView(meetingWith(prized, "딱 기다려")))
+
+    for (const secret of [
+      home.label,
+      home.roadAddress,
+      String(home.coordinates.longitude),
+      String(home.coordinates.latitude),
+    ]) {
+      expect(sent).not.toContain(secret)
+    }
+  })
+
+  it("고른 경로의 시간과 요금, 걸린 조건, 한마디를 본다", () => {
+    expect(tripDrawView(meetingWith(prized, "딱 기다려"))).toEqual({
+      ready: true,
+      durationMinutes: 90,
+      fareWon: 3000,
+      prize: "밥 사기",
+      note: "딱 기다려",
+      draw: null,
+    })
+  })
+
+  it("가는 사람이 준비를 마치기 전에는 조건도 한마디도 보이지 않는다", () => {
+    expect(tripDrawView(meetingWith(prized, null))).toMatchObject({
+      ready: false,
+      prize: null,
+      note: null,
+    })
+  })
+
+  it("뽑은 뒤에는 나온 캡슐과 그 내용만 본다", () => {
+    const drawn: Gacha = {
+      ...prized,
+      draw: {
+        capsule: "mint",
+        prize: "밥 사기",
+        drawnById: "receiver",
+        drawnAt: "t9",
+      },
+    }
+
+    expect(tripDrawView(meetingWith(drawn, "딱 기다려"))?.draw).toEqual({
+      capsule: "mint",
+      prize: "밥 사기",
+    })
+  })
+
+  it("가는 사람이 정해지지 않은 약속에는 뽑는 화면이 없다", () => {
+    expect(
+      tripDrawView({ ...meetingWith(prized, null), trip: null }),
+    ).toBeNull()
   })
 })
