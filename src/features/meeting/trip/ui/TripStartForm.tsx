@@ -4,6 +4,7 @@ import Image from "next/image"
 import { useActionState, useState } from "react"
 
 import { cn } from "@/shared/lib/cn"
+import type { Coordinates } from "@/shared/location/coordinates"
 import { AddressSearch, type PickedAddress } from "@/shared/ui/AddressSearch"
 import { Button, pinnedToBottom } from "@/shared/ui/Button"
 import { Modal } from "@/shared/ui/Modal"
@@ -12,12 +13,17 @@ import { searchOdsay } from "../odsaySearch"
 import type { TripStepResult } from "../trip"
 import { locateTripEnds, startTrip } from "../tripActions"
 
+import { CurrentPlaceOffer } from "./CurrentPlaceOffer"
 import { LocationField } from "./LocationField"
 import { routeSearchError } from "./routeCopy"
 import { RouteSearching } from "./RouteSearching"
+import { useCurrentPlace } from "./useCurrentPlace"
 import { useErrorToast } from "../../ui/useErrorToast"
 
 type FieldName = "departure" | "spot"
+
+/** 좌표는 현재 위치로 채운 출발 지점에만 있다. 주소 검색으로 고른 곳의 좌표는 서버가 구한다. */
+type StartPlace = PickedAddress & { coordinates?: Coordinates }
 
 const initialResult: TripStepResult = { error: null }
 
@@ -39,16 +45,20 @@ async function findRoutesAndStart(
   return startTrip(previous, formData)
 }
 
-/** 출발 지점과 만날 곳을 주소 검색으로 정하고 경로를 알아보러 간다. */
+/** 출발 지점과 만날 곳을 정하고 경로를 알아보러 간다. 출발 지점은 지금 있는 곳으로도 채울 수 있다. */
 export function TripStartForm() {
   const [result, formAction, pending] = useActionState(
     findRoutesAndStart,
     initialResult,
   )
-  const [places, setPlaces] = useState<Record<FieldName, PickedAddress | null>>(
-    { departure: null, spot: null },
-  )
+  const [places, setPlaces] = useState<Record<FieldName, StartPlace | null>>({
+    departure: null,
+    spot: null,
+  })
   const [searching, setSearching] = useState<FieldName | null>(null)
+
+  const here = useCurrentPlace()
+  const startsFromHere = places.departure?.coordinates !== undefined
 
   useErrorToast(result)
 
@@ -63,13 +73,24 @@ export function TripStartForm() {
       {/* 보내는 중에도 폼은 남겨 둔다. 떼어 내면 보내던 요청이 갈 곳을 잃는다. */}
       <form action={formAction} className={cn({ hidden: pending })}>
         <div className="mt-[152px] flex flex-col gap-[36px]">
-          <LocationField
-            value={places.departure?.label ?? null}
-            placeholder="출발지 입력하기"
-            onSearch={() => setSearching("departure")}
-          >
-            <span className="text-blue01">나</span>는 여기서 출발해요
-          </LocationField>
+          <div className="flex flex-col gap-[12px]">
+            <LocationField
+              value={places.departure?.label ?? null}
+              placeholder="출발지 입력하기"
+              onSearch={() => setSearching("departure")}
+            >
+              <span className="text-blue01">나</span>는 여기서 출발해요
+            </LocationField>
+            {here.status === "found" && !startsFromHere && (
+              <CurrentPlaceOffer
+                label={here.place.label}
+                rough={here.rough}
+                onStartHere={() =>
+                  setPlaces((prev) => ({ ...prev, departure: here.place }))
+                }
+              />
+            )}
+          </div>
           <LocationField
             value={places.spot?.label ?? null}
             placeholder="만날 곳 입력하기"
@@ -88,6 +109,16 @@ export function TripStartForm() {
           type="hidden"
           name="departureAddress"
           value={places.departure?.roadAddress ?? ""}
+        />
+        <input
+          type="hidden"
+          name="departureLongitude"
+          value={places.departure?.coordinates?.longitude ?? ""}
+        />
+        <input
+          type="hidden"
+          name="departureLatitude"
+          value={places.departure?.coordinates?.latitude ?? ""}
         />
         <input
           type="hidden"

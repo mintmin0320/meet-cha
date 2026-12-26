@@ -5,8 +5,8 @@ import { useSyncExternalStore } from "react"
 import { createBrowserLocationSource } from "./browserLocationSource"
 import { createLocationStore, type LocationState } from "./locationStore"
 
-// 앱 전체에 하나다. 위치가 어디서 오는지는 여기서만 정한다 — 화면은 모른다.
-const locationStore = createLocationStore(
+/** 앱 전체에 하나다. 위치가 어디서 오는지는 여기서만 정한다 — 화면은 모른다. */
+export const locationStore = createLocationStore(
   createBrowserLocationSource(
     typeof navigator === "undefined" ? undefined : navigator.geolocation,
   ),

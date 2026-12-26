@@ -71,4 +71,20 @@ describe("경로를 조회할 두 지점을 찾는다", () => {
     })
     expect(lookups).not.toHaveBeenCalled()
   })
+
+  it("현재 위치로 채운 출발 지점은 주소를 다시 조회하지 않고 그 좌표를 쓴다", async () => {
+    const lookups = stubKakao({
+      "만남로 1": { documents: [{ x: "127.0276", y: "37.4979" }] },
+    })
+    const here = { longitude: 126.9345, latitude: 37.5285 }
+
+    expect(
+      await routeFinder.locate({ ...from, coordinates: here }, to),
+    ).toEqual({
+      ok: true,
+      from: here,
+      to: { longitude: 127.0276, latitude: 37.4979 },
+    })
+    expect(lookups).toHaveBeenCalledTimes(1)
+  })
 })

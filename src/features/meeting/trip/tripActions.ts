@@ -5,13 +5,18 @@ import { randomUUID } from "node:crypto"
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 
-import type { Coordinates } from "@/shared/location/coordinates"
+import {
+  readCoordinates,
+  type Coordinates,
+} from "@/shared/location/coordinates"
 
 import { checkPrize, PRIZE_MAX_LENGTH, type PrizeCheck } from "../gacha/gacha"
 import { drawCapsule } from "../gacha/gachaDraw"
 import { checkPlaceAddress, type Place } from "../meeting"
 import { meetingStore } from "../meetingStore"
 import { readSeatToken, seatCookie } from "../participantSession"
+import type { PlaceName } from "./currentPlace"
+import { geocoder } from "./geocoder"
 import { readRouteDrafts } from "./odsayRoute"
 import { routeFinder } from "./routeFinder"
 import {
@@ -34,6 +39,41 @@ function readPlace(formData: FormData, prefix: string): Place | null {
   return roadAddress && label ? { label, roadAddress } : null
 }
 
+/**
+ * 현재 위치로 채운 출발 지점에는 기기가 준 좌표가 같이 온다. 주소 검색으로 고른 곳에는 없다.
+ * 숫자로 읽히지 않으면 없는 것으로 친다 — 그러면 서버가 주소로 좌표를 구한다.
+ */
+function readDeparture(formData: FormData): Place | null {
+  const place = readPlace(formData, "departure")
+  if (!place) return null
+
+  const longitude = formData.get("departureLongitude")
+  const latitude = formData.get("departureLatitude")
+  if (typeof longitude !== "string" || typeof latitude !== "string")
+    return place
+  if (longitude === "" || latitude === "") return place
+
+  const coordinates = readCoordinates({
+    longitude: Number(longitude),
+    latitude: Number(latitude),
+  })
+  return coordinates ? { ...place, coordinates } : place
+}
+
+/**
+ * 지금 있는 곳의 주소를 돌려준다. 좌표는 **이 조회에만 쓰고 저장하지 않는다** —
+ * 저장은 「여기서 출발」을 누르고 약속을 만들 때 한다.
+ */
+export async function describeCurrentPlace(
+  input: unknown,
+): Promise<PlaceName | null> {
+  const coordinates = readCoordinates(input)
+  if (!coordinates) return null
+
+  const found = await geocoder.describe(coordinates)
+  return found.status === "found" ? found.name : null
+}
+
 const placesMissingError = "출발 지점과 만날 곳을 모두 검색해서 골라 주세요."
 
 export type TripEndsResult =
@@ -47,7 +87,7 @@ export type TripEndsResult =
 export async function locateTripEnds(
   formData: FormData,
 ): Promise<TripEndsResult> {
-  const departure = readPlace(formData, "departure")
+  const departure = readDeparture(formData)
   const spot = readPlace(formData, "spot")
   if (!departure || !spot) return { ok: false, error: placesMissingError }
 
@@ -82,14 +122,14 @@ export async function startTrip(
   _previous: TripStepResult,
   formData: FormData,
 ): Promise<TripStepResult> {
-  const departure = readPlace(formData, "departure")
+  const departure = readDeparture(formData)
   const spot = readPlace(formData, "spot")
   if (!departure || !spot) return { error: placesMissingError }
 
   const routes = readRoutes(formData)
   if (!routes) return { error: routeSearchError.unavailable }
 
-  // 저장할 좌표는 서버가 주소로 다시 구한다. 브라우저에 한 번 내려갔던 값은 받지 않는다.
+  // 주소로 정한 곳의 좌표는 서버가 주소로 다시 구한다. 현재 위치로 채운 출발 지점만 기기가 준 좌표를 쓴다.
   const ends = await routeFinder.locate(departure, spot)
   if (!ends.ok) return { error: routeSearchError[ends.reason] }
 

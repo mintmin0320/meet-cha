@@ -11,6 +11,7 @@
     "test": "vitest run",
     "check": "pnpm lint && pnpm typecheck && pnpm test",
     "e2e": "node --env-file-if-exists=.env.local e2e/act1-make-and-draw.mjs",
+    "e2e:start-from-my-location": "node --env-file-if-exists=.env.local e2e/start-from-my-location.mjs",
     "format": "prettier --write ."
   },
   "dependencies": {

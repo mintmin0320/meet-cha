@@ -3,7 +3,7 @@ import "server-only"
 import type { Coordinates } from "@/shared/location/coordinates"
 
 import type { Place } from "../meeting"
-import { geocoder } from "./geocoder"
+import { geocoder, type GeocodeResult } from "./geocoder"
 
 /**
  * 경로를 조회할 두 지점을 찾는 수단 — 출발 지점과 만날 곳의 주소를 좌표로 바꾼다(카카오).
@@ -26,15 +26,19 @@ export type RouteFinder = {
   locate(from: Place, to: Place): Promise<RouteEnds>
 }
 
+/** 좌표를 이미 아는 곳(현재 위치로 채운 출발 지점)은 주소를 다시 조회하지 않는다. */
+async function locatePlace(place: Place): Promise<GeocodeResult> {
+  if (place.coordinates)
+    return { status: "found", coordinates: place.coordinates }
+  if (!place.roadAddress) return { status: "notFound" }
+  return geocoder.locate(place.roadAddress)
+}
+
 export const routeFinder: RouteFinder = {
   async locate(from, to) {
-    if (!from.roadAddress || !to.roadAddress) {
-      return { ok: false, reason: "placeNotFound" }
-    }
-
     const [fromSpot, toSpot] = await Promise.all([
-      geocoder.locate(from.roadAddress),
-      geocoder.locate(to.roadAddress),
+      locatePlace(from),
+      locatePlace(to),
     ])
     if (fromSpot.status === "unavailable" || toSpot.status === "unavailable") {
       return { ok: false, reason: "unavailable" }

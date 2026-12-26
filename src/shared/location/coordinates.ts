@@ -16,3 +16,22 @@ export function readCoordinates(value: unknown): Coordinates | null {
 
   return { longitude, latitude }
 }
+
+const EARTH_RADIUS_METERS = 6_371_000
+
+function toRadians(degrees: number): number {
+  return (degrees * Math.PI) / 180
+}
+
+/** 두 점 사이의 직선 거리(m). 지구를 공으로 보고 잰다 — 동네 안에서는 오차가 1m 안쪽이다. */
+export function distanceMeters(a: Coordinates, b: Coordinates): number {
+  const latitudeGap = toRadians(b.latitude - a.latitude)
+  const longitudeGap = toRadians(b.longitude - a.longitude)
+  const h =
+    Math.sin(latitudeGap / 2) ** 2 +
+    Math.cos(toRadians(a.latitude)) *
+      Math.cos(toRadians(b.latitude)) *
+      Math.sin(longitudeGap / 2) ** 2
+
+  return 2 * EARTH_RADIUS_METERS * Math.asin(Math.sqrt(h))
+}
