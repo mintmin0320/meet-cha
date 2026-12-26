@@ -6,7 +6,7 @@ import "server-only"
  * 키는 서버에만 둔다(`KAKAO_REST_API_KEY`). 브라우저에서 부르지 않는다.
  */
 
-import type { Coordinates } from "../meeting"
+import type { Coordinates } from "@/shared/location/coordinates"
 
 export type GeocodeResult =
   | { status: "found"; coordinates: Coordinates }

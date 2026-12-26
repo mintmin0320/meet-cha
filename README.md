@@ -36,6 +36,7 @@ src/
   features/   기능 단위. 화면보다 큰 덩어리를 여기서 관리한다
   shared/     여러 기능이 함께 쓰는 것
     ui/ hooks/ lib/ config/ styles/ assets/
+    location/   현재 위치 — 좌표, 위치 저장소, 출처(브라우저), 화면이 쓰는 훅
 supabase/
   migrations/ 테이블 정의(SQL). 테이블을 바꿀 때는 여기에 새 파일을 더한다
 ```

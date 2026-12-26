@@ -5,9 +5,11 @@ import { randomUUID } from "node:crypto"
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 
+import type { Coordinates } from "@/shared/location/coordinates"
+
 import { checkPrize, PRIZE_MAX_LENGTH, type PrizeCheck } from "../gacha/gacha"
 import { drawCapsule } from "../gacha/gachaDraw"
-import { checkPlaceAddress, type Coordinates, type Place } from "../meeting"
+import { checkPlaceAddress, type Place } from "../meeting"
 import { meetingStore } from "../meetingStore"
 import { readSeatToken, seatCookie } from "../participantSession"
 import { readRouteDrafts } from "./odsayRoute"

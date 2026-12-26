@@ -1,4 +1,4 @@
-import type { Coordinates } from "../meeting"
+import type { Coordinates } from "@/shared/location/coordinates"
 import { readOdsayRoutes, type OdsayRouteReading } from "./odsayRoute"
 
 /**

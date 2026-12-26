@@ -1,6 +1,7 @@
 import type { Gacha, GachaDraw } from "./gacha/gacha"
+import { readCoordinates } from "@/shared/location/coordinates"
+
 import {
-  readCoordinates,
   roleForSeat,
   type Meeting,
   type Participant,

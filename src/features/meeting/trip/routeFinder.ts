@@ -1,6 +1,8 @@
 import "server-only"
 
-import type { Coordinates, Place } from "../meeting"
+import type { Coordinates } from "@/shared/location/coordinates"
+
+import type { Place } from "../meeting"
 import { geocoder } from "./geocoder"
 
 /**
