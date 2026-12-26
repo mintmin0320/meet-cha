@@ -17,6 +17,7 @@ import { CurrentPlaceOffer } from "./CurrentPlaceOffer"
 import { LocationField } from "./LocationField"
 import { routeSearchError } from "./routeCopy"
 import { RouteSearching } from "./RouteSearching"
+import { TripStartMap } from "./TripStartMap"
 import { useCurrentPlace } from "./useCurrentPlace"
 import { useErrorToast } from "../../ui/useErrorToast"
 
@@ -72,7 +73,11 @@ export function TripStartForm() {
       {pending && <RouteSearching />}
       {/* 보내는 중에도 폼은 남겨 둔다. 떼어 내면 보내던 요청이 갈 곳을 잃는다. */}
       <form action={formAction} className={cn({ hidden: pending })}>
-        <div className="mt-[152px] flex flex-col gap-[36px]">
+        <div className="mt-[24px]">
+          <TripStartMap />
+        </div>
+        {/* 아래 여백은 바닥에 붙은 버튼의 자리다. 낮은 화면에서 끝까지 내리면 만날 곳 칸이 버튼 위로 올라온다. */}
+        <div className="mt-[28px] flex flex-col gap-[36px] pb-[96px]">
           <div className="flex flex-col gap-[12px]">
             <LocationField
               value={places.departure?.label ?? null}

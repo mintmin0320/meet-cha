@@ -37,6 +37,7 @@ src/
   shared/     여러 기능이 함께 쓰는 것
     ui/ hooks/ lib/ config/ styles/ assets/
     location/   현재 위치 — 좌표, 위치 저장소, 출처(브라우저), 화면이 쓰는 훅
+    map/        지도 — 지도 스크립트 불러오기(한 번만), 지도 한 장을 그리는 부품
 supabase/
   migrations/ 테이블 정의(SQL). 테이블을 바꿀 때는 여기에 새 파일을 더한다
 ```
@@ -180,6 +181,7 @@ pnpm test       # 단위 테스트 (Vitest)
 pnpm check      # lint + typecheck + test 한 번에
 pnpm e2e        # 1막 흐름 전체를 실제 브라우저로 (경로 조회 한도를 1회 쓴다)
 pnpm e2e:start-from-my-location  # 현재 위치로 시작하는 흐름 (한도 1회)
+pnpm e2e:map-my-location         # 시작 화면의 지도 (한도 1회)
 pnpm format     # Prettier 적용
 ```
 
