@@ -12,7 +12,23 @@ import { readOdsayRoutes, type OdsayRouteReading } from "./odsayRoute"
  *
  * `NEXT_PUBLIC_ODSAY_MOCK=1` 이면 ODsay 를 부르지 않고 가짜 응답(`odsayMock`)을 읽는다 —
  * 로컬에서 하루 한도를 아끼려는 것이다. 배포 환경에는 이 값을 넣지 않는다.
+ * 그렇게 빌드한 뒤에도 이 브라우저에서만 잠깐 진짜로 돌릴 수 있다(리모컨의 스위치) —
+ * 특정 주소에서 나는 경로 문제는 가짜 응답으로는 못 본다.
  */
+
+/** 이 브라우저에서 진짜로 조회하겠다는 표시를 두는 자리. 가짜 응답을 쓰게 빌드했을 때만 본다. */
+export const REAL_ROUTES_KEY = "meetcha:real-routes"
+
+/** 지금 경로 조회가 가짜 응답으로 도는가. */
+export function usesMockRoutes(): boolean {
+  if (process.env.NEXT_PUBLIC_ODSAY_MOCK !== "1") return false
+  try {
+    return globalThis.localStorage?.getItem(REAL_ROUTES_KEY) !== "1"
+  } catch {
+    // 저장소를 못 읽는 브라우저에서는 빌드한 대로 간다.
+    return true
+  }
+}
 
 const ENDPOINT = "https://api.odsay.com/v1/api/searchPubTransPathT"
 const TIMEOUT_MS = 10000
@@ -21,7 +37,7 @@ export async function searchOdsay(
   from: Coordinates,
   to: Coordinates,
 ): Promise<OdsayRouteReading> {
-  if (process.env.NEXT_PUBLIC_ODSAY_MOCK === "1") {
+  if (usesMockRoutes()) {
     // 가짜 응답은 켰을 때만 따로 받아 온다. 배포한 묶음에는 실리지 않는다.
     const { mockOdsayBody, MOCK_DELAY_MS } = await import("./odsayMock")
     await new Promise((resolve) => setTimeout(resolve, MOCK_DELAY_MS))

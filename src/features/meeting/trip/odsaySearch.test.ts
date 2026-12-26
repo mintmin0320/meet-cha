@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { readRouteDrafts } from "./odsayRoute"
-import { searchOdsay } from "./odsaySearch"
+import { REAL_ROUTES_KEY, searchOdsay } from "./odsaySearch"
 
 const from = { longitude: 126.9779, latitude: 37.5664 }
 const to = { longitude: 127.0276, latitude: 37.4979 }
@@ -106,6 +106,27 @@ describe("로컬에서는 가짜 응답으로 한도를 아낀다", () => {
     const reading = await searchOdsay(from, to)
 
     expect(reading.ok && readRouteDrafts(reading.routes)).toHaveLength(5)
+  })
+
+  it("가짜 응답을 쓰게 빌드했어도 이 브라우저에서 진짜로 돌리겠다고 하면 진짜 조회를 한다", async () => {
+    vi.stubEnv("NEXT_PUBLIC_ODSAY_MOCK", "1")
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string) => (key === REAL_ROUTES_KEY ? "1" : null),
+    })
+    const lookups = stubOdsay(subwayRoute)
+
+    await searchOdsay(from, to)
+
+    expect(lookups).toHaveBeenCalledTimes(1)
+  })
+
+  it("가짜 응답을 쓰게 빌드하지 않았으면 그 표시가 없어도 있어도 진짜 조회를 한다", async () => {
+    vi.stubGlobal("localStorage", { getItem: () => null })
+    const lookups = stubOdsay(subwayRoute)
+
+    await searchOdsay(from, to)
+
+    expect(lookups).toHaveBeenCalledTimes(1)
   })
 
   it("값이 1 이 아니면 진짜 조회를 한다", async () => {
