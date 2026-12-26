@@ -4,7 +4,6 @@
 //   E2E_BASE_URL=http://localhost:3000 pnpm e2e:map-my-location   로컬에서
 //
 // 한 번에 경로 조회 하루 한도를 1회 쓴다.
-// 내 위치 점과 만날 곳 표시(5단계)는 아직 없다 — 그 조건은 5단계에서 여기에 더한다.
 import { chromium } from "playwright-core"
 
 import {
@@ -18,10 +17,20 @@ import {
 
 const browser = await chromium.launch({ channel: "chrome", headless: true })
 
-async function open({ blockMap = false } = {}) {
+/** 여의도 한강공원 */
+const PARK = { longitude: 126.9345, latitude: 37.5285 }
+/** 거기서 동쪽으로 350m 쯤 */
+const PARK_EAST = { longitude: 126.9385, latitude: 37.5285 }
+/** 다시 북쪽으로 300m 쯤 */
+const PARK_NORTH = { longitude: 126.9385, latitude: 37.5312 }
+
+async function open({ blockMap = false, at = null } = {}) {
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
     locale: "ko-KR",
+    ...(at
+      ? { permissions: ["geolocation"], geolocation: { ...at, accuracy: 20 } }
+      : {}),
   })
   // 지도 스크립트만 막는다. 주소 검색 창은 다른 주소에서 온다.
   if (blockMap)
@@ -38,6 +47,48 @@ async function countTiles(page) {
     .evaluateAll(
       (images) => images.filter((image) => image.naturalWidth > 0).length,
     )
+}
+
+const dot = (page) => page.locator('[data-map-mark="dot"]')
+const pin = (page) => page.locator('[data-map-mark="pin"]')
+
+/** 표시가 가리키는 좌표. 지도가 따라 움직이면 화면 위 자리는 그대로라서 좌표로 본다. */
+async function markAt(mark) {
+  const [longitude, latitude] = (await mark.getAttribute("data-at"))
+    .split(",")
+    .map(Number)
+  return { longitude, latitude }
+}
+
+async function waitUntilAt(mark, { longitude, latitude }) {
+  await mark
+    .and(mark.page().locator(`[data-at="${longitude},${latitude}"]`))
+    .waitFor({ timeout: 15000 })
+    .catch(() => {})
+  return markAt(mark)
+}
+
+const isAt = (found, wanted) =>
+  found.longitude === wanted.longitude && found.latitude === wanted.latitude
+
+/** 표시의 한가운데가 지도 자리 안에 있는가, 그리고 지도 한가운데에서 얼마나 떨어져 있는가(px). */
+async function onMap(page, mark) {
+  const map = await page.locator("[data-map]").boundingBox()
+  const box = await mark.boundingBox()
+  if (!map || !box) return { inside: false, offCenter: Infinity }
+  const x = box.x + box.width / 2
+  const y = box.y + box.height / 2
+  return {
+    inside:
+      x >= map.x &&
+      x <= map.x + map.width &&
+      y >= map.y &&
+      y <= map.y + map.height,
+    offCenter: Math.hypot(
+      x - (map.x + map.width / 2),
+      y - (map.y + map.height / 2),
+    ),
+  }
 }
 
 let meetingId = null
@@ -61,6 +112,60 @@ try {
       (await traveler
         .getByRole("button", { name: /출발지 입력하기/ })
         .isVisible()),
+  )
+
+  const located = await open({ at: PARK })
+  await dot(located).waitFor({ timeout: 20000 })
+  await located.waitForTimeout(1500)
+  let where = await onMap(located, dot(located))
+  check(
+    "위치를 허락한 브라우저에서 시작 화면에 지도와 내 위치 점이 보이고, 지도가 그곳을 비춘다",
+    isAt(await markAt(dot(located)), PARK) &&
+      where.inside &&
+      where.offCenter < 12 &&
+      (await countTiles(located)) >= 1,
+    `지도 한가운데에서 ${Math.round(where.offCenter)}px`,
+  )
+
+  await located.context().setGeolocation({ ...PARK_EAST, accuracy: 20 })
+  let moved = await waitUntilAt(dot(located), PARK_EAST)
+  await located.waitForTimeout(1000)
+  where = await onMap(located, dot(located))
+  check(
+    "브라우저의 위치를 바꾸면 새로 고치지 않아도 점이 그 자리로 옮겨 가고, 지도가 따라간다",
+    isAt(moved, PARK_EAST) && where.offCenter < 12,
+    `${moved.longitude},${moved.latitude} · 지도 한가운데에서 ${Math.round(where.offCenter)}px`,
+  )
+
+  await pickAddress(located, "만날 곳 입력하기", "강남대로 396")
+  await pin(located).waitFor({ timeout: 15000 })
+  await located.waitForTimeout(1500)
+  const dotWhere = await onMap(located, dot(located))
+  const pinWhere = await onMap(located, pin(located))
+  check(
+    "만날 곳을 정하면 지도에 만날 곳이 표시되고, 내 위치와 한 화면에 들어온다",
+    dotWhere.inside && pinWhere.inside,
+    `만날 곳 ${await pin(located).getAttribute("data-at")}`,
+  )
+
+  // 지도를 손으로 끈다
+  const mapBox = await located.locator("[data-map]").boundingBox()
+  await located.mouse.move(mapBox.x + 100, mapBox.y + 100)
+  await located.mouse.down()
+  await located.mouse.move(mapBox.x + 160, mapBox.y + 120, { steps: 8 })
+  await located.mouse.up()
+  await located.waitForTimeout(800)
+  const pinBefore = await pin(located).boundingBox()
+  await located.context().setGeolocation({ ...PARK_NORTH, accuracy: 20 })
+  moved = await waitUntilAt(dot(located), PARK_NORTH)
+  await located.waitForTimeout(1000)
+  const pinAfter = await pin(located).boundingBox()
+  check(
+    "지도를 손으로 옮긴 뒤에는 점이 움직여도 지도가 따라가지 않는다",
+    isAt(moved, PARK_NORTH) &&
+      Math.abs(pinAfter.x - pinBefore.x) < 2 &&
+      Math.abs(pinAfter.y - pinBefore.y) < 2,
+    `만날 곳 표시가 화면에서 ${Math.round(Math.hypot(pinAfter.x - pinBefore.x, pinAfter.y - pinBefore.y))}px 움직였다`,
   )
 
   const mapless = await open({ blockMap: true })

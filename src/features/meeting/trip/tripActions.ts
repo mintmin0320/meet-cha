@@ -74,6 +74,18 @@ export async function describeCurrentPlace(
   return found.status === "found" ? found.name : null
 }
 
+/**
+ * 주소 하나의 좌표를 돌려준다. 만날 곳을 고르자마자 지도에 올리려는 것이다.
+ * **표시에만 쓴다** — 약속을 만들 때는 서버가 주소로 좌표를 다시 구하고, 브라우저가 보낸 좌표는 받지 않는다.
+ */
+export async function locatePlace(input: unknown): Promise<Coordinates | null> {
+  const roadAddress = checkPlaceAddress(input)
+  if (!roadAddress) return null
+
+  const found = await geocoder.locate(roadAddress)
+  return found.status === "found" ? found.coordinates : null
+}
+
 const placesMissingError = "출발 지점과 만날 곳을 모두 검색해서 골라 주세요."
 
 export type TripEndsResult =

@@ -234,3 +234,28 @@ describe("주소 조회를 아낀다", () => {
     expect(store.getServerSnapshot()).toEqual({ status: "none" })
   })
 })
+
+describe("위치 추적은 하나다", () => {
+  it("지도와 「지금 계신 곳」이 같이 떠 있어도 위치 추적은 하나만 열려 있다", () => {
+    let opened = 0
+    let closed = 0
+    const location = createLocationStore({
+      watch() {
+        opened += 1
+        return () => {
+          closed += 1
+        }
+      },
+    })
+    const currentPlace = createCurrentPlaceStore(location, async () => null)
+
+    const leaveOffer = currentPlace.subscribe(() => {})
+    const leaveMap = location.subscribe(() => {})
+    expect(opened).toBe(1)
+
+    leaveMap()
+    expect(closed).toBe(0)
+    leaveOffer()
+    expect(closed).toBe(1)
+  })
+})

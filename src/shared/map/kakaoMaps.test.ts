@@ -24,12 +24,9 @@ function fakePage() {
   return { page, scripts }
 }
 
+/** 스크립트가 올려 두는 지도. 여기서는 `load` 만 쓴다. */
 function fakeMaps(): KakaoMaps {
-  return {
-    load: (onReady) => onReady(),
-    LatLng: class {},
-    Map: class {},
-  }
+  return { load: (onReady: () => void) => onReady() } as KakaoMaps
 }
 
 describe("카카오 지도 스크립트", () => {

@@ -11,7 +11,7 @@ import { Modal } from "@/shared/ui/Modal"
 
 import { searchOdsay } from "../odsaySearch"
 import type { TripStepResult } from "../trip"
-import { locateTripEnds, startTrip } from "../tripActions"
+import { locatePlace, locateTripEnds, startTrip } from "../tripActions"
 
 import { CurrentPlaceOffer } from "./CurrentPlaceOffer"
 import { LocationField } from "./LocationField"
@@ -57,6 +57,8 @@ export function TripStartForm() {
     spot: null,
   })
   const [searching, setSearching] = useState<FieldName | null>(null)
+  /** 지도에 올리려고 찾아 둔 좌표. 주소별로 모아 둬서 늦게 온 답이 다른 주소의 자리를 차지하지 못한다. */
+  const [located, setLocated] = useState<Record<string, Coordinates>>({})
 
   const here = useCurrentPlace()
   const startsFromHere = places.departure?.coordinates !== undefined
@@ -66,6 +68,19 @@ export function TripStartForm() {
   function handlePick(address: PickedAddress) {
     if (searching) setPlaces((prev) => ({ ...prev, [searching]: address }))
     setSearching(null)
+
+    // 만날 곳은 고르자마자 지도에 올린다. 좌표를 못 찾으면 지도에만 안 보일 뿐 나머지는 그대로다.
+    if (searching === "spot" && !(address.roadAddress in located)) {
+      locatePlace(address.roadAddress)
+        .then((coordinates) => {
+          if (coordinates)
+            setLocated((prev) => ({
+              ...prev,
+              [address.roadAddress]: coordinates,
+            }))
+        })
+        .catch(() => {})
+    }
   }
 
   return (
@@ -74,7 +89,11 @@ export function TripStartForm() {
       {/* 보내는 중에도 폼은 남겨 둔다. 떼어 내면 보내던 요청이 갈 곳을 잃는다. */}
       <form action={formAction} className={cn({ hidden: pending })}>
         <div className="mt-[24px]">
-          <TripStartMap />
+          <TripStartMap
+            spot={
+              places.spot ? (located[places.spot.roadAddress] ?? null) : null
+            }
+          />
         </div>
         {/* 아래 여백은 바닥에 붙은 버튼의 자리다. 낮은 화면에서 끝까지 내리면 만날 곳 칸이 버튼 위로 올라온다. */}
         <div className="mt-[28px] flex flex-col gap-[36px] pb-[96px]">
