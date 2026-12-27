@@ -131,6 +131,7 @@ describe("받는 사람이 보는 것", () => {
         selectedRouteId: "a",
         note,
       },
+      liveTrip: null,
     }
   }
 
@@ -157,7 +158,39 @@ describe("받는 사람이 보는 것", () => {
       prize: "밥 사기",
       note: "딱 기다려",
       draw: null,
+      live: "before",
     })
+  })
+
+  it("가는 사람이 출발하면 오고 있다는 것을, 끄면 끝났다는 것을 안다", () => {
+    const departed = { departedAt: "t5", endedAt: null, endReason: null }
+
+    expect(
+      tripDrawView({ ...meetingWith(prized, "딱 기다려"), liveTrip: departed })
+        ?.live,
+    ).toBe("onTheWay")
+    expect(
+      tripDrawView({
+        ...meetingWith(prized, "딱 기다려"),
+        liveTrip: { ...departed, endedAt: "t6", endReason: "stopped" },
+      })?.live,
+    ).toBe("ended")
+  })
+
+  it("출발한 때와 끝난 때는 받는 사람에게 실리지 않는다", () => {
+    const sent = JSON.stringify(
+      tripDrawView({
+        ...meetingWith(prized, "딱 기다려"),
+        liveTrip: {
+          departedAt: "출발한때",
+          endedAt: "끝난때",
+          endReason: "stopped",
+        },
+      }),
+    )
+
+    expect(sent).not.toContain("출발한때")
+    expect(sent).not.toContain("끝난때")
   })
 
   it("가는 사람이 준비를 마치기 전에는 조건도 한마디도 보이지 않는다", () => {

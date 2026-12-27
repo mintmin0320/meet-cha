@@ -2,6 +2,7 @@ import { BASE_URL } from "@/shared/config/env"
 import type { Coordinates } from "@/shared/location/coordinates"
 
 import type { Gacha } from "./gacha/gacha"
+import type { LiveTrip } from "./liveTrip/liveTrip"
 import type { Trip } from "./trip/trip"
 
 /**
@@ -39,6 +40,8 @@ export type Meeting = {
    * 제안을 주고받아 정하는 약속은 null 이다.
    */
   trip: Trip | null
+  /** 약속 당일의 진행. 가는 사람이 출발을 누르기 전에는 null 이다. */
+  liveTrip: LiveTrip | null
   createdAt: string
 }
 

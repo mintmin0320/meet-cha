@@ -1,5 +1,9 @@
 import { notFound, redirect } from "next/navigation"
 
+import {
+  liveTripPath,
+  liveTripPhase,
+} from "@/features/meeting/liveTrip/liveTrip"
 import { MEETING_CAPACITY } from "@/features/meeting/meeting"
 import { meetingStore } from "@/features/meeting/meetingStore"
 import { readSeatToken } from "@/features/meeting/participantSession"
@@ -59,6 +63,8 @@ export default async function MeetingPage({
   )
   if (!spot) notFound()
   if (trip.travelerId === me.id) {
+    if (liveTripPhase(meeting.liveTrip) === "onTheWay")
+      redirect(liveTripPath(meetingId))
     redirect(tripStepPath(meetingId, tripStep(trip, spot.gacha)))
   }
 
@@ -68,8 +74,10 @@ export default async function MeetingPage({
 
   return (
     <>
-      {/* 친구가 아직 준비 중이면 끝났을 때 저절로 열리게 한다. */}
-      {!ready && <AutoRefresh />}
+      {/* 친구가 준비를 마치거나 출발하면 새로 고치지 않아도 보이게 한다. 다 끝난 뒤에는 다시 받지 않는다. */}
+      {(shown.live === "before" || shown.live === "onTheWay") && (
+        <AutoRefresh intervalSeconds={5} />
+      )}
       {/* 준비가 끝나는 순간 새로 띄운다 — 먼저 들어와 기다리던 사람에게도 한마디가 먼저 뜨게. */}
       <TripDrawRoom
         key={ready ? "ready" : "waiting"}

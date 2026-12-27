@@ -183,3 +183,51 @@ describe("저장된 장소를 읽는다", () => {
     }
   })
 })
+
+describe("약속 당일의 진행을 읽는다", () => {
+  it("출발한 적 없는 약속에는 진행이 없다", () => {
+    expect(toMeeting(meetingRow()).liveTrip).toBeNull()
+    expect(toMeeting(meetingRow({ live_trips: [] })).liveTrip).toBeNull()
+  })
+
+  it("가는 중인 약속은 출발한 때만 있고 끝난 때가 없다", () => {
+    const row = { departed_at: "t1", ended_at: null, end_reason: null }
+
+    expect(toMeeting(meetingRow({ live_trips: row })).liveTrip).toEqual({
+      departedAt: "t1",
+      endedAt: null,
+      endReason: null,
+    })
+    expect(toMeeting(meetingRow({ live_trips: [row] })).liveTrip).toEqual(
+      toMeeting(meetingRow({ live_trips: row })).liveTrip,
+    )
+  })
+
+  it("끝난 약속은 끝난 때와 어떻게 끝났는지가 있다", () => {
+    expect(
+      toMeeting(
+        meetingRow({
+          live_trips: {
+            departed_at: "t1",
+            ended_at: "t2",
+            end_reason: "stopped",
+          },
+        }),
+      ).liveTrip,
+    ).toEqual({ departedAt: "t1", endedAt: "t2", endReason: "stopped" })
+  })
+
+  it("끝난 때는 있는데 이유를 모르는 행은 직접 끈 것으로 읽는다 — 가는 중으로 되살리지 않는다", () => {
+    expect(
+      toMeeting(
+        meetingRow({
+          live_trips: {
+            departed_at: "t1",
+            ended_at: "t2",
+            end_reason: "모르는 값",
+          },
+        }),
+      ).liveTrip,
+    ).toEqual({ departedAt: "t1", endedAt: "t2", endReason: "stopped" })
+  })
+})

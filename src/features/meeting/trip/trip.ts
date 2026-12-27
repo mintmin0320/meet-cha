@@ -1,4 +1,5 @@
 import type { Gacha, GachaDraw } from "../gacha/gacha"
+import { liveTripPhase, type LiveTripPhase } from "../liveTrip/liveTrip"
 import type { Meeting } from "../meeting"
 
 /**
@@ -107,6 +108,8 @@ export type TripDrawView = {
   note: string | null
   /** 이미 뽑았으면 그 결과 */
   draw: Pick<GachaDraw, "capsule" | "prize"> | null
+  /** 가는 사람이 출발했는지, 끝났는지. 출발한 때와 끝난 때는 싣지 않는다. */
+  live: LiveTripPhase
 }
 
 export function tripDrawView(meeting: Meeting): TripDrawView | null {
@@ -127,6 +130,7 @@ export function tripDrawView(meeting: Meeting): TripDrawView | null {
     prize: ready ? (spot.gacha?.prize ?? null) : null,
     note: ready ? trip.note : null,
     draw: draw ? { capsule: draw.capsule, prize: draw.prize } : null,
+    live: liveTripPhase(meeting.liveTrip),
   }
 }
 

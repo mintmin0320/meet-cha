@@ -5,6 +5,7 @@ import { createHash, randomBytes } from "node:crypto"
 import { supabaseServer } from "@/shared/lib/supabaseServer"
 
 import type { Gacha, GachaDraw } from "./gacha/gacha"
+import type { LiveTrip, LiveTripEnd } from "./liveTrip/liveTrip"
 import {
   MEETING_CAPACITY,
   type Meeting,
@@ -16,17 +17,20 @@ import {
 } from "./meeting"
 import {
   GACHA_COLUMNS,
+  LIVE_TRIP_COLUMNS,
   MEETING_COLUMNS,
   PARTICIPANT_COLUMNS,
   PROPOSAL_COLUMNS,
   TRIP_COLUMNS,
   toGacha,
   toGachaDraw,
+  toLiveTrip,
   toMeeting,
   toParticipant,
   toProposal,
   toTrip,
   type GachaRow,
+  type LiveTripRow,
   type MeetingRow,
   type ParticipantRow,
   type ProposalRow,
@@ -112,6 +116,7 @@ export const meetingStore = {
       participants: [],
       proposals: [],
       trip: null,
+      liveTrip: null,
       createdAt: data.created_at,
     }
   },
@@ -320,6 +325,74 @@ export const meetingStore = {
     if (error) fail("한마디 저장", error)
 
     return data && toTrip(data)
+  },
+
+  /**
+   * 만날 곳의 좌표를 채운다. 좌표를 저장하기 전에 만든 약속이 출발할 때 쓴다.
+   * 장소의 이름과 주소는 건드리지 않는다.
+   */
+  async setProposalPlace(
+    meetingId: string,
+    proposalId: string,
+    place: Place,
+  ): Promise<Proposal | null> {
+    const { data, error } = await supabaseServer()
+      .from("proposals")
+      .update({ place })
+      .eq("id", proposalId)
+      .eq("meeting_id", meetingId)
+      .select(PROPOSAL_COLUMNS)
+      .maybeSingle<ProposalRow>()
+    if (error) {
+      if (error.code === INVALID_TEXT_REPRESENTATION) return null
+      fail("만날 곳 좌표 저장", error)
+    }
+
+    return data && toProposal(data)
+  },
+
+  /**
+   * 출발을 적는다. **한 약속에서 출발은 한 번뿐이다** — 이미 출발했으면 덮어쓰지 않고 있는 것을 돌려준다.
+   * 두 번 눌러도 출발한 때가 바뀌지 않고, 끝난 약속이 되살아나지 않는다.
+   */
+  async depart(meetingId: string): Promise<LiveTrip | null> {
+    const written = await supabaseServer()
+      .from("live_trips")
+      .insert({ meeting_id: meetingId })
+      .select(LIVE_TRIP_COLUMNS)
+      .single<LiveTripRow>()
+    if (!written.error) return toLiveTrip(written.data)
+    if (written.error.code === FOREIGN_KEY_VIOLATION) return null
+    if (written.error.code !== UNIQUE_VIOLATION) fail("출발", written.error)
+
+    const existing = await supabaseServer()
+      .from("live_trips")
+      .select(LIVE_TRIP_COLUMNS)
+      .eq("meeting_id", meetingId)
+      .maybeSingle<LiveTripRow>()
+    if (existing.error) fail("출발 읽기", existing.error)
+
+    return existing.data && toLiveTrip(existing.data)
+  },
+
+  /**
+   * 가는 중을 끝낸다. **「아직 안 끝난」 행만 고친다** — 이미 끝났거나 출발한 적이 없으면 null.
+   * 먼저 끝난 이유가 남는다.
+   */
+  async endLiveTrip(
+    meetingId: string,
+    reason: LiveTripEnd,
+  ): Promise<LiveTrip | null> {
+    const { data, error } = await supabaseServer()
+      .from("live_trips")
+      .update({ ended_at: new Date().toISOString(), end_reason: reason })
+      .eq("meeting_id", meetingId)
+      .is("ended_at", null)
+      .select(LIVE_TRIP_COLUMNS)
+      .maybeSingle<LiveTripRow>()
+    if (error) fail("가는 중 끝내기", error)
+
+    return data && toLiveTrip(data)
   },
 
   async findParticipantByToken(

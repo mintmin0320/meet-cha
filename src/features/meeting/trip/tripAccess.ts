@@ -53,3 +53,29 @@ export async function readTravelerSeat(
 
   return seat
 }
+
+/**
+ * 가는 사람의 서버 액션들이 함께 쓰는 앞단. **화면에 폼이 떠 있다는 건 권한 근거가 못 된다** —
+ * 자리 쿠키로 누구인지 확인하고, 그 사람이 이 여정의 가는 사람인지 여기서 다시 본다.
+ */
+export async function readTravelerContext(formData: FormData) {
+  const meetingId = formData.get("meetingId")
+  if (typeof meetingId !== "string") return null
+
+  const token = await readSeatToken(meetingId)
+  const me = token
+    ? await meetingStore.findParticipantByToken(meetingId, token)
+    : null
+  const meeting = await meetingStore.find(meetingId)
+  const trip = meeting?.trip
+  const spot = meeting?.proposals.find(
+    (proposal) => proposal.id === trip?.proposalId,
+  )
+  if (!me || !meeting || !trip || !spot || trip.travelerId !== me.id)
+    return null
+
+  return { meetingId, me, meeting, trip, spot }
+}
+
+export const noSeatError =
+  "이 약속의 가는 사람만 할 수 있어요. 처음부터 다시 해 주세요."

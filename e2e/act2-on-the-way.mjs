@@ -4,7 +4,7 @@
 //   E2E_BASE_URL=http://localhost:3000 pnpm e2e:act2-on-the-way   로컬에서
 //
 // 한 번 돌릴 때마다 경로 조회 하루 한도를 1회 쓴다 — 커밋마다 돌리지 않는다.
-// 지금은 1단계(자리 기간 · 자리 없는 브라우저의 결과 보기)까지 본다. 단계가 끝날 때마다 조건을 더한다.
+// 지금은 2단계(출발과 끄기)까지 본다. 단계가 끝날 때마다 조건을 더한다.
 import { chromium } from "playwright-core"
 
 import {
@@ -133,6 +133,76 @@ try {
     "결과만 읽는다 — 누를 것이 없고 자리도 생기지 않는다",
     (await outsider.getByRole("button").count()) === 0 &&
       (await seatExpiry(outsider, meetingId)) === null,
+  )
+
+  // 출발 — 가는 사람의 공유 화면에서
+  await traveler.goto(inviteUrl)
+  const departButton = traveler.getByRole("button", { name: "지금 출발해요" })
+  await departButton.waitFor({ timeout: 15000 })
+  check(
+    "가는 사람이 출발을 누르기 전에는 받는 사람 화면에 「오고 있어요」가 없다",
+    !(await receiver.getByText("오고 있어요").isVisible()),
+  )
+  await departButton.click()
+  await traveler.waitForURL(/\/on-the-way$/, { timeout: 20000 })
+  check(
+    "출발을 누르면 가는 사람은 가는 중 화면으로 간다",
+    await traveler.getByRole("button", { name: "공유 끄기" }).isVisible(),
+  )
+  await receiver
+    .getByText("오고 있어요")
+    .waitFor({ timeout: 20000 })
+    .catch(() => {})
+  check(
+    "출발을 누르면 받는 사람 화면에 새로 고치지 않아도 「오고 있어요」가 뜬다",
+    await receiver.getByText("오고 있어요").isVisible(),
+  )
+
+  const travelerAgain = await traveler.context().newPage()
+  await travelerAgain.goto(inviteUrl)
+  check(
+    "가는 중에 가는 사람이 링크를 열면 가는 중 화면으로 간다",
+    /\/on-the-way$/.test(travelerAgain.url()),
+  )
+  await travelerAgain.close()
+
+  // 끄기 — 확인을 받는다
+  await traveler.getByRole("button", { name: "공유 끄기" }).click()
+  await traveler.getByText("공유를 끌까요?").waitFor({ timeout: 5000 })
+  await traveler.getByRole("button", { name: "계속 공유하기" }).click()
+  await traveler.waitForTimeout(1000)
+  check(
+    "「공유 끄기」를 눌러도 확인에서 물리면 가는 중 그대로다",
+    /\/on-the-way$/.test(traveler.url()) &&
+      !(await traveler.getByText("공유를 끌까요?").isVisible()),
+  )
+  await traveler.getByRole("button", { name: "공유 끄기" }).click()
+  await traveler.getByRole("button", { name: "끄기", exact: true }).click()
+  await traveler.waitForURL(/\/share$/, { timeout: 20000 })
+  check(
+    "확인을 받은 뒤에 끝나고, 끝난 약속에는 출발 버튼이 다시 나오지 않는다",
+    (await traveler.getByText("공유가 끝났어요").isVisible()) &&
+      !(await departButton.isVisible()),
+  )
+  await traveler.goto(`${inviteUrl}/on-the-way`)
+  check(
+    "끝난 뒤에는 가는 중 화면에 들어가지 못한다",
+    /\/share$/.test(traveler.url()),
+  )
+  await receiver
+    .getByText("공유가 끝났어요")
+    .waitFor({ timeout: 20000 })
+    .catch(() => {})
+  check(
+    "가는 사람이 끄면 받는 사람 화면이 「공유가 끝났어요」로 바뀐다",
+    (await receiver.getByText("공유가 끝났어요").isVisible()) &&
+      !(await receiver.getByText("오고 있어요").isVisible()),
+  )
+  const outsiderAfter = await (await outsider.goto(inviteUrl)).text()
+  check(
+    "자리가 없는 브라우저가 받는 응답에는 가는 중의 흔적이 없다",
+    !outsiderAfter.includes("공유가 끝났어요") &&
+      !outsiderAfter.includes("오고 있어요"),
   )
 } catch (error) {
   stopped(error)

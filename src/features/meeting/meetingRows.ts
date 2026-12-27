@@ -1,6 +1,8 @@
 import type { Gacha, GachaDraw } from "./gacha/gacha"
 import { readCoordinates } from "@/shared/location/coordinates"
 
+import type { LiveTrip } from "./liveTrip/liveTrip"
+
 import {
   roleForSeat,
   type Meeting,
@@ -60,12 +62,21 @@ export type TripRow = {
   note: string | null
 }
 
+/** 약속 당일의 진행. 끝난 이유는 읽어 보기 전에는 믿지 않는다. */
+export type LiveTripRow = {
+  departed_at: string
+  ended_at: string | null
+  end_reason: string | null
+}
+
 export type MeetingRow = {
   id: string
   created_at: string
   participants: ParticipantRow[]
   proposals: ProposalRow[]
   trips: TripRow | TripRow[] | null
+  /** 출발한 적 없는 약속에는 없다. */
+  live_trips?: LiveTripRow | LiveTripRow[] | null
 }
 
 /** 조회에 쓰는 칸 목록. **자리 토큰의 해시는 읽어 오지 않는다.** */
@@ -76,7 +87,8 @@ export const PROPOSAL_COLUMNS =
   "id, seq, participant_id, kind, place, created_at"
 export const TRIP_COLUMNS =
   "traveler_id, proposal_id, routes, selected_route_id, note"
-export const MEETING_COLUMNS = `id, created_at, participants(${PARTICIPANT_COLUMNS}), proposals(${PROPOSAL_COLUMNS}, gachas(${GACHA_COLUMNS})), trips(${TRIP_COLUMNS})`
+export const LIVE_TRIP_COLUMNS = "departed_at, ended_at, end_reason"
+export const MEETING_COLUMNS = `id, created_at, participants(${PARTICIPANT_COLUMNS}), proposals(${PROPOSAL_COLUMNS}, gachas(${GACHA_COLUMNS})), trips(${TRIP_COLUMNS}), live_trips(${LIVE_TRIP_COLUMNS})`
 
 function single<T>(value: T | T[] | null | undefined): T | null {
   if (Array.isArray(value)) return value[0] ?? null
@@ -140,8 +152,21 @@ export function toTrip(row: TripRow): Trip {
   }
 }
 
+export function toLiveTrip(row: LiveTripRow): LiveTrip {
+  if (!row.ended_at)
+    return { departedAt: row.departed_at, endedAt: null, endReason: null }
+
+  // 끝난 때가 있으면 끝난 것이다. 이유를 못 읽어도 가는 중으로 되살리지 않는다.
+  const endReason =
+    row.end_reason === "arrived" || row.end_reason === "expired"
+      ? row.end_reason
+      : "stopped"
+  return { departedAt: row.departed_at, endedAt: row.ended_at, endReason }
+}
+
 export function toMeeting(row: MeetingRow): Meeting {
   const trip = single(row.trips)
+  const liveTrip = single(row.live_trips)
   return {
     id: row.id,
     // 자리 순서가 곧 역할이고, 제안은 쌓인 순서가 곧 이력이다. 조회가 순서를 보장하지 않아 여기서 세운다.
@@ -150,6 +175,7 @@ export function toMeeting(row: MeetingRow): Meeting {
       .map(toParticipant),
     proposals: [...row.proposals].sort((a, b) => a.seq - b.seq).map(toProposal),
     trip: trip && toTrip(trip),
+    liveTrip: liveTrip && toLiveTrip(liveTrip),
     createdAt: row.created_at,
   }
 }

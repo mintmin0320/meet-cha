@@ -20,6 +20,7 @@ import type { PlaceName } from "./currentPlace"
 import { geocoder } from "./geocoder"
 import { readRouteDrafts } from "./odsayRoute"
 import { routeFinder } from "./routeFinder"
+import { noSeatError, readTravelerContext } from "./tripAccess"
 import {
   checkNote,
   markBestRoute,
@@ -181,32 +182,6 @@ export async function startTrip(
 
   redirect(tripStepPath(meeting.id, "chooseRoute"))
 }
-
-/**
- * 가는 사람의 걸음들이 함께 쓰는 앞단. **화면에 폼이 떠 있다는 건 권한 근거가 못 된다** —
- * 자리 쿠키로 누구인지 확인하고, 그 사람이 이 여정의 가는 사람인지 여기서 다시 본다.
- */
-async function readTravelerContext(formData: FormData) {
-  const meetingId = formData.get("meetingId")
-  if (typeof meetingId !== "string") return null
-
-  const token = await readSeatToken(meetingId)
-  const me = token
-    ? await meetingStore.findParticipantByToken(meetingId, token)
-    : null
-  const meeting = await meetingStore.find(meetingId)
-  const trip = meeting?.trip
-  const spot = meeting?.proposals.find(
-    (proposal) => proposal.id === trip?.proposalId,
-  )
-  if (!me || !meeting || !trip || !spot || trip.travelerId !== me.id)
-    return null
-
-  return { meetingId, me, trip, spot }
-}
-
-const noSeatError =
-  "이 약속의 가는 사람만 할 수 있어요. 처음부터 다시 해 주세요."
 
 /** 경로 후보 가운데 하나를 고른다. 조건을 건 뒤에는 바꾸지 못한다 — 건 조건의 근거가 바뀌기 때문이다. */
 export async function chooseRoute(

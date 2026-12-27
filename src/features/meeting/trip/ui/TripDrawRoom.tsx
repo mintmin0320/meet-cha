@@ -7,6 +7,7 @@ import { useFormStatus } from "react-dom"
 import { Button, pinnedToBottom } from "@/shared/ui/Button"
 
 import type { CapsuleColor } from "../../gacha/gacha"
+import type { LiveTripPhase } from "../../liveTrip/liveTrip"
 import { drawTripGacha } from "../tripActions"
 
 import { BurdenAnalogy } from "./BurdenAnalogy"
@@ -23,6 +24,14 @@ type TripDrawRoomProps = {
   note: string | null
   /** 이미 뽑았으면 그 결과 */
   draw: { capsule: CapsuleColor; prize: string } | null
+  /** 가는 사람이 출발했는지, 끝났는지 */
+  live: LiveTripPhase
+}
+
+/** 약속 당일에 맨 위에 뜨는 한 줄. 출발 전에는 없다. 도착은 도착 화면이 맡는다. */
+const liveNotice: Partial<Record<LiveTripPhase, string>> = {
+  onTheWay: "오고 있어요",
+  ended: "공유가 끝났어요",
 }
 
 type OpenCard = "note" | "result" | null
@@ -53,6 +62,7 @@ export function TripDrawRoom({
   prize,
   note,
   draw,
+  live,
 }: TripDrawRoomProps) {
   const [openCard, setOpenCard] = useState<OpenCard>(
     draw ? "result" : note ? "note" : null,
@@ -60,6 +70,14 @@ export function TripDrawRoom({
 
   return (
     <main className="h-full w-full bg-white pb-[96px] pt-[28px]">
+      {liveNotice[live] && (
+        <p
+          role="status"
+          className="mx-[16px] mb-[16px] rounded-[10px] bg-[#E5EBFF] px-[16px] py-[12px] text-center font-bold text-blue01"
+        >
+          {liveNotice[live]}
+        </p>
+      )}
       <BurdenAnalogy
         whose="친구의"
         durationMinutes={durationMinutes}

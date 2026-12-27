@@ -1,5 +1,11 @@
 import Image from "next/image"
+import { redirect } from "next/navigation"
 
+import {
+  liveTripPath,
+  liveTripPhase,
+} from "@/features/meeting/liveTrip/liveTrip"
+import { DepartButton } from "@/features/meeting/liveTrip/ui/DepartButton"
 import { meetingInviteUrl } from "@/features/meeting/meeting"
 import { readTravelerSeat } from "@/features/meeting/trip/tripAccess"
 import { ShareButton } from "@/features/meeting/trip/ui/ShareButton"
@@ -9,8 +15,12 @@ export default async function SharePage({
   params,
 }: PageProps<"/m/[meetingId]/share">) {
   const { meetingId } = await params
-  const { spot } = await readTravelerSeat(meetingId, ["share"])
+  const { meeting, spot } = await readTravelerSeat(meetingId, ["share"])
   const draw = spot.gacha?.draw
+
+  // 가는 중에는 가는 중 화면이 제자리다.
+  const phase = liveTripPhase(meeting.liveTrip)
+  if (phase === "onTheWay") redirect(liveTripPath(meetingId))
 
   return (
     <main className="flex h-dvh w-full flex-col items-center gap-[8px] bg-white pt-[152px]">
@@ -33,6 +43,13 @@ export default async function SharePage({
         <p className="text-center text-xl font-bold leading-xl tracking-[-0.04px] text-ink">
           뽑기를 공유할 준비가
           <br /> 모두 끝났어요!
+        </p>
+      )}
+      {phase === "before" ? (
+        <DepartButton meetingId={meetingId} />
+      ) : (
+        <p role="status" className="text-[16px] leading-l text-muted">
+          공유가 끝났어요
         </p>
       )}
       <ShareButton inviteUrl={meetingInviteUrl(meetingId)} />
