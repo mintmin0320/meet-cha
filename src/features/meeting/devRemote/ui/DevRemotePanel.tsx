@@ -5,6 +5,7 @@ import { FlowTitle } from "@/shared/ui/FlowTitle"
 import { clearSeeded, seedMeeting } from "../devRemoteActions"
 import { remotePlans, remoteTargets } from "../remoteTargets"
 
+import { FakeLocationControl } from "./FakeLocationControl"
 import { RouteModeSwitch } from "./RouteModeSwitch"
 
 type DevRemotePanelProps = {
@@ -12,6 +13,8 @@ type DevRemotePanelProps = {
   seeded: string[]
   /** 경로 조회의 가짜 응답을 쓸 수 있게 빌드됐는가 */
   mockBuilt: boolean
+  /** 가짜 위치를 쓸 수 있게 빌드됐는가 */
+  fakeLocationBuilt: boolean
   error: string | null
 }
 
@@ -23,6 +26,7 @@ const sectionTitle = "font-bold leading-[22.4px] tracking-[0.08px]"
 export function DevRemotePanel({
   seeded,
   mockBuilt,
+  fakeLocationBuilt,
   error,
 }: DevRemotePanelProps) {
   return (
@@ -82,6 +86,20 @@ export function DevRemotePanel({
           <p className="text-sm text-muted">
             지금은 늘 진짜로 조회해요. 가짜 응답을 쓰려면 .env.local 에
             NEXT_PUBLIC_ODSAY_MOCK=1 을 넣고 다시 띄워요.
+          </p>
+        )}
+      </section>
+
+      <section className="mt-[36px] flex flex-col gap-[12px]">
+        <h2 className={sectionTitle}>
+          <span className="text-blue01">가짜 위치</span>
+        </h2>
+        {fakeLocationBuilt ? (
+          <FakeLocationControl />
+        ) : (
+          <p className="text-sm text-muted">
+            지금은 늘 진짜 위치를 써요. 가짜 위치를 쓰려면 .env.local 에
+            NEXT_PUBLIC_FAKE_LOCATION=1 을 넣고 다시 띄워요.
           </p>
         )}
       </section>

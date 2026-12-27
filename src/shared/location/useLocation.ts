@@ -3,13 +3,26 @@
 import { useSyncExternalStore } from "react"
 
 import { createBrowserLocationSource } from "./browserLocationSource"
+import { isFakeLocationBuilt, pickLocationSource } from "./fakeLocation"
+import {
+  currentFakeLocation,
+  subscribeFakeLocation,
+} from "./fakeLocationBrowser"
 import { createLocationStore, type LocationState } from "./locationStore"
 
-/** 앱 전체에 하나다. 위치가 어디서 오는지는 여기서만 정한다 — 화면은 모른다. */
+/**
+ * 앱 전체에 하나다. 위치가 어디서 오는지는 여기서만 정한다 — 화면은 모른다.
+ * 가짜 위치를 쓰게 빌드한 로컬에서만 리모컨이 정한 자리가 끼어든다. 그 밖에는 브라우저 그대로다.
+ */
 export const locationStore = createLocationStore(
-  createBrowserLocationSource(
-    typeof navigator === "undefined" ? undefined : navigator.geolocation,
-  ),
+  pickLocationSource({
+    fakeBuilt: isFakeLocationBuilt(),
+    real: createBrowserLocationSource(
+      typeof navigator === "undefined" ? undefined : navigator.geolocation,
+    ),
+    readFake: currentFakeLocation,
+    onFakeChange: subscribeFakeLocation,
+  }),
 )
 
 /**

@@ -86,6 +86,7 @@ export async function seedMeeting(formData: FormData): Promise<never> {
     })
   }
   if (plan.writeNote) await meetingStore.setNote(meeting.id, presetNotes[0])
+  if (plan.depart) await meetingStore.depart(meeting.id)
 
   let token = claim.token
   if (plan.as === "receiver") {

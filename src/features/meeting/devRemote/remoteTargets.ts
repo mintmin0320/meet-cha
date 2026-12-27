@@ -1,12 +1,19 @@
 /**
  * 리모컨이 데려다주는 곳 — 로컬에서 화면 하나를 보려고 앞의 걸음을 매번 다시 누르지 않으려는 것이다.
  *
- * 걸음에는 순서가 있다(경로 → 조건 → 한마디). 뒤의 화면으로 가려면 앞의 걸음이 다 채워져 있어야 한다.
+ * 걸음에는 순서가 있다(경로 → 조건 → 한마디 → 출발). 뒤의 화면으로 가려면 앞의 걸음이 다 채워져 있어야 한다.
  * 그 순서는 여기 한곳에서 정한다.
  */
 
 export type RemoteTarget =
-  "routeChoice" | "routeResult" | "setPrize" | "writeNote" | "share" | "draw"
+  | "routeChoice"
+  | "routeResult"
+  | "setPrize"
+  | "writeNote"
+  | "share"
+  | "draw"
+  | "onTheWay"
+  | "coming"
 
 export type RemotePlan = {
   /** 화면에 적는 이름 */
@@ -17,6 +24,8 @@ export type RemotePlan = {
   selectRoute: boolean
   setPrize: boolean
   writeNote: boolean
+  /** 가는 사람이 출발까지 눌러 둔 약속으로 만든다 */
+  depart: boolean
   /** 약속 번호 뒤에 붙는 주소. 빈 값이면 약속의 링크 그대로다 */
   segment: string
 }
@@ -28,6 +37,7 @@ export const remotePlans: Record<RemoteTarget, RemotePlan> = {
     selectRoute: false,
     setPrize: false,
     writeNote: false,
+    depart: false,
     segment: "route-choice",
   },
   routeResult: {
@@ -36,6 +46,7 @@ export const remotePlans: Record<RemoteTarget, RemotePlan> = {
     selectRoute: true,
     setPrize: false,
     writeNote: false,
+    depart: false,
     segment: "route-result",
   },
   setPrize: {
@@ -44,6 +55,7 @@ export const remotePlans: Record<RemoteTarget, RemotePlan> = {
     selectRoute: true,
     setPrize: false,
     writeNote: false,
+    depart: false,
     segment: "gacha-create",
   },
   writeNote: {
@@ -52,6 +64,7 @@ export const remotePlans: Record<RemoteTarget, RemotePlan> = {
     selectRoute: true,
     setPrize: true,
     writeNote: false,
+    depart: false,
     segment: "message-choice",
   },
   share: {
@@ -60,6 +73,7 @@ export const remotePlans: Record<RemoteTarget, RemotePlan> = {
     selectRoute: true,
     setPrize: true,
     writeNote: true,
+    depart: false,
     segment: "share",
   },
   draw: {
@@ -68,6 +82,25 @@ export const remotePlans: Record<RemoteTarget, RemotePlan> = {
     selectRoute: true,
     setPrize: true,
     writeNote: true,
+    depart: false,
+    segment: "",
+  },
+  onTheWay: {
+    name: "가는 중 (가는 사람)",
+    as: "traveler",
+    selectRoute: true,
+    setPrize: true,
+    writeNote: true,
+    depart: true,
+    segment: "on-the-way",
+  },
+  coming: {
+    name: "오고 있어요 (받는 사람)",
+    as: "receiver",
+    selectRoute: true,
+    setPrize: true,
+    writeNote: true,
+    depart: true,
     segment: "",
   },
 }

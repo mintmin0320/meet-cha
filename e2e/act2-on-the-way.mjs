@@ -4,7 +4,8 @@
 //   E2E_BASE_URL=http://localhost:3000 pnpm e2e:act2-on-the-way   로컬에서
 //
 // 한 번 돌릴 때마다 경로 조회 하루 한도를 1회 쓴다 — 커밋마다 돌리지 않는다.
-// 지금은 2단계(출발과 끄기)까지 본다. 단계가 끝날 때마다 조건을 더한다.
+// 지금은 3단계(리모컨의 가짜 위치)까지 본다. 단계가 끝날 때마다 조건을 더한다.
+// 리모컨은 로컬에만 있다 — 배포 주소에서는 그 조건들을 건너뛴다.
 import { chromium } from "playwright-core"
 
 import {
@@ -28,6 +29,114 @@ async function openPerson() {
     locale: "ko-KR",
   })
   return context.newPage()
+}
+
+/** 표시나 리모컨이 적어 둔 「경도,위도」를 읽는다. 없으면 null. */
+function readAt(text) {
+  if (!text) return null
+  const [longitude, latitude] = text.split(",").map(Number)
+  return { longitude, latitude }
+}
+
+/** 두 좌표 사이가 동서로 몇 m, 남북으로 몇 m 인가(어림). */
+function gapMeters(from, to) {
+  const perLatitude = 111195
+  const perLongitude = perLatitude * Math.cos((from.latitude * Math.PI) / 180)
+  return {
+    east: (to.longitude - from.longitude) * perLongitude,
+    north: (to.latitude - from.latitude) * perLatitude,
+  }
+}
+
+/** 리모컨의 가짜 위치와 2막 바로 가기. 리모컨이 없는 곳(배포 주소)에서는 건너뛴다. */
+async function checkRemote() {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    locale: "ko-KR",
+  })
+  const remote = await context.newPage()
+  const opened = await remote.goto(`${BASE}/dev-remote`)
+  const status = remote.locator("[data-fake-location]")
+  if (opened.status() === 404 || (await status.count()) === 0) {
+    console.log(
+      "건너뜀  리모컨의 가짜 위치 (리모컨이 꺼져 있거나 가짜 위치를 쓰게 빌드하지 않았다)",
+    )
+    return
+  }
+  const fakeAt = async () =>
+    readAt(await status.getAttribute("data-fake-location"))
+
+  // 위치 권한을 주지 않은 브라우저다. 가짜 위치가 없으면 점이 없다.
+  const screen = await context.newPage()
+  await screen.goto(`${BASE}/address-search`)
+  const dot = screen.locator('[data-map-mark="dot"]')
+  const dotAt = async () => readAt(await dot.getAttribute("data-at"))
+  await screen.locator('[data-map="ready"]').waitFor({ timeout: 20000 })
+
+  await remote.getByRole("button", { name: "여기에 서기" }).click()
+  await remote.waitForFunction(
+    () =>
+      document
+        .querySelector("[data-fake-location]")
+        ?.getAttribute("data-fake-location") !== "",
+    null,
+    { timeout: 15000 },
+  )
+  const stood = await fakeAt()
+  await dot.waitFor({ timeout: 15000 }).catch(() => {})
+  const first = (await dot.count()) ? await dotAt() : null
+  const firstGap = first && gapMeters(stood, first)
+  check(
+    "리모컨에서 설 곳을 정하면 위치를 쓰는 화면이 그 위치를 받는다 — 다시 열지 않아도, 위치 권한 없이도",
+    Boolean(firstGap) &&
+      Math.abs(firstGap.east) < 1 &&
+      Math.abs(firstGap.north) < 1,
+    JSON.stringify(first),
+  )
+
+  await remote.getByRole("button", { name: "동 200m" }).click()
+  await screen
+    .waitForFunction(
+      (before) =>
+        document
+          .querySelector('[data-map-mark="dot"]')
+          ?.getAttribute("data-at") !== before,
+      first ? `${first.longitude},${first.latitude}` : "",
+      { timeout: 15000 },
+    )
+    .catch(() => {})
+  const moved = (await dot.count()) ? await dotAt() : null
+  const movedGap = first && moved && gapMeters(first, moved)
+  check(
+    "리모컨에서 동쪽으로 200m 옮기면 화면의 점이 그만큼 옮겨 간다",
+    Boolean(movedGap) &&
+      Math.abs(movedGap.east - 200) < 2 &&
+      Math.abs(movedGap.north) < 1,
+    movedGap ? `동 ${Math.round(movedGap.east)}m` : "점 없음",
+  )
+  await screen.close()
+
+  // 2막 바로 가기
+  await remote.getByRole("button", { name: "가는 중 (가는 사람)" }).click()
+  await remote.waitForURL(/\/m\/[^/]+\/on-the-way$/, { timeout: 30000 })
+  const seededTraveler = remote.url().match(/\/m\/([^/]+)\//)[1]
+  check(
+    "리모컨의 「가는 중」은 출발까지 누른 약속의 가는 중 화면으로 데려다준다",
+    await remote.getByRole("button", { name: "공유 끄기" }).isVisible(),
+  )
+  await deleteMeeting(seededTraveler)
+
+  await remote.goto(`${BASE}/dev-remote`)
+  await remote.getByRole("button", { name: "오고 있어요 (받는 사람)" }).click()
+  await remote.waitForURL(/\/m\/[^/]+$/, { timeout: 30000 })
+  const seededReceiver = remote.url().match(/\/m\/([^/]+)$/)[1]
+  check(
+    "리모컨의 「오고 있어요」는 받는 사람으로 들어가 오고 있다는 것을 본다",
+    await remote.getByText("오고 있어요").isVisible(),
+  )
+  await deleteMeeting(seededReceiver)
+
+  await context.close()
 }
 
 /** 이 사람이 가진 자리가 언제 끝나는가(초). 자리가 없으면 null. */
@@ -204,6 +313,8 @@ try {
     !outsiderAfter.includes("공유가 끝났어요") &&
       !outsiderAfter.includes("오고 있어요"),
   )
+
+  await checkRemote()
 } catch (error) {
   stopped(error)
 } finally {

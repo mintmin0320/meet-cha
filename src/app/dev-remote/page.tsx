@@ -17,6 +17,7 @@ export default async function DevRemotePage({
     <DevRemotePanel
       seeded={await readSeeded()}
       mockBuilt={process.env.NEXT_PUBLIC_ODSAY_MOCK === "1"}
+      fakeLocationBuilt={process.env.NEXT_PUBLIC_FAKE_LOCATION === "1"}
       error={typeof error === "string" ? error : null}
     />
   )
