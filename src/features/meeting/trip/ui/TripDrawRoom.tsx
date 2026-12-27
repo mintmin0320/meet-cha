@@ -7,7 +7,7 @@ import { useFormStatus } from "react-dom"
 import { Button, pinnedToBottom } from "@/shared/ui/Button"
 
 import type { CapsuleColor } from "../../gacha/gacha"
-import type { LiveTripPhase } from "../../liveTrip/liveTrip"
+import { formatDistance, type LiveTripPhase } from "../../liveTrip/liveTrip"
 import { drawTripGacha } from "../tripActions"
 
 import { BurdenAnalogy } from "./BurdenAnalogy"
@@ -26,6 +26,10 @@ type TripDrawRoomProps = {
   draw: { capsule: CapsuleColor; prize: string } | null
   /** 가는 사람이 출발했는지, 끝났는지 */
   live: LiveTripPhase
+  /** 가는 사람이 만날 곳까지 남긴 거리(m). 가는 중이고 위치가 왔을 때만 */
+  remainingMeters: number | null
+  /** 가는 사람의 위치가 한동안 안 왔으면, 마지막으로 확인된 지 몇 분인지 */
+  staleMinutes: number | null
 }
 
 /** 약속 당일에 맨 위에 뜨는 한 줄. 출발 전에는 없다. 도착은 도착 화면이 맡는다. */
@@ -63,6 +67,8 @@ export function TripDrawRoom({
   note,
   draw,
   live,
+  remainingMeters,
+  staleMinutes,
 }: TripDrawRoomProps) {
   const [openCard, setOpenCard] = useState<OpenCard>(
     draw ? "result" : note ? "note" : null,
@@ -76,6 +82,19 @@ export function TripDrawRoom({
           className="mx-[16px] mb-[16px] rounded-[10px] bg-[#E5EBFF] px-[16px] py-[12px] text-center font-bold text-blue01"
         >
           {liveNotice[live]}
+          {remainingMeters !== null && (
+            <span className="mt-[4px] block text-[14px] font-normal text-ink">
+              남은 거리{" "}
+              <span data-remaining-meters={Math.round(remainingMeters)}>
+                {formatDistance(remainingMeters)}
+              </span>
+            </span>
+          )}
+          {staleMinutes !== null && (
+            <span className="mt-[4px] block text-[14px] font-normal text-muted">
+              {staleMinutes}분 전에 마지막으로 확인됐어요
+            </span>
+          )}
         </p>
       )}
       <BurdenAnalogy

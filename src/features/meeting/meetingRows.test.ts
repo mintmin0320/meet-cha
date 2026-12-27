@@ -197,6 +197,8 @@ describe("약속 당일의 진행을 읽는다", () => {
       departedAt: "t1",
       endedAt: null,
       endReason: null,
+      location: null,
+      origin: null,
     })
     expect(toMeeting(meetingRow({ live_trips: [row] })).liveTrip).toEqual(
       toMeeting(meetingRow({ live_trips: row })).liveTrip,
@@ -214,7 +216,7 @@ describe("약속 당일의 진행을 읽는다", () => {
           },
         }),
       ).liveTrip,
-    ).toEqual({ departedAt: "t1", endedAt: "t2", endReason: "stopped" })
+    ).toMatchObject({ departedAt: "t1", endedAt: "t2", endReason: "stopped" })
   })
 
   it("끝난 때는 있는데 이유를 모르는 행은 직접 끈 것으로 읽는다 — 가는 중으로 되살리지 않는다", () => {
@@ -228,6 +230,54 @@ describe("약속 당일의 진행을 읽는다", () => {
           },
         }),
       ).liveTrip,
-    ).toEqual({ departedAt: "t1", endedAt: "t2", endReason: "stopped" })
+    ).toMatchObject({ departedAt: "t1", endedAt: "t2", endReason: "stopped" })
+  })
+
+  const tracked = {
+    departed_at: "2026-12-27T01:00:00+00:00",
+    ended_at: null,
+    end_reason: null,
+    location: { longitude: 126.978, latitude: 37.566, accuracyMeters: 20 },
+    located_at: "2026-12-27T01:00:10+00:00",
+    location_received_at: "2026-12-27T01:00:11.5+00:00",
+    origin: { longitude: 126.978, latitude: 37.566 },
+  }
+
+  it("가는 중에 올라온 최근 위치와 출발한 자리를 읽는다 — 시각은 올라올 때와 같은 모양으로 맞춘다", () => {
+    expect(toMeeting(meetingRow({ live_trips: tracked })).liveTrip).toEqual({
+      departedAt: "2026-12-27T01:00:00+00:00",
+      endedAt: null,
+      endReason: null,
+      location: {
+        coordinates: { longitude: 126.978, latitude: 37.566 },
+        accuracyMeters: 20,
+        measuredAt: "2026-12-27T01:00:10.000Z",
+        receivedAt: "2026-12-27T01:00:11.500Z",
+      },
+      origin: { longitude: 126.978, latitude: 37.566 },
+    })
+  })
+
+  it("위치 칸이 생기기 전에 출발한 약속도 읽힌다 — 위치가 없는 것으로", () => {
+    const old = { departed_at: "t1", ended_at: null, end_reason: null }
+
+    expect(toMeeting(meetingRow({ live_trips: old })).liveTrip).toMatchObject({
+      location: null,
+      origin: null,
+    })
+  })
+
+  it("좌표나 오차, 시각 가운데 하나라도 못 읽으면 위치가 없는 것으로 친다", () => {
+    for (const broken of [
+      { location: { longitude: 999, latitude: 0, accuracyMeters: 20 } },
+      { location: { longitude: 126.978, latitude: 37.566 } },
+      { located_at: null },
+      { location_received_at: null },
+    ]) {
+      expect(
+        toMeeting(meetingRow({ live_trips: { ...tracked, ...broken } }))
+          .liveTrip?.location,
+      ).toBeNull()
+    }
   })
 })

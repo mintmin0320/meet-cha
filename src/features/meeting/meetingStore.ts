@@ -5,7 +5,7 @@ import { createHash, randomBytes } from "node:crypto"
 import { supabaseServer } from "@/shared/lib/supabaseServer"
 
 import type { Gacha, GachaDraw } from "./gacha/gacha"
-import type { LiveTrip, LiveTripEnd } from "./liveTrip/liveTrip"
+import type { LiveTrip, LiveTripEnd, LocationReport } from "./liveTrip/liveTrip"
 import {
   MEETING_CAPACITY,
   type Meeting,
@@ -391,6 +391,46 @@ export const meetingStore = {
       .select(LIVE_TRIP_COLUMNS)
       .maybeSingle<LiveTripRow>()
     if (error) fail("가는 중 끝내기", error)
+
+    return data && toLiveTrip(data)
+  },
+
+  /**
+   * 가는 사람의 위치를 적는다. **가장 최근 것 하나만 덮어쓴다.** 규칙은 `applyLocation` 과 같고,
+   * 「확인하고 나서 쓰는」 두 걸음으로 나누지 않으려고 조건을 쓰기에 건다:
+   *   · 아직 안 끝난 행만 고친다 — 가는 중이 아닌 약속에 온 위치는 버린다
+   *   · 지금 가진 것보다 나중에 잰 것만 받는다 — 늦게 온 옛 위치, 두 번 온 같은 위치는 아무것도 바꾸지 않는다
+   *   · 출발한 자리는 비어 있을 때만 채운다
+   * 받았으면 그 뒤의 진행을, 받지 않았으면 null 을 돌려준다.
+   */
+  async recordLocation(
+    meetingId: string,
+    report: LocationReport,
+  ): Promise<LiveTrip | null> {
+    const origin = await supabaseServer()
+      .from("live_trips")
+      .update({ origin: report.coordinates })
+      .eq("meeting_id", meetingId)
+      .is("ended_at", null)
+      .is("origin", null)
+    if (origin.error) fail("출발한 자리 저장", origin.error)
+
+    const { data, error } = await supabaseServer()
+      .from("live_trips")
+      .update({
+        location: {
+          ...report.coordinates,
+          accuracyMeters: report.accuracyMeters,
+        },
+        located_at: report.measuredAt,
+        location_received_at: new Date().toISOString(),
+      })
+      .eq("meeting_id", meetingId)
+      .is("ended_at", null)
+      .or(`located_at.is.null,located_at.lt."${report.measuredAt}"`)
+      .select(LIVE_TRIP_COLUMNS)
+      .maybeSingle<LiveTripRow>()
+    if (error) fail("위치 저장", error)
 
     return data && toLiveTrip(data)
   },

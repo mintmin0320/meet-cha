@@ -17,6 +17,22 @@ export type TripSeat = {
 }
 
 /**
+ * 약속과, 이 브라우저가 그 약속의 누구인지를 **같이** 읽는다. 둘은 서로를 기다릴 까닭이 없다.
+ * 몇 초마다 불리는 길(받는 사람의 약속 화면, 위치 올리기)이 여기를 쓴다.
+ */
+export async function readMeetingAndSeat(
+  meetingId: string,
+): Promise<{ meeting: Meeting | null; me: Participant | null }> {
+  const [meeting, me] = await Promise.all([
+    meetingStore.find(meetingId),
+    readSeatToken(meetingId).then((token) =>
+      token ? meetingStore.findParticipantByToken(meetingId, token) : null,
+    ),
+  ])
+  return { meeting, me }
+}
+
+/**
  * 여정 화면에 들어온 사람이 누구인지 읽는다. 자리가 없거나 여정이 없는 약속이면
  * 약속 화면으로 돌려보낸다 — 거기서 들어가는 문이나 알맞은 화면을 안내한다.
  */

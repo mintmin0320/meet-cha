@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation"
 
 import { liveTripPhase } from "@/features/meeting/liveTrip/liveTrip"
+import { LiveTripTracker } from "@/features/meeting/liveTrip/ui/LiveTripTracker"
 import { StopSharingButton } from "@/features/meeting/liveTrip/ui/StopSharingButton"
 import { tripStepPath } from "@/features/meeting/trip/trip"
 import { readTravelerSeat } from "@/features/meeting/trip/tripAccess"
@@ -24,6 +25,10 @@ export default async function OnTheWayPage({
       <p className="mt-[12px] break-keep text-[16px] leading-l text-muted">
         {spot.place.label}
       </p>
+      <LiveTripTracker
+        meetingId={meetingId}
+        spot={spot.place.coordinates ?? null}
+      />
       <StopSharingButton meetingId={meetingId} />
     </main>
   )

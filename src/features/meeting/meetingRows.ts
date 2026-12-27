@@ -1,7 +1,7 @@
 import type { Gacha, GachaDraw } from "./gacha/gacha"
 import { readCoordinates } from "@/shared/location/coordinates"
 
-import type { LiveTrip } from "./liveTrip/liveTrip"
+import type { LiveLocation, LiveTrip } from "./liveTrip/liveTrip"
 
 import {
   roleForSeat,
@@ -67,6 +67,11 @@ export type LiveTripRow = {
   departed_at: string
   ended_at: string | null
   end_reason: string | null
+  /** 위치 칸들은 나중에 생겼다. 없을 수 있고, 있어도 읽어 보기 전에는 믿지 않는다. */
+  location?: unknown
+  located_at?: string | null
+  location_received_at?: string | null
+  origin?: unknown
 }
 
 export type MeetingRow = {
@@ -87,7 +92,8 @@ export const PROPOSAL_COLUMNS =
   "id, seq, participant_id, kind, place, created_at"
 export const TRIP_COLUMNS =
   "traveler_id, proposal_id, routes, selected_route_id, note"
-export const LIVE_TRIP_COLUMNS = "departed_at, ended_at, end_reason"
+export const LIVE_TRIP_COLUMNS =
+  "departed_at, ended_at, end_reason, location, located_at, location_received_at, origin"
 export const MEETING_COLUMNS = `id, created_at, participants(${PARTICIPANT_COLUMNS}), proposals(${PROPOSAL_COLUMNS}, gachas(${GACHA_COLUMNS})), trips(${TRIP_COLUMNS}), live_trips(${LIVE_TRIP_COLUMNS})`
 
 function single<T>(value: T | T[] | null | undefined): T | null {
@@ -152,16 +158,50 @@ export function toTrip(row: TripRow): Trip {
   }
 }
 
+/** 저장된 최근 위치. 좌표·오차·두 시각 가운데 하나라도 못 읽으면 위치가 없는 것으로 친다. */
+function toLiveLocation(row: LiveTripRow): LiveLocation | null {
+  const coordinates = readCoordinates(row.location)
+  const saved = row.location
+  const accuracyMeters =
+    typeof saved === "object" && saved !== null && "accuracyMeters" in saved
+      ? saved.accuracyMeters
+      : null
+  if (!coordinates || typeof accuracyMeters !== "number") return null
+  if (!row.located_at || !row.location_received_at) return null
+
+  // 저장소가 돌려주는 시각의 모양(+00:00)을 올라올 때의 모양(Z)으로 맞춘다. 같은 모양이라야 순서를 견준다.
+  return {
+    coordinates,
+    accuracyMeters,
+    measuredAt: new Date(row.located_at).toISOString(),
+    receivedAt: new Date(row.location_received_at).toISOString(),
+  }
+}
+
 export function toLiveTrip(row: LiveTripRow): LiveTrip {
+  const tracked = {
+    location: toLiveLocation(row),
+    origin: readCoordinates(row.origin),
+  }
   if (!row.ended_at)
-    return { departedAt: row.departed_at, endedAt: null, endReason: null }
+    return {
+      departedAt: row.departed_at,
+      endedAt: null,
+      endReason: null,
+      ...tracked,
+    }
 
   // 끝난 때가 있으면 끝난 것이다. 이유를 못 읽어도 가는 중으로 되살리지 않는다.
   const endReason =
     row.end_reason === "arrived" || row.end_reason === "expired"
       ? row.end_reason
       : "stopped"
-  return { departedAt: row.departed_at, endedAt: row.ended_at, endReason }
+  return {
+    departedAt: row.departed_at,
+    endedAt: row.ended_at,
+    endReason,
+    ...tracked,
+  }
 }
 
 export function toMeeting(row: MeetingRow): Meeting {

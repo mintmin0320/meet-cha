@@ -4,7 +4,7 @@
 //   E2E_BASE_URL=http://localhost:3000 pnpm e2e:act2-on-the-way   로컬에서
 //
 // 한 번 돌릴 때마다 경로 조회 하루 한도를 1회 쓴다 — 커밋마다 돌리지 않는다.
-// 지금은 3단계(리모컨의 가짜 위치)까지 본다. 단계가 끝날 때마다 조건을 더한다.
+// 지금은 4단계(위치를 올리고 남은 거리를 양쪽에 보인다)까지 본다. 단계가 끝날 때마다 조건을 더한다.
 // 리모컨은 로컬에만 있다 — 배포 주소에서는 그 조건들을 건너뛴다.
 import { chromium } from "playwright-core"
 
@@ -12,7 +12,9 @@ import {
   BASE,
   check,
   deleteMeeting,
+  isNear,
   pickAddress,
+  readSaved,
   report,
   stopped,
 } from "./helpers.mjs"
@@ -21,14 +23,40 @@ const PRIZE = "저녁은 네가 사기"
 const FIXED_PRIZES = ["카페 음료 사주기", "영화 티켓 반띵"]
 const DAY_SECONDS = 60 * 60 * 24
 
+/** 출발 지점(세종대로 110) 근처 */
+const NEAR_START = { longitude: 126.9779, latitude: 37.5664 }
+/** 만날 곳(강남대로 396)까지 가는 길의 가운데쯤 */
+const HALFWAY = { longitude: 127.003, latitude: 37.532 }
+
 const browser = await chromium.launch({ channel: "chrome", headless: true })
 /** 브라우저 하나에 사람 하나 — 쿠키가 섞이지 않게 따로 연다. */
-async function openPerson() {
+async function openPerson({ at = null } = {}) {
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
     locale: "ko-KR",
+    ...(at
+      ? { permissions: ["geolocation"], geolocation: { ...at, accuracy: 20 } }
+      : {}),
   })
   return context.newPage()
+}
+
+/** 화면에 적힌 남은 거리(m). 안 보이면 null. */
+async function remainingOn(page) {
+  const shown = page.locator("[data-remaining-meters]")
+  if ((await shown.count()) === 0) return null
+  return Number(await shown.first().getAttribute("data-remaining-meters"))
+}
+
+/** 남은 거리가 조건에 맞을 때까지 기다렸다가 돌려준다. 끝내 안 맞으면 마지막으로 본 값. */
+async function waitRemaining(page, matches, timeoutMs = 40000) {
+  const until = Date.now() + timeoutMs
+  let seen = await remainingOn(page)
+  while (!(seen !== null && matches(seen)) && Date.now() < until) {
+    await page.waitForTimeout(1000)
+    seen = await remainingOn(page)
+  }
+  return seen
 }
 
 /** 표시나 리모컨이 적어 둔 「경도,위도」를 읽는다. 없으면 null. */
@@ -148,7 +176,7 @@ async function seatExpiry(page, meetingId) {
 
 let meetingId = null
 try {
-  const traveler = await openPerson()
+  const traveler = await openPerson({ at: NEAR_START })
   const receiver = await openPerson()
   const outsider = await openPerson()
 
@@ -252,6 +280,24 @@ try {
     "가는 사람이 출발을 누르기 전에는 받는 사람 화면에 「오고 있어요」가 없다",
     !(await receiver.getByText("오고 있어요").isVisible()),
   )
+  // 출발 전 — 위치를 바꿔도 서버로 가지 않는다
+  await traveler.context().setGeolocation({ ...HALFWAY, accuracy: 20 })
+  await traveler.waitForTimeout(3000)
+  const beforeDeparture = await readSaved(
+    "live_trips",
+    `meeting_id=eq.${meetingId}&select=meeting_id`,
+  )
+  if (beforeDeparture) {
+    check(
+      "출발을 누르기 전에는 위치를 바꿔도 서버에 아무것도 남지 않는다",
+      beforeDeparture.length === 0,
+      `${beforeDeparture.length}줄`,
+    )
+  } else {
+    console.log("건너뜀  출발 전 서버에 남은 것 확인 (저장소 키가 없다)")
+  }
+  await traveler.context().setGeolocation({ ...NEAR_START, accuracy: 20 })
+
   await departButton.click()
   await traveler.waitForURL(/\/on-the-way$/, { timeout: 20000 })
   check(
@@ -265,6 +311,66 @@ try {
   check(
     "출발을 누르면 받는 사람 화면에 새로 고치지 않아도 「오고 있어요」가 뜬다",
     await receiver.getByText("오고 있어요").isVisible(),
+  )
+
+  // 남은 거리 — 가는 사람은 기기에서, 받는 사람은 서버가 준 값으로
+  const travelerFar = await waitRemaining(traveler, (meters) => meters > 0)
+  check(
+    "가는 사람은 가는 중 화면에서 만날 곳까지 남은 거리를 본다",
+    travelerFar !== null && travelerFar > 7000 && travelerFar < 10000,
+    `${travelerFar}m`,
+  )
+  const receiverFar = await waitRemaining(receiver, (meters) => meters > 0)
+  check(
+    "가는 사람이 출발하면 받는 사람 화면에 남은 거리가 새로 고치지 않아도 뜬다",
+    receiverFar !== null && Math.abs(receiverFar - travelerFar) < 50,
+    `${receiverFar}m`,
+  )
+
+  await traveler.context().setGeolocation({ ...HALFWAY, accuracy: 20 })
+  const receiverNear = await waitRemaining(
+    receiver,
+    (meters) => receiverFar !== null && meters < receiverFar - 1000,
+  )
+  const travelerNear = await remainingOn(traveler)
+  check(
+    "가는 사람이 위치를 바꾸면, 받는 사람 화면의 남은 거리가 새로 고치지 않아도 준다",
+    receiverFar !== null &&
+      receiverNear !== null &&
+      receiverNear < receiverFar - 1000 &&
+      Math.abs(receiverNear - travelerNear) < 50,
+    `${receiverFar}m → ${receiverNear}m`,
+  )
+
+  const tracked = await readSaved(
+    "live_trips",
+    `meeting_id=eq.${meetingId}&select=location,origin`,
+  )
+  if (tracked) {
+    check(
+      "서버에는 가장 최근 위치 하나만 있고, 출발한 자리는 처음 올라온 위치 그대로다",
+      tracked.length === 1 &&
+        isNear(tracked[0].location, HALFWAY.longitude, HALFWAY.latitude) &&
+        Math.abs(tracked[0].origin?.latitude - NEAR_START.latitude) < 0.0005,
+      JSON.stringify(tracked[0]),
+    )
+  } else {
+    console.log("건너뜀  서버에 남은 위치 확인 (저장소 키가 없다)")
+  }
+
+  const receiverSent = await receiver.content()
+  check(
+    "받는 사람이 받는 화면에 가는 사람의 좌표가 없다 — 거리만 있다",
+    !receiverSent.includes(String(HALFWAY.longitude)) &&
+      !receiverSent.includes(String(HALFWAY.latitude)) &&
+      !receiverSent.includes(String(NEAR_START.latitude)),
+  )
+  const outsiderDuring = await (await outsider.goto(inviteUrl)).text()
+  check(
+    "자리가 없는 브라우저는 가는 중의 거리와 좌표를 받지 못한다",
+    !outsiderDuring.includes("남은 거리") &&
+      !outsiderDuring.includes("data-remaining-meters") &&
+      !outsiderDuring.includes(String(HALFWAY.longitude)),
   )
 
   const travelerAgain = await traveler.context().newPage()

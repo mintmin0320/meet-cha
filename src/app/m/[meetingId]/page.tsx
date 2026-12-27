@@ -5,14 +5,13 @@ import {
   liveTripPhase,
 } from "@/features/meeting/liveTrip/liveTrip"
 import { MEETING_CAPACITY } from "@/features/meeting/meeting"
-import { meetingStore } from "@/features/meeting/meetingStore"
-import { readSeatToken } from "@/features/meeting/participantSession"
 import {
   tripDrawView,
   tripResultView,
   tripStep,
   tripStepPath,
 } from "@/features/meeting/trip/trip"
+import { readMeetingAndSeat } from "@/features/meeting/trip/tripAccess"
 import { JoinGate } from "@/features/meeting/ui/JoinGate"
 import { MeetingRoom } from "@/features/meeting/proposal/ui/MeetingRoom"
 import { TripDrawRoom } from "@/features/meeting/trip/ui/TripDrawRoom"
@@ -32,13 +31,10 @@ export default async function MeetingPage({
 }: PageProps<"/m/[meetingId]">) {
   const { meetingId } = await params
 
-  const meeting = await meetingStore.find(meetingId)
+  // 받는 사람의 화면은 몇 초마다 다시 받는다. 약속과 자리를 차례로 기다리지 않는다.
+  const { meeting, me } = await readMeetingAndSeat(meetingId)
   if (!meeting) notFound()
 
-  const token = await readSeatToken(meetingId)
-  const me = token
-    ? await meetingStore.findParticipantByToken(meetingId, token)
-    : null
   if (!me) {
     if (meeting.participants.length >= MEETING_CAPACITY) {
       // 자리가 다 찼다. 이미 뽑혔으면 결과만 보여 주고, 아니면 구경도 시키지 않는다.
@@ -68,7 +64,7 @@ export default async function MeetingPage({
     redirect(tripStepPath(meetingId, tripStep(trip, spot.gacha)))
   }
 
-  const view = tripDrawView(meeting)
+  const view = tripDrawView(meeting, new Date())
   if (!view) notFound()
   const { ready, ...shown } = view
 

@@ -5,8 +5,19 @@ import { redirect } from "next/navigation"
 import { meetingStore } from "../meetingStore"
 import { geocoder } from "../trip/geocoder"
 import { tripStep, tripStepPath, type TripStepResult } from "../trip/trip"
-import { noSeatError, readTravelerContext } from "../trip/tripAccess"
-import { checkDepart, liveTripPath, spotLookup } from "./liveTrip"
+import {
+  noSeatError,
+  readMeetingAndSeat,
+  readTravelerContext,
+} from "../trip/tripAccess"
+import {
+  checkDepart,
+  liveTripPath,
+  liveTripPhase,
+  readLocationReport,
+  spotLookup,
+  type LiveTripPhase,
+} from "./liveTrip"
 
 const spotUnknownError = "만날 곳의 위치를 찾지 못해서 출발할 수 없어요."
 
@@ -65,4 +76,29 @@ export async function stopLiveTrip(formData: FormData): Promise<never> {
   await meetingStore.endLiveTrip(context.meetingId, "stopped")
 
   redirect(tripStepPath(context.meetingId, "share"))
+}
+
+/**
+ * 가는 사람의 기기가 위치를 올린다. 가는 중인 동안에만 받는다 — 출발 전이나 끝난 뒤에 온 것은 버린다.
+ * 화면이 떠 있다는 건 권한 근거가 못 된다. 자리 쿠키로 가는 사람인지 여기서 다시 본다.
+ *
+ * 돌려주는 것은 지금 약속 당일의 상태다. 가는 중이 아니게 됐으면 기기가 올리기를 그만둔다.
+ * 가는 사람이 아니면 null.
+ */
+export async function reportLocation(
+  meetingId: unknown,
+  input: unknown,
+): Promise<{ phase: LiveTripPhase } | null> {
+  if (typeof meetingId !== "string") return null
+
+  const { meeting, me } = await readMeetingAndSeat(meetingId)
+  if (!meeting?.trip || !me || meeting.trip.travelerId !== me.id) return null
+
+  const phase = liveTripPhase(meeting.liveTrip)
+  const report = readLocationReport(input)
+  if (phase !== "onTheWay" || !report) return { phase }
+
+  // 받을지 말지는 저장소가 쓰는 순간에 판정한다(끝났는지, 더 나중에 잰 것인지).
+  await meetingStore.recordLocation(meetingId, report)
+  return { phase }
 }

@@ -1,5 +1,10 @@
 import type { Gacha, GachaDraw } from "../gacha/gacha"
-import { liveTripPhase, type LiveTripPhase } from "../liveTrip/liveTrip"
+import {
+  liveTripPhase,
+  remainingMeters,
+  staleMinutes,
+  type LiveTripPhase,
+} from "../liveTrip/liveTrip"
 import type { Meeting } from "../meeting"
 
 /**
@@ -110,9 +115,16 @@ export type TripDrawView = {
   draw: Pick<GachaDraw, "capsule" | "prize"> | null
   /** 가는 사람이 출발했는지, 끝났는지. 출발한 때와 끝난 때는 싣지 않는다. */
   live: LiveTripPhase
+  /**
+   * 가는 사람이 만날 곳까지 남긴 직선 거리(m). 가는 중이고 위치가 한 번이라도 왔을 때만 있다.
+   * **좌표는 싣지 않는다** — 거리만 나간다.
+   */
+  remainingMeters: number | null
+  /** 가는 사람의 위치가 1분 넘게 안 왔으면, 마지막으로 확인된 지 몇 분인지 */
+  staleMinutes: number | null
 }
 
-export function tripDrawView(meeting: Meeting): TripDrawView | null {
+export function tripDrawView(meeting: Meeting, now: Date): TripDrawView | null {
   const trip = meeting.trip
   const spot = meeting.proposals.find(
     (proposal) => proposal.id === trip?.proposalId,
@@ -131,6 +143,8 @@ export function tripDrawView(meeting: Meeting): TripDrawView | null {
     note: ready ? trip.note : null,
     draw: draw ? { capsule: draw.capsule, prize: draw.prize } : null,
     live: liveTripPhase(meeting.liveTrip),
+    remainingMeters: remainingMeters(meeting.liveTrip, spot.place),
+    staleMinutes: staleMinutes(meeting.liveTrip, now),
   }
 }
 

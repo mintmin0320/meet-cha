@@ -48,6 +48,8 @@ const trip: Trip = {
 
 const gacha: Gacha = { prizeById: "p1", prize: "밥 사기", draw: null }
 
+const now = new Date("2026-12-27T01:05:00.000Z")
+
 describe("markBestRoute", () => {
   it("가장 빠른 경로 하나에만 표시한다. 같은 시간이면 앞선 것", () => {
     expect(routes.map((route) => route.isBest)).toEqual([false, true, false])
@@ -138,7 +140,9 @@ describe("받는 사람이 보는 것", () => {
   const prized: Gacha = { prizeById: "traveler", prize: "밥 사기", draw: null }
 
   it("가는 사람의 출발 지점과 그 좌표는 어디에도 실리지 않는다", () => {
-    const sent = JSON.stringify(tripDrawView(meetingWith(prized, "딱 기다려")))
+    const sent = JSON.stringify(
+      tripDrawView(meetingWith(prized, "딱 기다려"), now),
+    )
 
     for (const secret of [
       home.label,
@@ -151,7 +155,7 @@ describe("받는 사람이 보는 것", () => {
   })
 
   it("고른 경로의 시간과 요금, 걸린 조건, 한마디를 본다", () => {
-    expect(tripDrawView(meetingWith(prized, "딱 기다려"))).toEqual({
+    expect(tripDrawView(meetingWith(prized, "딱 기다려"), now)).toEqual({
       ready: true,
       durationMinutes: 90,
       fareWon: 3000,
@@ -159,34 +163,52 @@ describe("받는 사람이 보는 것", () => {
       note: "딱 기다려",
       draw: null,
       live: "before",
+      remainingMeters: null,
+      staleMinutes: null,
     })
   })
 
   it("가는 사람이 출발하면 오고 있다는 것을, 끄면 끝났다는 것을 안다", () => {
-    const departed = { departedAt: "t5", endedAt: null, endReason: null }
+    const departed = {
+      departedAt: "t5",
+      endedAt: null,
+      endReason: null,
+      location: null,
+      origin: null,
+    }
 
     expect(
-      tripDrawView({ ...meetingWith(prized, "딱 기다려"), liveTrip: departed })
-        ?.live,
+      tripDrawView(
+        { ...meetingWith(prized, "딱 기다려"), liveTrip: departed },
+        now,
+      )?.live,
     ).toBe("onTheWay")
     expect(
-      tripDrawView({
-        ...meetingWith(prized, "딱 기다려"),
-        liveTrip: { ...departed, endedAt: "t6", endReason: "stopped" },
-      })?.live,
+      tripDrawView(
+        {
+          ...meetingWith(prized, "딱 기다려"),
+          liveTrip: { ...departed, endedAt: "t6", endReason: "stopped" },
+        },
+        now,
+      )?.live,
     ).toBe("ended")
   })
 
   it("출발한 때와 끝난 때는 받는 사람에게 실리지 않는다", () => {
     const sent = JSON.stringify(
-      tripDrawView({
-        ...meetingWith(prized, "딱 기다려"),
-        liveTrip: {
-          departedAt: "출발한때",
-          endedAt: "끝난때",
-          endReason: "stopped",
+      tripDrawView(
+        {
+          ...meetingWith(prized, "딱 기다려"),
+          liveTrip: {
+            departedAt: "출발한때",
+            endedAt: "끝난때",
+            endReason: "stopped",
+            location: null,
+            origin: null,
+          },
         },
-      }),
+        now,
+      ),
     )
 
     expect(sent).not.toContain("출발한때")
@@ -194,7 +216,7 @@ describe("받는 사람이 보는 것", () => {
   })
 
   it("가는 사람이 준비를 마치기 전에는 조건도 한마디도 보이지 않는다", () => {
-    expect(tripDrawView(meetingWith(prized, null))).toMatchObject({
+    expect(tripDrawView(meetingWith(prized, null), now)).toMatchObject({
       ready: false,
       prize: null,
       note: null,
@@ -212,15 +234,75 @@ describe("받는 사람이 보는 것", () => {
       },
     }
 
-    expect(tripDrawView(meetingWith(drawn, "딱 기다려"))?.draw).toEqual({
+    expect(tripDrawView(meetingWith(drawn, "딱 기다려"), now)?.draw).toEqual({
       capsule: "mint",
       prize: "밥 사기",
     })
   })
 
+  describe("가는 중에 받는 사람이 보는 것", () => {
+    const located = {
+      departedAt: "2026-12-27T01:00:00.000Z",
+      endedAt: null,
+      endReason: null,
+      location: {
+        coordinates: { longitude: 126.978123, latitude: 37.566123 },
+        accuracyMeters: 20,
+        measuredAt: "2026-12-27T01:04:50.000Z",
+        receivedAt: "2026-12-27T01:04:51.000Z",
+      },
+      origin: { longitude: 126.971234, latitude: 37.561234 },
+    }
+    const going = { ...meetingWith(prized, "딱 기다려"), liveTrip: located }
+
+    it("만날 곳까지 남은 거리를 본다", () => {
+      const view = tripDrawView(going, now)
+
+      expect(view?.remainingMeters).toBeGreaterThan(8000)
+      expect(view?.remainingMeters).toBeLessThan(9500)
+      expect(view?.staleMinutes).toBeNull()
+    })
+
+    it("가는 사람의 좌표와 출발한 자리는 어디에도 실리지 않는다 — 거리만 나간다", () => {
+      const sent = JSON.stringify(tripDrawView(going, now))
+
+      for (const secret of [
+        "126.978123",
+        "37.566123",
+        "126.971234",
+        "37.561234",
+      ]) {
+        expect(sent).not.toContain(secret)
+      }
+    })
+
+    it("위치가 1분 넘게 안 왔으면 마지막으로 확인된 지 몇 분인지 본다", () => {
+      const later = new Date("2026-12-27T01:08:00.000Z")
+
+      expect(tripDrawView(going, later)?.staleMinutes).toBe(3)
+    })
+
+    it("끝난 뒤에는 남은 거리가 없다", () => {
+      const over = {
+        ...going,
+        liveTrip: {
+          ...located,
+          endedAt: "2026-12-27T01:06:00.000Z",
+          endReason: "stopped" as const,
+        },
+      }
+
+      expect(tripDrawView(over, now)).toMatchObject({
+        live: "ended",
+        remainingMeters: null,
+        staleMinutes: null,
+      })
+    })
+  })
+
   it("가는 사람이 정해지지 않은 약속에는 뽑는 화면이 없다", () => {
     expect(
-      tripDrawView({ ...meetingWith(prized, null), trip: null }),
+      tripDrawView({ ...meetingWith(prized, null), trip: null }, now),
     ).toBeNull()
   })
 
