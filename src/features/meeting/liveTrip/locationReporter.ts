@@ -1,11 +1,15 @@
 import type { LocationFix } from "@/shared/location/locationStore"
 
+import { ROUGH_ACCURACY_METERS } from "../trip/currentPlace"
+
 import type { LocationReport } from "./liveTrip"
 
 /**
  * 가는 사람의 위치를 서버로 올리는 간격을 정한다.
  *   · 움직였을 때만 올린다 — 같은 자리는 다시 올리지 않는다
- *   · 5초에 한 번을 넘지 않는다 — 그 안에 움직이면 5초가 찼을 때 가장 최근 자리 하나만 올린다
+ *   · 다만 같은 자리여도 흐릿하던 위치가 또렷해졌으면 올린다 — 서버는 오차가 큰 값으로는
+ *     도착 처리하지 않아서, 만날 곳에 서 있는 채로 또렷해진 것을 알아야 도착한다.
+ *     그 밖의 오차 변화(조금 좋아지거나 나빠지는 것)는 올리지 않는다
  *
  * 시계와 타이머를 받아서 쓰는 건 브라우저 없이도 규칙을 시험하려는 것이다.
  */
@@ -32,8 +36,7 @@ export function createLocationReporter({
   setTimer,
   clearTimer,
 }: ReporterPort): LocationReporter {
-  let lastSent: { coordinates: LocationFix["coordinates"]; at: number } | null =
-    null
+  let lastSent: (LocationFix & { at: number }) | null = null
   let waiting: LocationReport | null = null
   let timer: unknown = null
   let stopped = false
@@ -44,7 +47,11 @@ export function createLocationReporter({
 
     const report = waiting
     waiting = null
-    lastSent = { coordinates: report.coordinates, at: now() }
+    lastSent = {
+      coordinates: report.coordinates,
+      accuracyMeters: report.accuracyMeters,
+      at: now(),
+    }
     send(report)
   }
 
@@ -56,7 +63,11 @@ export function createLocationReporter({
         lastSent !== null &&
         lastSent.coordinates.longitude === fix.coordinates.longitude &&
         lastSent.coordinates.latitude === fix.coordinates.latitude
-      if (sameAsSent) {
+      const gotSharp =
+        lastSent !== null &&
+        lastSent.accuracyMeters > ROUGH_ACCURACY_METERS &&
+        fix.accuracyMeters <= ROUGH_ACCURACY_METERS
+      if (sameAsSent && !gotSharp) {
         // 제자리로 돌아왔다. 기다리던 것도 올릴 까닭이 없다.
         waiting = null
         return

@@ -5,7 +5,12 @@ import { createHash, randomBytes } from "node:crypto"
 import { supabaseServer } from "@/shared/lib/supabaseServer"
 
 import type { Gacha, GachaDraw } from "./gacha/gacha"
-import type { LiveTrip, LiveTripEnd, LocationReport } from "./liveTrip/liveTrip"
+import {
+  expireIfOverdue,
+  type LiveTrip,
+  type LiveTripEnd,
+  type LocationReport,
+} from "./liveTrip/liveTrip"
 import {
   MEETING_CAPACITY,
   type Meeting,
@@ -57,6 +62,14 @@ const INVALID_TEXT_REPRESENTATION = "22P02"
 type StoreError = { code?: string; message: string }
 
 /** 예상한 갈래가 아닌 오류는 삼키지 않는다. 조용히 null 을 돌려주면 「없다」와 「고장 났다」가 섞인다. */
+/** 끝난 약속에 남기지 않는 것 — 마지막 위치와 그 시각들, 출발한 자리. */
+const NO_LOCATION = {
+  location: null,
+  located_at: null,
+  location_received_at: null,
+  origin: null,
+}
+
 function fail(doing: string, error: StoreError): never {
   throw new Error(
     `약속 저장소: ${doing} 실패 (${error.code ?? "?"}) ${error.message}`,
@@ -128,8 +141,33 @@ export const meetingStore = {
       .eq("id", meetingId)
       .maybeSingle<MeetingRow>()
     if (error) fail("약속 읽기", error)
+    if (!data) return null
 
-    return data && toMeeting(data)
+    // 시간이 지난 가는 중 약속은 읽는 이 자리에서 끝낸다 — 따로 도는 작업이 없다.
+    // 약속을 읽는 길이 모두 여기를 지나므로, 어디서 읽어도 끝난 것으로 나오고 위치가 지워진다.
+    const meeting = toMeeting(data)
+    const liveTrip = expireIfOverdue(meeting.liveTrip, new Date())
+    if (!liveTrip?.endedAt || liveTrip === meeting.liveTrip) return meeting
+
+    // 그 사이 다른 데서 먼저 끝났으면(도착, 직접 끄기) 아무것도 못 고친다. 먼저 끝난 이유를 읽어 온다.
+    const closed =
+      (await meetingStore.endLiveTrip(
+        meetingId,
+        "expired",
+        liveTrip.endedAt,
+      )) ?? (await meetingStore.findLiveTrip(meetingId))
+    return { ...meeting, liveTrip: closed ?? liveTrip }
+  },
+
+  async findLiveTrip(meetingId: string): Promise<LiveTrip | null> {
+    const { data, error } = await supabaseServer()
+      .from("live_trips")
+      .select(LIVE_TRIP_COLUMNS)
+      .eq("meeting_id", meetingId)
+      .maybeSingle<LiveTripRow>()
+    if (error) fail("약속 당일의 진행 읽기", error)
+
+    return data && toLiveTrip(data)
   },
 
   /**
@@ -365,27 +403,24 @@ export const meetingStore = {
     if (written.error.code === FOREIGN_KEY_VIOLATION) return null
     if (written.error.code !== UNIQUE_VIOLATION) fail("출발", written.error)
 
-    const existing = await supabaseServer()
-      .from("live_trips")
-      .select(LIVE_TRIP_COLUMNS)
-      .eq("meeting_id", meetingId)
-      .maybeSingle<LiveTripRow>()
-    if (existing.error) fail("출발 읽기", existing.error)
-
-    return existing.data && toLiveTrip(existing.data)
+    return meetingStore.findLiveTrip(meetingId)
   },
 
   /**
    * 가는 중을 끝낸다. **「아직 안 끝난」 행만 고친다** — 이미 끝났거나 출발한 적이 없으면 null.
    * 먼저 끝난 이유가 남는다.
+   *
+   * 끝나면 마지막 위치와 출발한 자리를 **같은 쓰기에서** 지운다. 남는 것은 출발한 때와 끝난 때,
+   * 어떻게 끝났는지뿐이다.
    */
   async endLiveTrip(
     meetingId: string,
     reason: LiveTripEnd,
+    endedAt: string = new Date().toISOString(),
   ): Promise<LiveTrip | null> {
     const { data, error } = await supabaseServer()
       .from("live_trips")
-      .update({ ended_at: new Date().toISOString(), end_reason: reason })
+      .update({ ended_at: endedAt, end_reason: reason, ...NO_LOCATION })
       .eq("meeting_id", meetingId)
       .is("ended_at", null)
       .select(LIVE_TRIP_COLUMNS)
@@ -401,30 +436,43 @@ export const meetingStore = {
    *   · 아직 안 끝난 행만 고친다 — 가는 중이 아닌 약속에 온 위치는 버린다
    *   · 지금 가진 것보다 나중에 잰 것만 받는다 — 늦게 온 옛 위치, 두 번 온 같은 위치는 아무것도 바꾸지 않는다
    *   · 출발한 자리는 비어 있을 때만 채운다
+   *
+   * 그 위치가 만날 곳에 닿았으면(`reachesSpot` — 부르는 쪽이 판정해 넘긴다) 위치를 남기지 않고,
+   * **같은 조건의 쓰기 한 번으로** 도착으로 끝내며 남아 있던 위치를 지운다.
+   *
    * 받았으면 그 뒤의 진행을, 받지 않았으면 null 을 돌려준다.
    */
   async recordLocation(
     meetingId: string,
     report: LocationReport,
+    { reachesSpot }: { reachesSpot: boolean },
   ): Promise<LiveTrip | null> {
-    const origin = await supabaseServer()
-      .from("live_trips")
-      .update({ origin: report.coordinates })
-      .eq("meeting_id", meetingId)
-      .is("ended_at", null)
-      .is("origin", null)
-    if (origin.error) fail("출발한 자리 저장", origin.error)
+    const receivedAt = new Date().toISOString()
+
+    if (!reachesSpot) {
+      const origin = await supabaseServer()
+        .from("live_trips")
+        .update({ origin: report.coordinates })
+        .eq("meeting_id", meetingId)
+        .is("ended_at", null)
+        .is("origin", null)
+      if (origin.error) fail("출발한 자리 저장", origin.error)
+    }
 
     const { data, error } = await supabaseServer()
       .from("live_trips")
-      .update({
-        location: {
-          ...report.coordinates,
-          accuracyMeters: report.accuracyMeters,
-        },
-        located_at: report.measuredAt,
-        location_received_at: new Date().toISOString(),
-      })
+      .update(
+        reachesSpot
+          ? { ended_at: receivedAt, end_reason: "arrived", ...NO_LOCATION }
+          : {
+              location: {
+                ...report.coordinates,
+                accuracyMeters: report.accuracyMeters,
+              },
+              located_at: report.measuredAt,
+              location_received_at: receivedAt,
+            },
+      )
       .eq("meeting_id", meetingId)
       .is("ended_at", null)
       .or(`located_at.is.null,located_at.lt."${report.measuredAt}"`)

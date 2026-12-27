@@ -3,7 +3,10 @@ import { describe, expect, it } from "vitest"
 import {
   applyLocation,
   checkDepart,
+  elapsedMinutes,
+  expireIfOverdue,
   formatDistance,
+  formatElapsed,
   liveTripPath,
   liveTripPhase,
   readLocationReport,
@@ -140,11 +143,27 @@ const cityHall = { longitude: 126.978, latitude: 37.566 }
 const halfway = { longitude: 127.003, latitude: 37.532 }
 const gangnam = { longitude: 127.028, latitude: 37.498 }
 
+/** 만날 곳. 아래 시험들의 약속은 모두 여기서 만난다. */
+const spot = { label: "강남역", coordinates: gangnam }
+/** 만날 곳에서 북쪽으로 60m 쯤 */
+const atTheDoor = { longitude: 127.028, latitude: 37.49854 }
+/** 만날 곳에서 북쪽으로 170m 쯤 */
+const aBlockAway = { longitude: 127.028, latitude: 37.49953 }
+
 function report(
   coordinates: typeof cityHall,
   measuredAt: string,
+  accuracyMeters = 20,
 ): LocationReport {
-  return { coordinates, accuracyMeters: 20, measuredAt }
+  return { coordinates, accuracyMeters, measuredAt }
+}
+
+function receive(
+  liveTrip: LiveTrip,
+  located: LocationReport,
+  receivedAt: string,
+): LiveTrip {
+  return applyLocation(liveTrip, located, receivedAt, spot)
 }
 
 describe("올라온 위치를 받는다", () => {
@@ -152,7 +171,7 @@ describe("올라온 위치를 받는다", () => {
   const at1 = report(halfway, "2026-12-27T01:00:20.000Z")
 
   it("가는 중에 올라온 위치는 최근 위치가 된다 — 기기가 잰 때와 서버가 받은 때가 같이 남는다", () => {
-    const next = applyLocation(onTheWay, at0, "2026-12-27T01:00:11.000Z")
+    const next = receive(onTheWay, at0, "2026-12-27T01:00:11.000Z")
 
     expect(next.location).toEqual({
       coordinates: cityHall,
@@ -163,34 +182,34 @@ describe("올라온 위치를 받는다", () => {
   })
 
   it("서버에는 가장 최근 위치 하나만 남는다 — 새 위치가 앞의 것을 덮는다", () => {
-    const first = applyLocation(onTheWay, at0, "t1")
-    const second = applyLocation(first, at1, "t2")
+    const first = receive(onTheWay, at0, "t1")
+    const second = receive(first, at1, "t2")
 
     expect(second.location?.coordinates).toEqual(halfway)
     expect(second.location?.measuredAt).toBe(at1.measuredAt)
   })
 
   it("먼저 잰 위치가 나중에 도착해도 되돌아가지 않는다", () => {
-    const latest = applyLocation(onTheWay, at1, "t1")
+    const latest = receive(onTheWay, at1, "t1")
 
-    expect(applyLocation(latest, at0, "t2")).toBe(latest)
+    expect(receive(latest, at0, "t2")).toBe(latest)
   })
 
   it("같은 위치가 두 번 와도 아무것도 바뀌지 않는다", () => {
-    const once = applyLocation(onTheWay, at0, "t1")
+    const once = receive(onTheWay, at0, "t1")
 
-    expect(applyLocation(once, at0, "t2")).toBe(once)
+    expect(receive(once, at0, "t2")).toBe(once)
   })
 
   it("가는 중이 아닌 약속에 온 위치는 버린다 — 도착했거나 끝난 뒤에는 남지 않는다", () => {
     for (const over of [stopped, arrived, expired]) {
-      expect(applyLocation(over, at0, "t1")).toBe(over)
+      expect(receive(over, at0, "t1")).toBe(over)
     }
   })
 
   it("출발한 자리는 출발을 누른 뒤 처음 올라온 위치다 — 그 뒤에는 바뀌지 않는다", () => {
-    const first = applyLocation(onTheWay, at0, "t1")
-    const second = applyLocation(first, at1, "t2")
+    const first = receive(onTheWay, at0, "t1")
+    const second = receive(first, at1, "t2")
 
     expect(first.origin).toEqual(cityHall)
     expect(second.origin).toEqual(cityHall)
@@ -231,10 +250,8 @@ describe("올라온 위치의 모양을 본다", () => {
 })
 
 describe("남은 거리", () => {
-  const spot = { label: "강남역", coordinates: gangnam }
-
   it("최근 위치에서 만날 곳까지의 직선 거리다", () => {
-    const located = applyLocation(
+    const located = receive(
       onTheWay,
       report(cityHall, "2026-12-27T01:00:10.000Z"),
       "t1",
@@ -246,16 +263,12 @@ describe("남은 거리", () => {
   })
 
   it("가까이 갈수록 준다", () => {
-    const far = applyLocation(
+    const far = receive(
       onTheWay,
       report(cityHall, "2026-12-27T01:00:10.000Z"),
       "t1",
     )
-    const near = applyLocation(
-      far,
-      report(halfway, "2026-12-27T01:00:20.000Z"),
-      "t2",
-    )
+    const near = receive(far, report(halfway, "2026-12-27T01:00:20.000Z"), "t2")
 
     expect(remainingMeters(near, spot)!).toBeLessThan(
       remainingMeters(far, spot)!,
@@ -263,7 +276,7 @@ describe("남은 거리", () => {
   })
 
   it("위치가 아직 한 번도 안 왔거나 만날 곳의 좌표가 없으면 모른다", () => {
-    const located = applyLocation(
+    const located = receive(
       onTheWay,
       report(cityHall, "2026-12-27T01:00:10.000Z"),
       "t1",
@@ -288,7 +301,7 @@ describe("남은 거리", () => {
 })
 
 describe("위치가 한동안 안 오면", () => {
-  const located = applyLocation(
+  const located = receive(
     onTheWay,
     report(cityHall, "2026-12-27T01:00:10.000Z"),
     "2026-12-27T01:00:11.000Z",
@@ -306,7 +319,7 @@ describe("위치가 한동안 안 오면", () => {
   })
 
   it("끊김은 서버가 받은 때로 잰다 — 기기 시계가 틀려도 흔들리지 않는다", () => {
-    const wrongClock = applyLocation(
+    const wrongClock = receive(
       onTheWay,
       report(cityHall, "2020-01-01T00:00:00.000Z"),
       "2026-12-27T01:00:11.000Z",
@@ -323,5 +336,166 @@ describe("위치가 한동안 안 오면", () => {
     expect(staleMinutes(onTheWay, later)).toBeNull()
     expect(staleMinutes(stopped, later)).toBeNull()
     expect(staleMinutes(null, later)).toBeNull()
+  })
+})
+
+describe("만날 곳에 닿으면 도착이다", () => {
+  const onTheRoad = receive(
+    onTheWay,
+    report(halfway, "2026-12-27T01:20:00.000Z"),
+    "2026-12-27T01:20:01.000Z",
+  )
+
+  it("만날 곳에서 100m 안에 들어온 위치가 오면 도착으로 끝난다 — 끝난 때는 서버가 받은 때다", () => {
+    const next = receive(
+      onTheRoad,
+      report(atTheDoor, "2026-12-27T01:42:10.000Z"),
+      "2026-12-27T01:42:11.000Z",
+    )
+
+    expect(liveTripPhase(next)).toBe("arrived")
+    expect(next.endedAt).toBe("2026-12-27T01:42:11.000Z")
+  })
+
+  it("도착하면 마지막 위치와 출발한 자리를 지운다 — 남는 것은 출발한 때와 끝난 때, 어떻게 끝났는지뿐이다", () => {
+    const next = receive(
+      onTheRoad,
+      report(atTheDoor, "2026-12-27T01:42:10.000Z"),
+      "2026-12-27T01:42:11.000Z",
+    )
+
+    expect(next).toEqual({
+      departedAt: onTheWay.departedAt,
+      endedAt: "2026-12-27T01:42:11.000Z",
+      endReason: "arrived",
+      location: null,
+      origin: null,
+    })
+  })
+
+  it("100m 밖이면 아직 가는 중이다", () => {
+    const next = receive(
+      onTheRoad,
+      report(aBlockAway, "2026-12-27T01:42:10.000Z"),
+      "t2",
+    )
+
+    expect(liveTripPhase(next)).toBe("onTheWay")
+    expect(next.location?.coordinates).toEqual(aBlockAway)
+  })
+
+  it("위치 오차가 큰 값(200m 초과)으로는 도착 처리하지 않는다 — 위치로만 받는다", () => {
+    const rough = receive(
+      onTheRoad,
+      report(atTheDoor, "2026-12-27T01:42:10.000Z", 201),
+      "t2",
+    )
+    const fine = receive(
+      onTheRoad,
+      report(atTheDoor, "2026-12-27T01:42:10.000Z", 200),
+      "t2",
+    )
+
+    expect(liveTripPhase(rough)).toBe("onTheWay")
+    expect(rough.location?.coordinates).toEqual(atTheDoor)
+    expect(liveTripPhase(fine)).toBe("arrived")
+  })
+
+  it("늦게 도착한 옛 위치로는 도착 처리하지 않는다", () => {
+    const stale = report(atTheDoor, "2026-12-27T01:10:00.000Z")
+
+    expect(receive(onTheRoad, stale, "t2")).toBe(onTheRoad)
+  })
+
+  it("만날 곳의 좌표를 모르면 도착을 판정하지 못한다", () => {
+    const next = applyLocation(
+      onTheRoad,
+      report(atTheDoor, "2026-12-27T01:42:10.000Z"),
+      "t2",
+      { label: "강남역" },
+    )
+
+    expect(liveTripPhase(next)).toBe("onTheWay")
+  })
+
+  it("도착한 뒤에 온 위치는 버린다 — 다시 올라가지 않는다", () => {
+    const done = receive(
+      onTheRoad,
+      report(atTheDoor, "2026-12-27T01:42:10.000Z"),
+      "t2",
+    )
+
+    expect(
+      receive(done, report(halfway, "2026-12-27T01:50:00.000Z"), "t3"),
+    ).toBe(done)
+  })
+})
+
+describe("출발하고 6시간이 지나면", () => {
+  const located = receive(
+    onTheWay,
+    report(halfway, "2026-12-27T01:20:00.000Z"),
+    "2026-12-27T01:20:01.000Z",
+  )
+
+  it("6시간이 되기 전에는 읽어도 가는 중 그대로다", () => {
+    const justBefore = new Date("2026-12-27T06:59:59.000Z")
+
+    expect(expireIfOverdue(located, justBefore)).toBe(located)
+  })
+
+  it("시간이 지난 가는 중 약속을 읽으면 끝난 것으로 나오고 위치가 지워진다", () => {
+    const read = expireIfOverdue(located, new Date("2026-12-27T09:30:00.000Z"))
+
+    expect(liveTripPhase(read)).toBe("ended")
+    expect(read).toEqual({
+      departedAt: onTheWay.departedAt,
+      endedAt: "2026-12-27T07:00:00.000Z",
+      endReason: "expired",
+      location: null,
+      origin: null,
+    })
+  })
+
+  it("끝난 때는 읽은 때가 아니라 6시간이 된 때다 — 언제 읽어도 같다", () => {
+    const soon = expireIfOverdue(located, new Date("2026-12-27T07:00:00.000Z"))
+    const muchLater = expireIfOverdue(
+      located,
+      new Date("2027-01-03T00:00:00.000Z"),
+    )
+
+    expect(soon?.endedAt).toBe("2026-12-27T07:00:00.000Z")
+    expect(muchLater).toEqual(soon)
+  })
+
+  it("이미 끝난 약속과 출발한 적 없는 약속은 그대로다 — 먼저 끝난 이유가 남는다", () => {
+    const later = new Date("2026-12-28T00:00:00.000Z")
+
+    expect(expireIfOverdue(arrived, later)).toBe(arrived)
+    expect(expireIfOverdue(stopped, later)).toBe(stopped)
+    expect(expireIfOverdue(null, later)).toBeNull()
+  })
+})
+
+describe("걸린 시간", () => {
+  it("도착했으면 출발한 때부터 도착한 때까지다", () => {
+    expect(elapsedMinutes(arrived)).toBe(60)
+    expect(
+      elapsedMinutes({ ...arrived, endedAt: "2026-12-27T01:42:50.000Z" }),
+    ).toBe(42)
+  })
+
+  it("도착하지 못하고 끝났으면 걸린 시간은 없다", () => {
+    expect(elapsedMinutes(stopped)).toBeNull()
+    expect(elapsedMinutes(expired)).toBeNull()
+    expect(elapsedMinutes(onTheWay)).toBeNull()
+    expect(elapsedMinutes(null)).toBeNull()
+  })
+
+  it("한 시간 안쪽은 분으로, 그 밖은 시간과 분으로 적는다", () => {
+    expect(formatElapsed(0)).toBe("1분 미만")
+    expect(formatElapsed(42)).toBe("42분")
+    expect(formatElapsed(60)).toBe("1시간")
+    expect(formatElapsed(83)).toBe("1시간 23분")
   })
 })

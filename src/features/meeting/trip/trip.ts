@@ -1,5 +1,6 @@
 import type { Gacha, GachaDraw } from "../gacha/gacha"
 import {
+  elapsedMinutes,
   liveTripPhase,
   remainingMeters,
   staleMinutes,
@@ -122,6 +123,8 @@ export type TripDrawView = {
   remainingMeters: number | null
   /** 가는 사람의 위치가 1분 넘게 안 왔으면, 마지막으로 확인된 지 몇 분인지 */
   staleMinutes: number | null
+  /** 출발해서 도착하기까지 걸린 시간(분). 도착했을 때만 있다. 출발한 때와 도착한 때는 싣지 않는다 */
+  elapsedMinutes: number | null
 }
 
 export function tripDrawView(meeting: Meeting, now: Date): TripDrawView | null {
@@ -145,6 +148,7 @@ export function tripDrawView(meeting: Meeting, now: Date): TripDrawView | null {
     live: liveTripPhase(meeting.liveTrip),
     remainingMeters: remainingMeters(meeting.liveTrip, spot.place),
     staleMinutes: staleMinutes(meeting.liveTrip, now),
+    elapsedMinutes: elapsedMinutes(meeting.liveTrip),
   }
 }
 

@@ -4,6 +4,7 @@ import {
   liveTripPath,
   liveTripPhase,
 } from "@/features/meeting/liveTrip/liveTrip"
+import { ArrivalScreen } from "@/features/meeting/liveTrip/ui/ArrivalScreen"
 import { MEETING_CAPACITY } from "@/features/meeting/meeting"
 import {
   tripDrawView,
@@ -14,6 +15,7 @@ import {
 import { readMeetingAndSeat } from "@/features/meeting/trip/tripAccess"
 import { JoinGate } from "@/features/meeting/ui/JoinGate"
 import { MeetingRoom } from "@/features/meeting/proposal/ui/MeetingRoom"
+import { DrawForm } from "@/features/meeting/trip/ui/DrawForm"
 import { TripDrawRoom } from "@/features/meeting/trip/ui/TripDrawRoom"
 import { TripResultOnly } from "@/features/meeting/trip/ui/TripResultOnly"
 import { TripJoinGate } from "@/features/meeting/ui/TripJoinGate"
@@ -59,7 +61,9 @@ export default async function MeetingPage({
   )
   if (!spot) notFound()
   if (trip.travelerId === me.id) {
-    if (liveTripPhase(meeting.liveTrip) === "onTheWay")
+    // 가는 중이거나 도착했으면 그 화면이 제자리다.
+    const phase = liveTripPhase(meeting.liveTrip)
+    if (phase === "onTheWay" || phase === "arrived")
       redirect(liveTripPath(meetingId))
     redirect(tripStepPath(meetingId, tripStep(trip, spot.gacha)))
   }
@@ -67,6 +71,22 @@ export default async function MeetingPage({
   const view = tripDrawView(meeting, new Date())
   if (!view) notFound()
   const { ready, ...shown } = view
+
+  // 가는 사람이 도착했다 — 걸린 시간과 뽑기 결과. 아직 안 뽑았으면 결과 대신 뽑기를 권한다.
+  if (shown.live === "arrived") {
+    return (
+      <ArrivalScreen
+        title={"친구가\n도착했어요"}
+        elapsedMinutes={shown.elapsedMinutes}
+        draw={shown.draw}
+      >
+        <p className="mt-[32px] break-keep text-[16px] leading-l text-ink">
+          아직 뽑지 않았어요. 친구가 도착했으니 이제 뽑아 볼까요?
+        </p>
+        <DrawForm meetingId={meetingId} />
+      </ArrivalScreen>
+    )
+  }
 
   return (
     <>

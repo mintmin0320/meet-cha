@@ -79,6 +79,16 @@ describe("위치를 올리는 간격", () => {
     expect(sent).toHaveLength(1)
   })
 
+  it("같은 자리여도 흐릿하던 위치(오차 200m 초과)가 또렷해졌으면 올린다 — 만날 곳에 선 채로도 도착할 수 있다", () => {
+    const { reporter, sent, pass } = setup()
+
+    reporter.report({ ...cityHall, accuracyMeters: 500 })
+    pass(6_000)
+    reporter.report({ ...cityHall, accuracyMeters: 20 })
+
+    expect(sent).toHaveLength(2)
+  })
+
   it("5초에 한 번을 넘지 않는다 — 그 안에 움직이면 5초가 찼을 때 가장 최근 자리 하나만 올린다", () => {
     const { reporter, sent, pass } = setup()
 

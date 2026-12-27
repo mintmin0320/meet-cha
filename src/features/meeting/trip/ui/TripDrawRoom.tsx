@@ -2,15 +2,14 @@
 
 import Image from "next/image"
 import { useState } from "react"
-import { useFormStatus } from "react-dom"
 
 import { Button, pinnedToBottom } from "@/shared/ui/Button"
 
 import type { CapsuleColor } from "../../gacha/gacha"
 import { formatDistance, type LiveTripPhase } from "../../liveTrip/liveTrip"
-import { drawTripGacha } from "../tripActions"
 
 import { BurdenAnalogy } from "./BurdenAnalogy"
+import { DrawForm } from "./DrawForm"
 import { CapsuleCardModal } from "../../gacha/ui/CapsuleCardModal"
 import { GachaMachine } from "../../gacha/ui/GachaMachine"
 
@@ -24,7 +23,7 @@ type TripDrawRoomProps = {
   note: string | null
   /** 이미 뽑았으면 그 결과 */
   draw: { capsule: CapsuleColor; prize: string } | null
-  /** 가는 사람이 출발했는지, 끝났는지 */
+  /** 가는 사람이 출발했는지, 끝났는지. 도착한 뒤에는 이 화면 대신 도착 화면이 뜬다 */
   live: LiveTripPhase
   /** 가는 사람이 만날 곳까지 남긴 거리(m). 가는 중이고 위치가 왔을 때만 */
   remainingMeters: number | null
@@ -39,21 +38,6 @@ const liveNotice: Partial<Record<LiveTripPhase, string>> = {
 }
 
 type OpenCard = "note" | "result" | null
-
-function DrawButton() {
-  const { pending } = useFormStatus()
-
-  return (
-    <Button
-      type="submit"
-      theme="gradient"
-      className={pinnedToBottom}
-      disabled={pending}
-    >
-      RANDOM!
-    </Button>
-  )
-}
 
 /**
  * 링크를 받은 사람의 화면. 친구가 얼마나 멀리 오는지 보고, 남긴 한마디를 읽고, 뽑는다.
@@ -127,10 +111,7 @@ export function TripDrawRoom({
           결과 다시 보기
         </Button>
       ) : prize ? (
-        <form action={drawTripGacha}>
-          <input type="hidden" name="meetingId" value={meetingId} />
-          <DrawButton />
-        </form>
+        <DrawForm meetingId={meetingId} />
       ) : (
         <Button
           type="button"

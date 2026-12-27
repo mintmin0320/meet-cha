@@ -3,8 +3,9 @@
 //   pnpm e2e:act2-on-the-way                                 배포 주소에서
 //   E2E_BASE_URL=http://localhost:3000 pnpm e2e:act2-on-the-way   로컬에서
 //
-// 한 번 돌릴 때마다 경로 조회 하루 한도를 1회 쓴다 — 커밋마다 돌리지 않는다.
-// 지금은 4단계(위치를 올리고 남은 거리를 양쪽에 보인다)까지 본다. 단계가 끝날 때마다 조건을 더한다.
+// 약속을 둘 만든다(끄고 끝나는 약속, 도착해서 끝나는 약속 — 한 약속에서 가는 중은 한 번뿐이다).
+// 그래서 한 번 돌릴 때마다 경로 조회 하루 한도를 2회 쓴다 — 커밋마다 돌리지 않는다.
+// 지금은 5단계(자동 도착, 지우기, 도착 화면)까지 본다. 단계가 끝날 때마다 조건을 더한다.
 // 리모컨은 로컬에만 있다 — 배포 주소에서는 그 조건들을 건너뛴다.
 import { chromium } from "playwright-core"
 
@@ -174,20 +175,15 @@ async function seatExpiry(page, meetingId) {
   return seat ? seat.expires : null
 }
 
-let meetingId = null
-try {
-  const traveler = await openPerson({ at: NEAR_START })
-  const receiver = await openPerson()
-  const outsider = await openPerson()
-
-  // 가는 사람이 약속을 만들고 준비를 마친다
+/** 가는 사람이 약속을 만들고 링크를 보낼 준비까지 마친다. 경로 조회를 1회 쓴다. */
+async function prepareMeeting(traveler, made) {
   await traveler.goto(`${BASE}/address-search`)
   await pickAddress(traveler, "출발지 입력하기", "세종대로 110")
   await pickAddress(traveler, "만날 곳 입력하기", "강남대로 396")
   await traveler.getByRole("button", { name: "경로 알아보기" }).click()
   await traveler.waitForURL(/\/m\/[^/]+\/route-choice/, { timeout: 40000 })
-  meetingId = traveler.url().match(/\/m\/([^/]+)\//)[1]
-  const inviteUrl = `${BASE}/m/${meetingId}`
+  const meetingId = traveler.url().match(/\/m\/([^/]+)\//)[1]
+  made.push(meetingId)
 
   await traveler.locator("ul > li button[aria-pressed]").first().click()
   await traveler.getByRole("button", { name: "여정 계산하기" }).click()
@@ -206,6 +202,180 @@ try {
   await traveler.getByRole("button", { name: note }).click()
   await traveler.getByRole("button", { name: "메시지 선택" }).click()
   await traveler.waitForURL(/\/share$/, { timeout: 20000 })
+
+  return { meetingId, note }
+}
+
+/** 서버에 남은 당일 진행 한 줄. 저장소 키가 없으면 null. */
+async function savedLiveTrip(meetingId) {
+  const rows = await readSaved(
+    "live_trips",
+    `meeting_id=eq.${meetingId}&select=location,located_at,location_received_at,origin,ended_at,end_reason`,
+  )
+  return rows ? (rows[0] ?? {}) : null
+}
+
+function hasNoLocation(saved) {
+  return (
+    saved.location === null &&
+    saved.located_at === null &&
+    saved.location_received_at === null &&
+    saved.origin === null
+  )
+}
+
+/**
+ * 도착 — 뽑기 전에 출발해 만날 곳에 닿는다. 만날 곳의 좌표는 저장소에서 읽는다(주소가 가리키는 점은
+ * 조회마다 조금씩 달라 100m 안을 어림으로 맞출 수 없다). 저장소 키가 없으면 건너뛴다.
+ */
+async function checkArrival(made) {
+  if (!(await readSaved("live_trips", "select=meeting_id&limit=1"))) {
+    console.log("건너뜀  도착 (저장소 키가 없어 만날 곳의 좌표를 모른다)")
+    return
+  }
+  const traveler = await openPerson({ at: NEAR_START })
+  const receiver = await openPerson()
+  const { meetingId } = await prepareMeeting(traveler, made)
+  const inviteUrl = `${BASE}/m/${meetingId}`
+
+  const places = await readSaved(
+    "proposals",
+    `meeting_id=eq.${meetingId}&select=place`,
+  )
+  const spot = places?.[0]?.place?.coordinates
+  if (!spot) throw new Error("만날 곳의 좌표를 저장소에서 읽지 못했다")
+
+  // 받는 사람은 들어오기만 하고 뽑지 않는다
+  await receiver.goto(inviteUrl)
+  await receiver.getByRole("button", { name: "뽑으러 가기" }).click()
+  await receiver.getByRole("button", { name: "RANDOM!" }).waitFor({
+    timeout: 15000,
+  })
+
+  await traveler.getByRole("button", { name: "지금 출발해요" }).click()
+  await traveler.waitForURL(/\/on-the-way$/, { timeout: 20000 })
+  await waitRemaining(receiver, (meters) => meters > 0)
+
+  // 만날 곳 근처이되 오차가 큰 값 — 도착이 아니다. 거리만 준다.
+  await traveler.context().setGeolocation({ ...spot, accuracy: 500 })
+  const roughNear = await waitRemaining(receiver, (meters) => meters < 100)
+  check(
+    "만날 곳 근처여도 위치 오차가 크면 도착 처리되지 않고 가는 중 그대로다",
+    roughNear !== null &&
+      roughNear < 100 &&
+      (await receiver.getByText("오고 있어요").isVisible()) &&
+      (await traveler.getByRole("button", { name: "공유 끄기" }).isVisible()),
+    `${roughNear}m`,
+  )
+
+  // 만날 곳에 닿는다
+  await traveler.context().setGeolocation({ ...spot, accuracy: 20 })
+  const travelerArrived = traveler.locator('[data-live="arrived"]')
+  const receiverArrived = receiver.locator('[data-live="arrived"]')
+  await travelerArrived.waitFor({ timeout: 30000 }).catch(() => {})
+  await receiverArrived.waitFor({ timeout: 30000 }).catch(() => {})
+  const elapsedOn = async (page) =>
+    (await page.locator("[data-elapsed-minutes]").count())
+      ? Number(
+          await page
+            .locator("[data-elapsed-minutes]")
+            .getAttribute("data-elapsed-minutes"),
+        )
+      : null
+  const travelerElapsed = await elapsedOn(traveler)
+  const receiverElapsed = await elapsedOn(receiver)
+  check(
+    "만날 곳 근처로 위치를 옮기면 두 화면이 도착 화면으로 바뀌고 걸린 시간이 뜬다 — 새로 고치지 않아도",
+    (await traveler.getByText("도착했어요").isVisible()) &&
+      (await receiver.getByText("도착했어요").isVisible()) &&
+      travelerElapsed !== null &&
+      travelerElapsed === receiverElapsed &&
+      travelerElapsed < 5 &&
+      /\/on-the-way$/.test(traveler.url()),
+    `가는 사람 ${travelerElapsed}분 · 받는 사람 ${receiverElapsed}분`,
+  )
+  check(
+    "뽑기 전에 출발해 도착하면 받는 사람의 도착 화면이 결과 대신 뽑기를 권한다",
+    (await receiver.getByText("이제 뽑아 볼까요?").isVisible()) &&
+      (await receiver.getByRole("button", { name: "RANDOM!" }).isVisible()) &&
+      !(await receiver.getByText("뽑기 결과").isVisible()),
+  )
+  check(
+    "가는 사람의 도착 화면은 아직 안 뽑혔다고 알린다",
+    await traveler.getByText("친구가 아직 뽑지 않았어요").isVisible(),
+  )
+  check(
+    "도착 화면에는 남은 거리도 끄기 버튼도 없다",
+    (await remainingOn(traveler)) === null &&
+      (await remainingOn(receiver)) === null &&
+      !(await traveler.getByRole("button", { name: "공유 끄기" }).isVisible()),
+  )
+
+  const arrivedSaved = await savedLiveTrip(meetingId)
+  check(
+    "도착한 뒤에는 서버에 위치가 남아 있지 않다 — 끝난 때와 어떻게 끝났는지만 남는다",
+    hasNoLocation(arrivedSaved) &&
+      arrivedSaved.end_reason === "arrived" &&
+      Boolean(arrivedSaved.ended_at),
+    JSON.stringify(arrivedSaved),
+  )
+  await traveler.context().setGeolocation({ ...HALFWAY, accuracy: 20 })
+  await traveler.waitForTimeout(7000)
+  check(
+    "도착한 뒤에는 위치를 바꿔도 다시 올라가지 않는다",
+    hasNoLocation(await savedLiveTrip(meetingId)) &&
+      (await traveler.getByText("도착했어요").isVisible()),
+  )
+
+  const travelerAgain = await traveler.context().newPage()
+  await travelerAgain.goto(inviteUrl)
+  check(
+    "도착한 뒤 가는 사람이 링크를 열면 도착 화면으로 간다",
+    /\/on-the-way$/.test(travelerAgain.url()) &&
+      (await travelerAgain.getByText("도착했어요").isVisible()),
+  )
+  await travelerAgain.close()
+
+  // 도착 화면에서 뽑는다 — 결과가 두 도착 화면에 뜬다
+  await receiver.getByRole("button", { name: "RANDOM!" }).click()
+  await receiver.getByText("뽑기 결과").waitFor({ timeout: 30000 })
+  await receiver.goto(inviteUrl)
+  const receiverResult = await receiver.locator("main").innerText()
+  const drawn = [PRIZE, ...FIXED_PRIZES].find((prize) =>
+    receiverResult.includes(prize),
+  )
+  await traveler
+    .getByText("뽑기 결과")
+    .waitFor({ timeout: 20000 })
+    .catch(() => {})
+  const travelerResult = await traveler.locator("main").innerText()
+  check(
+    "뽑은 뒤에는 두 도착 화면에 걸린 시간과 뽑기 결과가 뜬다 — 가는 사람 화면은 새로 고치지 않아도",
+    Boolean(drawn) &&
+      (await receiver.locator('[data-live="arrived"]').isVisible()) &&
+      receiverResult.includes("뽑기 결과") &&
+      receiverResult.includes("걸린 시간") &&
+      travelerResult.includes("뽑기 결과") &&
+      travelerResult.includes(drawn) &&
+      travelerResult.includes("걸린 시간"),
+    drawn,
+  )
+
+  await traveler.context().close()
+  await receiver.context().close()
+}
+
+/** 시험으로 만든 약속들. 끝나면 지운다. */
+const made = []
+try {
+  const traveler = await openPerson({ at: NEAR_START })
+  const receiver = await openPerson()
+  const outsider = await openPerson()
+
+  // 가는 사람이 약속을 만들고 준비를 마친다
+  const prepared = await prepareMeeting(traveler, made)
+  const { meetingId, note } = prepared
+  const inviteUrl = `${BASE}/m/${meetingId}`
 
   // 받는 사람이 들어온다 — 자리가 다 찬다
   await receiver.goto(inviteUrl)
@@ -413,6 +583,23 @@ try {
     (await receiver.getByText("공유가 끝났어요").isVisible()) &&
       !(await receiver.getByText("오고 있어요").isVisible()),
   )
+  const stoppedSaved = await savedLiveTrip(meetingId)
+  if (stoppedSaved) {
+    check(
+      "끈 뒤에는 서버에 위치가 남아 있지 않다 — 출발한 자리도 지워진다",
+      hasNoLocation(stoppedSaved) && stoppedSaved.end_reason === "stopped",
+      JSON.stringify(stoppedSaved),
+    )
+    await traveler.goto(`${inviteUrl}/on-the-way`)
+    await traveler.context().setGeolocation({ ...NEAR_START, accuracy: 20 })
+    await traveler.waitForTimeout(7000)
+    check(
+      "끈 뒤에는 위치를 바꿔도 다시 올라가지 않는다",
+      hasNoLocation(await savedLiveTrip(meetingId)),
+    )
+  } else {
+    console.log("건너뜀  끈 뒤 서버에 남은 것 확인 (저장소 키가 없다)")
+  }
   const outsiderAfter = await (await outsider.goto(inviteUrl)).text()
   check(
     "자리가 없는 브라우저가 받는 응답에는 가는 중의 흔적이 없다",
@@ -420,11 +607,12 @@ try {
       !outsiderAfter.includes("오고 있어요"),
   )
 
+  await checkArrival(made)
   await checkRemote()
 } catch (error) {
   stopped(error)
 } finally {
-  if (meetingId) await deleteMeeting(meetingId)
+  for (const meetingId of made) await deleteMeeting(meetingId)
   await browser.close()
   report()
 }

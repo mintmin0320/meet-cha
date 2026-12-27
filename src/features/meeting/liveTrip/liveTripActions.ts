@@ -14,6 +14,7 @@ import {
   checkDepart,
   liveTripPath,
   liveTripPhase,
+  reachesSpot,
   readLocationReport,
   spotLookup,
   type LiveTripPhase,
@@ -82,7 +83,7 @@ export async function stopLiveTrip(formData: FormData): Promise<never> {
  * 가는 사람의 기기가 위치를 올린다. 가는 중인 동안에만 받는다 — 출발 전이나 끝난 뒤에 온 것은 버린다.
  * 화면이 떠 있다는 건 권한 근거가 못 된다. 자리 쿠키로 가는 사람인지 여기서 다시 본다.
  *
- * 돌려주는 것은 지금 약속 당일의 상태다. 가는 중이 아니게 됐으면 기기가 올리기를 그만둔다.
+ * 돌려주는 것은 이 위치를 받은 뒤의 약속 당일 상태다. 가는 중이 아니게 됐으면(도착, 시간 초과) 기기가 올리기를 그만둔다.
  * 가는 사람이 아니면 null.
  */
 export async function reportLocation(
@@ -96,9 +97,15 @@ export async function reportLocation(
 
   const phase = liveTripPhase(meeting.liveTrip)
   const report = readLocationReport(input)
-  if (phase !== "onTheWay" || !report) return { phase }
+  const spot = meeting.proposals.find(
+    (proposal) => proposal.id === meeting.trip?.proposalId,
+  )
+  if (phase !== "onTheWay" || !report || !spot) return { phase }
 
   // 받을지 말지는 저장소가 쓰는 순간에 판정한다(끝났는지, 더 나중에 잰 것인지).
-  await meetingStore.recordLocation(meetingId, report)
-  return { phase }
+  // 만날 곳에 닿았으면 그 쓰기가 도착으로 끝낸다 — 기기는 돌려받은 상태를 보고 올리기를 그만둔다.
+  const recorded = await meetingStore.recordLocation(meetingId, report, {
+    reachesSpot: reachesSpot(report, spot.place),
+  })
+  return { phase: recorded ? liveTripPhase(recorded) : phase }
 }

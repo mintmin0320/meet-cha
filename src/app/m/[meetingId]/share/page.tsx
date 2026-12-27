@@ -18,9 +18,10 @@ export default async function SharePage({
   const { meeting, spot } = await readTravelerSeat(meetingId, ["share"])
   const draw = spot.gacha?.draw
 
-  // 가는 중에는 가는 중 화면이 제자리다.
+  // 가는 중이거나 도착했으면 그 화면이 제자리다.
   const phase = liveTripPhase(meeting.liveTrip)
-  if (phase === "onTheWay") redirect(liveTripPath(meetingId))
+  if (phase === "onTheWay" || phase === "arrived")
+    redirect(liveTripPath(meetingId))
 
   return (
     <main className="flex h-dvh w-full flex-col items-center gap-[8px] bg-white pt-[152px]">

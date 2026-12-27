@@ -165,7 +165,33 @@ describe("받는 사람이 보는 것", () => {
       live: "before",
       remainingMeters: null,
       staleMinutes: null,
+      elapsedMinutes: null,
     })
+  })
+
+  it("가는 사람이 도착하면 걸린 시간을 안다 — 도착하지 못하고 끝났으면 걸린 시간은 없다", () => {
+    const arrived = {
+      departedAt: "2026-12-27T01:00:00.000Z",
+      endedAt: "2026-12-27T01:42:30.000Z",
+      endReason: "arrived" as const,
+      location: null,
+      origin: null,
+    }
+    const view = tripDrawView(
+      { ...meetingWith(prized, "딱 기다려"), liveTrip: arrived },
+      now,
+    )
+    const stoppedView = tripDrawView(
+      {
+        ...meetingWith(prized, "딱 기다려"),
+        liveTrip: { ...arrived, endReason: "stopped" },
+      },
+      now,
+    )
+
+    expect(view?.live).toBe("arrived")
+    expect(view?.elapsedMinutes).toBe(42)
+    expect(stoppedView?.elapsedMinutes).toBeNull()
   })
 
   it("가는 사람이 출발하면 오고 있다는 것을, 끄면 끝났다는 것을 안다", () => {

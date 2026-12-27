@@ -5,6 +5,7 @@ import {
 } from "@/shared/location/coordinates"
 
 import type { Place } from "../meeting"
+import { ROUGH_ACCURACY_METERS } from "../trip/currentPlace"
 import type { TripStep } from "../trip/trip"
 
 /**
@@ -128,10 +129,44 @@ export function readLocationReport(value: unknown): LocationReport | null {
   return { coordinates, accuracyMeters, measuredAt: measured.toISOString() }
 }
 
+/** 만날 곳에서 이 안에 들어오면 도착이다. */
+export const ARRIVAL_RADIUS_METERS = 100
+
+/**
+ * 이 위치가 만날 곳에 닿은 것인가.
+ * **오차가 큰 값으로는 도착 처리하지 않는다** — 시작 화면이 「정확하지 않을 수 있다」고 알리는 것과 같은 선이다.
+ * 한 번 도착하면 되돌릴 수 없어서(다시 출발하지 못한다) 흐릿한 값에 걸지 않는다.
+ */
+export function reachesSpot(report: LocationReport, spot: Place): boolean {
+  if (!spot.coordinates) return false
+  if (report.accuracyMeters > ROUGH_ACCURACY_METERS) return false
+
+  return (
+    distanceMeters(report.coordinates, spot.coordinates) <=
+    ARRIVAL_RADIUS_METERS
+  )
+}
+
+/** 끝난 뒤에 남는 것 — 출발한 때와 끝난 때, 어떻게 끝났는지뿐이다. 마지막 위치와 출발한 자리는 지운다. */
+function ended(
+  liveTrip: LiveTrip,
+  endReason: LiveTripEnd,
+  endedAt: string,
+): LiveTrip {
+  return {
+    departedAt: liveTrip.departedAt,
+    endedAt,
+    endReason,
+    location: null,
+    origin: null,
+  }
+}
+
 /**
  * 올라온 위치를 받은 뒤의 진행. 받지 않으면 **받은 것 그대로**를 돌려준다:
  *   · 가는 중이 아닌 약속에 온 위치는 버린다
  *   · 지금 가진 것보다 나중에 잰 것만 받는다 — 늦게 도착한 옛 위치나 두 번 온 같은 위치는 아무것도 바꾸지 않는다
+ * 받은 위치가 만날 곳에 닿았으면 위치를 남기는 대신 도착으로 끝낸다.
  *
  * 저장소(`recordLocation`)가 같은 규칙을 한 번의 쓰기로 지킨다. 규칙을 고치면 둘을 같이 고친다.
  */
@@ -139,10 +174,13 @@ export function applyLocation(
   liveTrip: LiveTrip,
   report: LocationReport,
   receivedAt: string,
+  spot: Place,
 ): LiveTrip {
   if (liveTripPhase(liveTrip) !== "onTheWay") return liveTrip
   if (liveTrip.location && report.measuredAt <= liveTrip.location.measuredAt)
     return liveTrip
+
+  if (reachesSpot(report, spot)) return ended(liveTrip, "arrived", receivedAt)
 
   return {
     ...liveTrip,
@@ -155,6 +193,48 @@ export function applyLocation(
     // 출발한 자리는 처음 올라온 위치로 한 번만 정해진다.
     origin: liveTrip.origin ?? report.coordinates,
   }
+}
+
+/** 출발하고 이만큼 지나면 도착하지 못했어도 끝난다. */
+const EXPIRES_AFTER_MS = 6 * 60 * 60 * 1000
+
+/**
+ * 시간이 지난 가는 중 약속은 끝난 것으로 읽는다. 지나지 않았거나 이미 끝났으면 **받은 것 그대로**다.
+ * 따로 도는 작업이 없다 — 약속을 읽는 자리(`meetingStore.find`)가 이걸로 판정하고 그때 지운다.
+ * 끝난 때는 읽은 때가 아니라 시간이 다 된 때다. 언제 읽어도 같은 답이 나온다.
+ */
+export function expireIfOverdue(
+  liveTrip: LiveTrip | null,
+  now: Date,
+): LiveTrip | null {
+  if (!liveTrip || liveTripPhase(liveTrip) !== "onTheWay") return liveTrip
+
+  const deadline = new Date(liveTrip.departedAt).getTime() + EXPIRES_AFTER_MS
+  if (now.getTime() < deadline) return liveTrip
+
+  return ended(liveTrip, "expired", new Date(deadline).toISOString())
+}
+
+/** 출발해서 도착하기까지 걸린 시간(분). 도착하지 못하고 끝났으면 걸린 시간은 없다. */
+export function elapsedMinutes(liveTrip: LiveTrip | null): number | null {
+  if (!liveTrip?.endedAt || liveTripPhase(liveTrip) !== "arrived") return null
+
+  const elapsedMs =
+    new Date(liveTrip.endedAt).getTime() -
+    new Date(liveTrip.departedAt).getTime()
+  return Number.isFinite(elapsedMs)
+    ? Math.max(0, Math.floor(elapsedMs / 60_000))
+    : null
+}
+
+/** 걸린 시간을 화면에 적는 모양. */
+export function formatElapsed(minutes: number): string {
+  if (minutes < 1) return "1분 미만"
+  if (minutes < 60) return `${minutes}분`
+
+  const rest = minutes % 60
+  const hours = `${Math.floor(minutes / 60)}시간`
+  return rest === 0 ? hours : `${hours} ${rest}분`
 }
 
 /**
@@ -196,7 +276,7 @@ export function staleMinutes(
   return quietMs > STALE_AFTER_MS ? Math.floor(quietMs / 60_000) : null
 }
 
-/** 가는 사람의 가는 중 화면. */
+/** 가는 사람의 가는 중 화면. 도착한 뒤에는 같은 주소가 도착 화면이 된다. */
 export function liveTripPath(meetingId: string): string {
   return `/m/${meetingId}/on-the-way`
 }
