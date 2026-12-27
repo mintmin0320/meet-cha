@@ -5,12 +5,14 @@ import { meetingStore } from "@/features/meeting/meetingStore"
 import { readSeatToken } from "@/features/meeting/participantSession"
 import {
   tripDrawView,
+  tripResultView,
   tripStep,
   tripStepPath,
 } from "@/features/meeting/trip/trip"
 import { JoinGate } from "@/features/meeting/ui/JoinGate"
 import { MeetingRoom } from "@/features/meeting/proposal/ui/MeetingRoom"
 import { TripDrawRoom } from "@/features/meeting/trip/ui/TripDrawRoom"
+import { TripResultOnly } from "@/features/meeting/trip/ui/TripResultOnly"
 import { TripJoinGate } from "@/features/meeting/ui/TripJoinGate"
 import { AutoRefresh } from "@/shared/ui/AutoRefresh"
 
@@ -34,8 +36,12 @@ export default async function MeetingPage({
     ? await meetingStore.findParticipantByToken(meetingId, token)
     : null
   if (!me) {
-    if (meeting.participants.length >= MEETING_CAPACITY)
-      redirect(`/m/${meetingId}/full`)
+    if (meeting.participants.length >= MEETING_CAPACITY) {
+      // 자리가 다 찼다. 이미 뽑혔으면 결과만 보여 주고, 아니면 구경도 시키지 않는다.
+      const result = tripResultView(meeting)
+      if (!result) redirect(`/m/${meetingId}/full`)
+      return <TripResultOnly {...result} />
+    }
     return meeting.trip ? (
       <TripJoinGate meetingId={meetingId} />
     ) : (

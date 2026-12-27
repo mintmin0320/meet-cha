@@ -4,7 +4,8 @@ import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 
 import { meetingStore } from "./meetingStore"
-import { readSeatToken, seatCookie } from "./participantSession"
+import { readSeatToken } from "./participantSession"
+import { seatCookie } from "./seatCookie"
 
 /**
  * 약속을 만들고, 만든 사람을 첫 자리(host)에 앉힌 뒤 그 약속으로 보낸다.
@@ -44,9 +45,9 @@ export async function joinMeeting(formData: FormData): Promise<never> {
   }
 
   const claim = await meetingStore.claimSeat(meetingId)
-  if (claim.status === "full") redirect(`/m/${meetingId}/full`)
-  // 없는 약속이면 약속 페이지가 404 를 낸다. 여기서 판정을 겹치지 않는다.
-  if (claim.status === "notFound") redirect(`/m/${meetingId}`)
+  // 자리가 다 찼거나 없는 약속이면 약속 페이지가 가른다(결과만 보여 주기 · 「자리가 다 찼어요」 · 404).
+  // 여기서 판정을 겹치지 않는다.
+  if (claim.status !== "claimed") redirect(`/m/${meetingId}`)
 
   const cookieStore = await cookies()
   cookieStore.set(seatCookie(meetingId, claim.token))

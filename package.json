@@ -13,6 +13,7 @@
     "e2e": "node --env-file-if-exists=.env.local e2e/act1-make-and-draw.mjs",
     "e2e:start-from-my-location": "node --env-file-if-exists=.env.local e2e/start-from-my-location.mjs",
     "e2e:map-my-location": "node --env-file-if-exists=.env.local e2e/map-my-location.mjs",
+    "e2e:act2-on-the-way": "node --env-file-if-exists=.env.local e2e/act2-on-the-way.mjs",
     "format": "prettier --write ."
   },
   "dependencies": {

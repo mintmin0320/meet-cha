@@ -9,7 +9,7 @@ import { supabaseServer } from "@/shared/lib/supabaseServer"
 
 import { checkPlaceAddress } from "../meeting"
 import { meetingStore } from "../meetingStore"
-import { seatCookie } from "../participantSession"
+import { seatCookie } from "../seatCookie"
 import { mockOdsayBody } from "../trip/odsayMock"
 import { readOdsayRoutes } from "../trip/odsayRoute"
 import { routeFinder } from "../trip/routeFinder"

@@ -8,6 +8,7 @@ import {
   markBestRoute,
   selectedRoute,
   tripDrawView,
+  tripResultView,
   tripStep,
   tripStepPath,
   type Trip,
@@ -188,5 +189,53 @@ describe("받는 사람이 보는 것", () => {
     expect(
       tripDrawView({ ...meetingWith(prized, null), trip: null }),
     ).toBeNull()
+  })
+
+  describe("자리가 없는 사람이 보는 결과", () => {
+    const drawn: Gacha = {
+      ...prized,
+      draw: {
+        capsule: "mint",
+        prize: "밥 사기",
+        drawnById: "receiver",
+        drawnAt: "t9",
+      },
+    }
+
+    it("뽑힌 약속이면 나온 캡슐과 그 내용을 본다", () => {
+      expect(tripResultView(meetingWith(drawn, "딱 기다려"))).toEqual({
+        capsule: "mint",
+        prize: "밥 사기",
+      })
+    })
+
+    it("한마디, 걸리는 시간과 요금, 출발 지점, 누가 뽑았는지는 실리지 않는다", () => {
+      const sent = JSON.stringify(
+        tripResultView(meetingWith(drawn, "딱 기다려")),
+      )
+
+      for (const secret of [
+        "딱 기다려",
+        "90",
+        "3000",
+        home.label,
+        home.roadAddress,
+        "receiver",
+        "traveler",
+      ]) {
+        expect(sent).not.toContain(secret)
+      }
+    })
+
+    it("아직 안 뽑힌 약속에서는 아무것도 보지 못한다", () => {
+      expect(tripResultView(meetingWith(prized, "딱 기다려"))).toBeNull()
+      expect(tripResultView(meetingWith(null, null))).toBeNull()
+    })
+
+    it("가는 사람이 정해지지 않은 약속에서는 아무것도 보지 못한다", () => {
+      expect(
+        tripResultView({ ...meetingWith(drawn, null), trip: null }),
+      ).toBeNull()
+    })
   })
 })
