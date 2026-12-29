@@ -24,9 +24,16 @@ export async function shareLink({
     }
   }
 
+  return copyText(url)
+}
+
+/** 글자를 클립보드에 넣는다. 클립보드 기능이 안 되면 옛 방식으로 물러난다. 둘 다 안 되면 false. */
+export async function copyText(text: string): Promise<boolean> {
+  if (typeof window === "undefined") return false
+
   if (navigator.clipboard?.writeText) {
     try {
-      await navigator.clipboard.writeText(url)
+      await navigator.clipboard.writeText(text)
       return true
     } catch {
       // 권한이 없거나 안전하지 않은 주소일 때. 아래 방식으로 넘어간다.
@@ -35,7 +42,7 @@ export async function shareLink({
 
   try {
     const input = document.createElement("input")
-    input.value = url
+    input.value = text
     document.body.appendChild(input)
     input.select()
     const copied = document.execCommand("copy")

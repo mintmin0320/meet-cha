@@ -150,3 +150,16 @@ export function isMeetingFull(meeting: Meeting): boolean {
 export function meetingInviteUrl(meetingId: string): string {
   return new URL(`/m/${meetingId}`, BASE_URL).toString()
 }
+
+/**
+ * 내 링크 — 자리의 증명이 들어 있는 주소. 열면 그 브라우저에 내 자리가 심긴다.
+ * 브라우저나 기기가 바뀌어도 이 링크로 내 약속에 돌아온다. **초대 링크와 다르다** —
+ * 이 링크를 가진 사람이 그 자리의 주인이라, 친구에게 보내는 것이 아니다.
+ */
+export function myLinkPath(meetingId: string, token: string): string {
+  return `/m/${meetingId}/mine/${encodeURIComponent(token)}`
+}
+
+export function myLinkUrl(meetingId: string, token: string): string {
+  return new URL(myLinkPath(meetingId, token), BASE_URL).toString()
+}

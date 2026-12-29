@@ -28,6 +28,18 @@ export function seatCookie(meetingId: string, token: string) {
 }
 
 /**
+ * 그 주소가 여는 약속의 번호. 약속의 주소가 아니면 null 이다.
+ *
+ * 내 링크(`/m/<약속>/mine/<증명>`)는 여기서 뺀다 — 그 주소는 자리를 **새로** 심는 곳이라,
+ * 요청 앞단이 가지고 있던 옛 자리를 같이 심으면 둘이 부딪친다.
+ */
+function openedMeeting(pathname: string): string | null {
+  const [, root, meetingId, section] = pathname.split("/")
+  if (root !== "m" || !meetingId || section === "mine") return null
+  return meetingId
+}
+
+/**
  * 약속을 열 때 다시 심을 자리 쿠키. 가진 자리를 그때부터 다시 90일로 늘린다.
  *
  * 자리가 없으면 null 이다 — 여는 것만으로 자리를 만들지 않는다. 값이 진짜 자리인지는
@@ -37,8 +49,8 @@ export function renewedSeatCookie(
   pathname: string,
   sentCookie: (name: string) => string | undefined,
 ) {
-  const [, root, meetingId] = pathname.split("/")
-  if (root !== "m" || !meetingId) return null
+  const meetingId = openedMeeting(pathname)
+  if (!meetingId) return null
 
   const token = sentCookie(seatCookieName(meetingId))
   return token ? seatCookie(meetingId, token) : null
@@ -107,8 +119,8 @@ export function renewedHeldSeats(
   pathname: string,
   sentCookie: (name: string) => string | undefined,
 ) {
-  const [, root, meetingId] = pathname.split("/")
-  if (root !== "m" || !meetingId) return null
+  const meetingId = openedMeeting(pathname)
+  if (!meetingId) return null
 
   const token = sentCookie(seatCookieName(meetingId))
   if (!token) return null
