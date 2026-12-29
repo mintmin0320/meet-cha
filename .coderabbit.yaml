@@ -1,0 +1,32 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# CodeRabbit 이 PR 을 볼 때의 설정. 리뷰는 참고용이다 — 합치기는 CI 가 막는다.
+language: "ko-KR"
+
+reviews:
+  # 사소한 취향 지적은 줄인다.
+  profile: "chill"
+  # 재미로 붙는 시(詩)는 끈다.
+  poem: false
+  auto_review:
+    enabled: true
+    drafts: false
+  path_filters:
+    # 사람이 쓰지 않는 파일은 보지 않는다.
+    - "!pnpm-lock.yaml"
+    - "!**/*.png"
+    - "!**/*.svg"
+    - "!public/**"
+    - "!native/assets/**"
+  path_instructions:
+    - path: "src/**"
+      instructions: >-
+        Supabase 는 서버에서만 부른다. 서버 액션은 넘어온 값의 모양을 다시 보고, 권한은 자리 쿠키로 액션 안에서 판정한다.
+        가는 사람이 출발한 자리는 받는 사람의 브라우저에 가면 안 된다.
+        이름과 주석, 테스트 이름이 한국어 문장인 것은 의도한 것이다.
+    - path: "native/**"
+      instructions: >-
+        앱은 웹뷰 하나로 웹을 여는 껍데기다. 화면 코드를 두지 않는다.
+        웹과 주고받는 메시지는 bridge/ 의 약속만 쓰고, 우리 웹이 보낸 것만 듣는다.
+
+chat:
+  auto_reply: true
