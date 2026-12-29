@@ -3,10 +3,12 @@
 import Image from "next/image"
 import { useState } from "react"
 
+import type { Coordinates } from "@/shared/location/coordinates"
 import { Button, pinnedToBottom } from "@/shared/ui/Button"
 
 import type { CapsuleColor } from "../../gacha/gacha"
 import { formatDistance, type LiveTripPhase } from "../../liveTrip/liveTrip"
+import { LiveTripMap } from "../../liveTrip/ui/LiveTripMap"
 
 import { BurdenAnalogy } from "./BurdenAnalogy"
 import { DrawForm } from "./DrawForm"
@@ -27,6 +29,10 @@ type TripDrawRoomProps = {
   live: LiveTripPhase
   /** 가는 사람이 만날 곳까지 남긴 거리(m). 가는 중이고 위치가 왔을 때만 */
   remainingMeters: number | null
+  /** 만날 곳의 좌표. 가는 중일 때만 */
+  spot: Coordinates | null
+  /** 가는 사람의 지금 좌표. 출발한 자리 근처라 서버가 가렸으면 없다 */
+  travelerAt: Coordinates | null
   /** 가는 사람의 위치가 한동안 안 왔으면, 마지막으로 확인된 지 몇 분인지 */
   staleMinutes: number | null
 }
@@ -52,6 +58,8 @@ export function TripDrawRoom({
   draw,
   live,
   remainingMeters,
+  spot,
+  travelerAt,
   staleMinutes,
 }: TripDrawRoomProps) {
   const [openCard, setOpenCard] = useState<OpenCard>(
@@ -80,6 +88,18 @@ export function TripDrawRoom({
             </span>
           )}
         </p>
+      )}
+      {/* 받는 사람은 지도만 본다 — 자기 위치를 묻지 않는다. */}
+      {live === "onTheWay" && spot && (
+        <div className="mx-[16px] mb-[16px]">
+          <LiveTripMap
+            traveler={travelerAt}
+            spot={spot}
+            travelerName="친구"
+            whenTravelerMissing="showSpot"
+            className="h-[min(200px,24dvh)]"
+          />
+        </div>
       )}
       <BurdenAnalogy
         whose="친구의"

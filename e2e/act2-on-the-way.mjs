@@ -5,7 +5,7 @@
 //
 // 약속을 둘 만든다(끄고 끝나는 약속, 도착해서 끝나는 약속 — 한 약속에서 가는 중은 한 번뿐이다).
 // 그래서 한 번 돌릴 때마다 경로 조회 하루 한도를 2회 쓴다 — 커밋마다 돌리지 않는다.
-// 지금은 5단계(자동 도착, 지우기, 도착 화면)까지 본다. 단계가 끝날 때마다 조건을 더한다.
+// 6단계(두 사람의 지도, 출발한 자리 가리기)까지 본다.
 // 리모컨은 로컬에만 있다 — 배포 주소에서는 그 조건들을 건너뛴다.
 import { chromium } from "playwright-core"
 
@@ -26,10 +26,14 @@ const DAY_SECONDS = 60 * 60 * 24
 
 /** 출발 지점(세종대로 110) 근처 */
 const NEAR_START = { longitude: 126.9779, latitude: 37.5664 }
+/** 출발한 자리에서 북쪽으로 200m 쯤 — 아직 가려지는 곳 */
+const STILL_HIDDEN = { longitude: 126.9779, latitude: 37.5682 }
 /** 만날 곳(강남대로 396)까지 가는 길의 가운데쯤 */
 const HALFWAY = { longitude: 127.003, latitude: 37.532 }
 
 const browser = await chromium.launch({ channel: "chrome", headless: true })
+/** 사람(화면)마다 기기 위치를 물은 횟수 */
+const locationAsks = new Map()
 /** 브라우저 하나에 사람 하나 — 쿠키가 섞이지 않게 따로 연다. */
 async function openPerson({ at = null } = {}) {
   const context = await browser.newContext({
@@ -39,7 +43,45 @@ async function openPerson({ at = null } = {}) {
       ? { permissions: ["geolocation"], geolocation: { ...at, accuracy: 20 } }
       : {}),
   })
-  return context.newPage()
+  // 이 브라우저의 화면이 기기 위치를 몇 번 물었는지 센다. 화면을 다시 열어도 이어서 센다.
+  const asks = { count: 0 }
+  await context.exposeFunction("__locationAsked", () => {
+    asks.count += 1
+  })
+  await context.addInitScript(() => {
+    const geolocation = navigator.geolocation
+    if (!geolocation) return
+    for (const method of ["watchPosition", "getCurrentPosition"]) {
+      const original = geolocation[method].bind(geolocation)
+      geolocation[method] = (...args) => {
+        window.__locationAsked()
+        return original(...args)
+      }
+    }
+  })
+  const page = await context.newPage()
+  locationAsks.set(page, asks)
+  return page
+}
+
+/** 지도 스크립트를 막은 화면을 같은 브라우저(같은 자리)에서 하나 더 연다. */
+async function openWithoutMap(person, url) {
+  const page = await person.context().newPage()
+  await page.route("**/dapi.kakao.com/**", (route) => route.abort())
+  await page.goto(url)
+  await page
+    .locator('[data-map="failed"]')
+    .waitFor({ timeout: 20000 })
+    .catch(() => {})
+  return page
+}
+
+/** 지도 위 표시가 적어 둔 좌표. 표시가 없으면 null. */
+async function markAt(page, look) {
+  const mark = page.locator(`[data-map-mark="${look}"]`)
+  return (await mark.count())
+    ? readAt(await mark.first().getAttribute("data-at"))
+    : null
 }
 
 /** 화면에 적힌 남은 거리(m). 안 보이면 null. */
@@ -497,6 +539,80 @@ try {
     `${receiverFar}m`,
   )
 
+  // 지도 — 가는 사람은 내 위치와 만날 곳을 본다
+  await traveler.locator('[data-map="ready"]').waitFor({ timeout: 20000 })
+  await traveler
+    .locator('[data-map-mark="dot"]')
+    .waitFor({ timeout: 15000 })
+    .catch(() => {})
+  const travelerDot = await markAt(traveler, "dot")
+  check(
+    "가는 사람은 가는 중 화면의 지도에서 내 위치를 본다",
+    travelerDot !== null &&
+      isNear(travelerDot, NEAR_START.longitude, NEAR_START.latitude),
+    JSON.stringify(travelerDot),
+  )
+  await traveler.getByRole("button", { name: "만날 곳", exact: true }).click()
+  await traveler
+    .locator('[data-map-mark="pin"]')
+    .waitFor({ timeout: 15000 })
+    .catch(() => {})
+  const travelerPin = await markAt(traveler, "pin")
+  check(
+    "가는 사람이 「만날 곳」을 누르면 지도가 만날 곳을 비춘다",
+    travelerPin !== null &&
+      isNear(travelerPin, 127.028, 37.498) &&
+      (await traveler
+        .getByRole("button", { name: "만날 곳", exact: true })
+        .getAttribute("aria-pressed")) === "true",
+    JSON.stringify(travelerPin),
+  )
+  await traveler.getByRole("button", { name: "내 위치", exact: true }).click()
+
+  // 가리기 — 출발한 자리에서 300m 안에서는 받는 사람에게 좌표가 나가지 않는다
+  await receiver.locator('[data-map="ready"]').waitFor({ timeout: 20000 })
+  await receiver
+    .locator('[data-map-mark="pin"]')
+    .waitFor({ timeout: 15000 })
+    .catch(() => {})
+  const receiverPin = await markAt(receiver, "pin")
+  check(
+    "받는 사람은 가는 중에 지도에서 만날 곳을 본다",
+    receiverPin !== null && isNear(receiverPin, 127.028, 37.498),
+    JSON.stringify(receiverPin),
+  )
+  const hiddenAtStart = await receiver.content()
+  const hiddenResponse = await (
+    await receiver.context().request.get(inviteUrl)
+  ).text()
+  check(
+    "가는 사람이 출발한 자리에 있는 동안 받는 사람이 받는 응답에 좌표가 없고 점도 없다 — 거리만 있다",
+    (await markAt(receiver, "dot")) === null &&
+      !hiddenAtStart.includes(String(NEAR_START.latitude)) &&
+      !hiddenAtStart.includes(String(NEAR_START.longitude)) &&
+      !hiddenResponse.includes(String(NEAR_START.latitude)) &&
+      !hiddenResponse.includes(String(NEAR_START.longitude)) &&
+      hiddenResponse.includes("오고 있어요"),
+  )
+  await traveler.context().setGeolocation({ ...STILL_HIDDEN, accuracy: 20 })
+  const receiverStillHidden = await waitRemaining(
+    receiver,
+    (meters) => receiverFar !== null && meters > receiverFar + 50,
+  )
+  const stillHiddenResponse = await (
+    await receiver.context().request.get(inviteUrl)
+  ).text()
+  check(
+    "출발한 자리에서 200m 움직이면 남은 거리는 바뀌지만 좌표는 여전히 나가지 않는다",
+    receiverStillHidden !== null &&
+      receiverFar !== null &&
+      receiverStillHidden > receiverFar + 50 &&
+      (await markAt(receiver, "dot")) === null &&
+      !stillHiddenResponse.includes(String(STILL_HIDDEN.latitude)) &&
+      !stillHiddenResponse.includes(String(NEAR_START.latitude)),
+    `${receiverFar}m → ${receiverStillHidden}m`,
+  )
+
   await traveler.context().setGeolocation({ ...HALFWAY, accuracy: 20 })
   const receiverNear = await waitRemaining(
     receiver,
@@ -528,18 +644,71 @@ try {
     console.log("건너뜀  서버에 남은 위치 확인 (저장소 키가 없다)")
   }
 
-  const receiverSent = await receiver.content()
+  // 300m 를 벗어났다 — 받는 사람의 지도에 점이 보인다
+  await receiver
+    .locator('[data-map-mark="dot"]')
+    .waitFor({ timeout: 20000 })
+    .catch(() => {})
+  const receiverDot = await markAt(receiver, "dot")
+  const shownResponse = await (
+    await receiver.context().request.get(inviteUrl)
+  ).text()
   check(
-    "받는 사람이 받는 화면에 가는 사람의 좌표가 없다 — 거리만 있다",
-    !receiverSent.includes(String(HALFWAY.longitude)) &&
-      !receiverSent.includes(String(HALFWAY.latitude)) &&
-      !receiverSent.includes(String(NEAR_START.latitude)),
+    "출발한 자리에서 300m 를 벗어나면 받는 사람의 지도에 가는 사람의 점이 보인다 — 새로 고치지 않아도",
+    receiverDot !== null &&
+      isNear(receiverDot, HALFWAY.longitude, HALFWAY.latitude) &&
+      shownResponse.includes(String(HALFWAY.latitude)),
+    JSON.stringify(receiverDot),
   )
+  check(
+    "점이 보이는 동안에도 출발한 자리는 받는 사람에게 나가지 않는다",
+    !shownResponse.includes(String(NEAR_START.latitude)) &&
+      !shownResponse.includes(String(NEAR_START.longitude)) &&
+      !(await receiver.content()).includes(String(NEAR_START.latitude)),
+  )
+  check(
+    "받는 사람의 화면은 기기 위치를 한 번도 묻지 않는다 — 위치 권한을 요구받지 않는다",
+    locationAsks.get(receiver).count === 0 &&
+      locationAsks.get(traveler).count > 0,
+    `받는 사람 ${locationAsks.get(receiver).count}번 · 가는 사람 ${locationAsks.get(traveler).count}번`,
+  )
+
+  // 지도를 못 불러와도 남은 거리와 상태는 보인다
+  const receiverNoMap = await openWithoutMap(receiver, inviteUrl)
+  check(
+    "받는 사람은 지도를 불러오지 못해도 「오고 있어요」와 남은 거리를 본다",
+    (await receiverNoMap.locator('[data-map="failed"]').count()) === 1 &&
+      (await receiverNoMap.getByText("오고 있어요").isVisible()) &&
+      (await remainingOn(receiverNoMap)) !== null,
+    `${await remainingOn(receiverNoMap)}m`,
+  )
+  await receiverNoMap.close()
+  const travelerNoMap = await openWithoutMap(
+    traveler,
+    `${inviteUrl}/on-the-way`,
+  )
+  const noMapRemaining = await waitRemaining(
+    travelerNoMap,
+    (meters) => meters > 0,
+    15000,
+  )
+  check(
+    "가는 사람은 지도를 불러오지 못해도 남은 거리와 「공유 끄기」를 본다",
+    (await travelerNoMap.locator('[data-map="failed"]').count()) === 1 &&
+      noMapRemaining !== null &&
+      (await travelerNoMap
+        .getByRole("button", { name: "공유 끄기" })
+        .isVisible()),
+    `${noMapRemaining}m`,
+  )
+  await travelerNoMap.close()
   const outsiderDuring = await (await outsider.goto(inviteUrl)).text()
   check(
     "자리가 없는 브라우저는 가는 중의 거리와 좌표를 받지 못한다",
     !outsiderDuring.includes("남은 거리") &&
       !outsiderDuring.includes("data-remaining-meters") &&
+      !outsiderDuring.includes("data-map") &&
+      !outsiderDuring.includes(String(HALFWAY.latitude)) &&
       !outsiderDuring.includes(String(HALFWAY.longitude)),
   )
 

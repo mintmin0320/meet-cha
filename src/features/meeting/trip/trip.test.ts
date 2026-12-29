@@ -164,6 +164,8 @@ describe("받는 사람이 보는 것", () => {
       draw: null,
       live: "before",
       remainingMeters: null,
+      spot: null,
+      travelerAt: null,
       staleMinutes: null,
       elapsedMinutes: null,
     })
@@ -289,15 +291,41 @@ describe("받는 사람이 보는 것", () => {
       expect(view?.staleMinutes).toBeNull()
     })
 
-    it("가는 사람의 좌표와 출발한 자리는 어디에도 실리지 않는다 — 거리만 나간다", () => {
-      const sent = JSON.stringify(tripDrawView(going, now))
+    it("만날 곳의 좌표를 본다 — 지도에 올린다", () => {
+      expect(tripDrawView(going, now)?.spot).toEqual({
+        longitude: 127.0276,
+        latitude: 37.4979,
+      })
+    })
 
-      for (const secret of [
-        "126.978123",
-        "37.566123",
-        "126.971234",
-        "37.561234",
-      ]) {
+    it("출발한 자리에서 300m 안에 있는 동안은 가는 사람의 좌표가 어디에도 실리지 않는다 — 거리만 나간다", () => {
+      const nearOrigin = {
+        ...going,
+        liveTrip: {
+          ...located,
+          // 출발한 자리에서 북쪽으로 200m 쯤
+          location: {
+            ...located.location,
+            coordinates: { longitude: 126.971234, latitude: 37.563034 },
+          },
+        },
+      }
+      const view = tripDrawView(nearOrigin, now)
+      const sent = JSON.stringify(view)
+
+      expect(view?.travelerAt).toBeNull()
+      expect(view?.remainingMeters).toBeGreaterThan(8000)
+      for (const secret of ["126.971234", "37.563034", "37.561234"]) {
+        expect(sent).not.toContain(secret)
+      }
+    })
+
+    it("300m 를 벗어나면 가는 사람의 좌표를 본다 — 출발한 자리는 그때도 실리지 않는다", () => {
+      const view = tripDrawView(going, now)
+      const sent = JSON.stringify(view)
+
+      expect(view?.travelerAt).toEqual(located.location.coordinates)
+      for (const secret of ["126.971234", "37.561234"]) {
         expect(sent).not.toContain(secret)
       }
     })
@@ -321,6 +349,8 @@ describe("받는 사람이 보는 것", () => {
       expect(tripDrawView(over, now)).toMatchObject({
         live: "ended",
         remainingMeters: null,
+        spot: null,
+        travelerAt: null,
         staleMinutes: null,
       })
     })

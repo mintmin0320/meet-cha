@@ -7,6 +7,7 @@ import { supabaseServer } from "@/shared/lib/supabaseServer"
 import type { Gacha, GachaDraw } from "./gacha/gacha"
 import {
   expireIfOverdue,
+  marksOrigin,
   type LiveTrip,
   type LiveTripEnd,
   type LocationReport,
@@ -449,7 +450,7 @@ export const meetingStore = {
   ): Promise<LiveTrip | null> {
     const receivedAt = new Date().toISOString()
 
-    if (!reachesSpot) {
+    if (!reachesSpot && marksOrigin(report)) {
       const origin = await supabaseServer()
         .from("live_trips")
         .update({ origin: report.coordinates })

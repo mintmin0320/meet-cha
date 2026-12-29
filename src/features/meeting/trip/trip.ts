@@ -1,9 +1,12 @@
+import type { Coordinates } from "@/shared/location/coordinates"
+
 import type { Gacha, GachaDraw } from "../gacha/gacha"
 import {
   elapsedMinutes,
   liveTripPhase,
   remainingMeters,
   staleMinutes,
+  visibleLocation,
   type LiveTripPhase,
 } from "../liveTrip/liveTrip"
 import type { Meeting } from "../meeting"
@@ -101,7 +104,7 @@ export function tripStepPath(meetingId: string, step: TripStep): string {
 
 /**
  * 링크를 받은 사람의 화면에 실리는 것 **전부**다. 여기 없는 값은 받는 사람의 브라우저로 가지 않는다 —
- * 가는 사람의 출발 지점과 그 좌표, 고르지 않은 경로 후보가 그렇다.
+ * 가는 사람의 출발 지점과 그 좌표, 당일에 출발한 자리, 고르지 않은 경로 후보가 그렇다.
  */
 export type TripDrawView = {
   /** 가는 사람이 링크를 보낼 준비를 마쳤는가 */
@@ -116,11 +119,15 @@ export type TripDrawView = {
   draw: Pick<GachaDraw, "capsule" | "prize"> | null
   /** 가는 사람이 출발했는지, 끝났는지. 출발한 때와 끝난 때는 싣지 않는다. */
   live: LiveTripPhase
-  /**
-   * 가는 사람이 만날 곳까지 남긴 직선 거리(m). 가는 중이고 위치가 한 번이라도 왔을 때만 있다.
-   * **좌표는 싣지 않는다** — 거리만 나간다.
-   */
+  /** 가는 사람이 만날 곳까지 남긴 직선 거리(m). 가는 중이고 위치가 한 번이라도 왔을 때만 있다. */
   remainingMeters: number | null
+  /** 만날 곳의 좌표 — 지도에 올린다. 가는 중일 때만 싣는다 */
+  spot: Coordinates | null
+  /**
+   * 가는 사람의 지금 좌표 — 지도의 점. **출발한 자리에서 300m 를 벗어나 있을 때만 싣는다**(`visibleLocation`).
+   * 그 안에서는 거리만 나간다. 출발한 자리는 어느 때도 싣지 않는다.
+   */
+  travelerAt: Coordinates | null
   /** 가는 사람의 위치가 1분 넘게 안 왔으면, 마지막으로 확인된 지 몇 분인지 */
   staleMinutes: number | null
   /** 출발해서 도착하기까지 걸린 시간(분). 도착했을 때만 있다. 출발한 때와 도착한 때는 싣지 않는다 */
@@ -137,6 +144,7 @@ export function tripDrawView(meeting: Meeting, now: Date): TripDrawView | null {
   const route = selectedRoute(trip)
   const ready = tripStep(trip, spot.gacha) === "share"
   const draw = spot.gacha?.draw
+  const live = liveTripPhase(meeting.liveTrip)
 
   return {
     ready,
@@ -145,8 +153,10 @@ export function tripDrawView(meeting: Meeting, now: Date): TripDrawView | null {
     prize: ready ? (spot.gacha?.prize ?? null) : null,
     note: ready ? trip.note : null,
     draw: draw ? { capsule: draw.capsule, prize: draw.prize } : null,
-    live: liveTripPhase(meeting.liveTrip),
+    live,
     remainingMeters: remainingMeters(meeting.liveTrip, spot.place),
+    spot: live === "onTheWay" ? (spot.place.coordinates ?? null) : null,
+    travelerAt: visibleLocation(meeting.liveTrip),
     staleMinutes: staleMinutes(meeting.liveTrip, now),
     elapsedMinutes: elapsedMinutes(meeting.liveTrip),
   }
