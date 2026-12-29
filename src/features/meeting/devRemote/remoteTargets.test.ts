@@ -8,9 +8,10 @@ import {
 } from "./remoteTargets"
 
 describe("리모컨이 데려다주는 곳", () => {
-  it("뒤의 걸음을 채우려면 앞의 걸음이 채워져 있다 — 경로, 조건, 한마디, 출발 순서다", () => {
+  it("뒤의 걸음을 채우려면 앞의 걸음이 채워져 있다 — 경로, 조건, 한마디, 출발, 도착 순서다", () => {
     for (const target of remoteTargets) {
       const plan = remotePlans[target]
+      if (plan.arrive) expect(plan.depart).toBe(true)
       if (plan.depart) expect(plan.writeNote).toBe(true)
       if (plan.writeNote) expect(plan.setPrize).toBe(true)
       if (plan.setPrize) expect(plan.selectRoute).toBe(true)
@@ -27,10 +28,28 @@ describe("리모컨이 데려다주는 곳", () => {
   })
 
   it("2막의 화면은 가는 사람이 출발까지 누른 약속에서 연다 — 가는 사람은 가는 중 화면으로, 받는 사람은 약속의 링크로", () => {
-    expect(remotePlans.onTheWay).toMatchObject({ as: "traveler", depart: true })
-    expect(remotePlans.coming).toMatchObject({ as: "receiver", depart: true })
+    expect(remotePlans.onTheWay).toMatchObject({
+      as: "traveler",
+      depart: true,
+      arrive: false,
+    })
+    expect(remotePlans.coming).toMatchObject({
+      as: "receiver",
+      depart: true,
+      arrive: false,
+    })
     expect(remotePath("abc", "onTheWay")).toBe("/m/abc/on-the-way")
     expect(remotePath("abc", "coming")).toBe("/m/abc")
+  })
+
+  it("도착 화면은 도착으로 끝낸 약속에서 연다 — 가는 사람은 가는 중 주소 그대로, 받는 사람은 약속의 링크로", () => {
+    expect(remotePlans.arrived).toMatchObject({ as: "traveler", arrive: true })
+    expect(remotePlans.friendArrived).toMatchObject({
+      as: "receiver",
+      arrive: true,
+    })
+    expect(remotePath("abc", "arrived")).toBe("/m/abc/on-the-way")
+    expect(remotePath("abc", "friendArrived")).toBe("/m/abc")
   })
 
   it("1막의 화면으로 갈 때는 출발하지 않은 약속을 만든다", () => {
