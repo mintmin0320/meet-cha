@@ -161,19 +161,3 @@ export function tripDrawView(meeting: Meeting, now: Date): TripDrawView | null {
     elapsedMinutes: elapsedMinutes(meeting.liveTrip),
   }
 }
-
-/**
- * 자리가 없는 사람이 자리가 다 찬 약속을 열었을 때 보는 것 **전부**다 — 나온 캡슐과 그 내용.
- * 한마디, 걸리는 시간과 요금, 누가 뽑았는지는 자리를 가진 사람만 본다. 아직 안 뽑혔으면 null.
- */
-export type TripResultView = Pick<GachaDraw, "capsule" | "prize">
-
-export function tripResultView(meeting: Meeting): TripResultView | null {
-  const trip = meeting.trip
-  const spot = meeting.proposals.find(
-    (proposal) => proposal.id === trip?.proposalId,
-  )
-  const draw = trip ? spot?.gacha?.draw : null
-
-  return draw ? { capsule: draw.capsule, prize: draw.prize } : null
-}

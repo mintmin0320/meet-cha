@@ -1,6 +1,6 @@
 import { MEETING_CAPACITY } from "@/features/meeting/meeting"
 
-/** 자리가 다 찼고 아직 안 뽑힌 약속의 링크를 연 사람이 닿는 곳. 구경도 시키지 않는다. 뽑힌 뒤에는 약속 화면이 결과만 보여 준다. */
+/** 주고받아 정하는 약속(두 자리)이 다 찼을 때 링크를 연 사람이 닿는 곳. 가는 사람이 정해진 약속은 정원이 없어 여기 오지 않는다. */
 export default function MeetingFullPage() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-3 p-6">

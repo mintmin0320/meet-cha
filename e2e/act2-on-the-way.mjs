@@ -311,9 +311,8 @@ async function checkArrival(made) {
   const spot = places?.[0]?.place?.coordinates
   if (!spot) throw new Error("만날 곳의 좌표를 저장소에서 읽지 못했다")
 
-  // 받는 사람은 들어오기만 하고 뽑지 않는다
+  // 받는 사람은 열어 보기만 하고 뽑지 않는다
   await receiver.goto(inviteUrl)
-  await receiver.getByRole("button", { name: "뽑으러 가기" }).click()
   await receiver.getByRole("button", { name: "RANDOM!" }).waitFor({
     timeout: 15000,
   })
@@ -440,17 +439,17 @@ try {
 
   // 가는 사람이 약속을 만들고 준비를 마친다
   const prepared = await prepareMeeting(traveler, made)
-  const { meetingId, note } = prepared
+  const { meetingId } = prepared
   const inviteUrl = `${BASE}/m/${meetingId}`
 
-  // 받는 사람이 들어온다 — 자리가 다 찬다
+  // 받는 사람이 링크를 연다 — 문이 없다
   await receiver.goto(inviteUrl)
-  await receiver.getByRole("button", { name: "뽑으러 가기" }).click()
   const drawButton = receiver.getByRole("button", { name: "RANDOM!" })
   await drawButton.waitFor({ timeout: 15000 })
 
-  // 자리 기간
-  const firstExpiry = await seatExpiry(receiver, meetingId)
+  // 자리 기간 — 가는 사람의 자리로 본다. 받는 쪽은 뽑기 전에는 자리가 없다.
+  const shareButton = traveler.getByRole("button", { name: "뽑기 공유하기" })
+  const firstExpiry = await seatExpiry(traveler, meetingId)
   const now = Date.now() / 1000
   check(
     "받은 자리는 90일 동안 유효하다",
@@ -459,21 +458,23 @@ try {
       firstExpiry < now + 91 * DAY_SECONDS,
     firstExpiry ? `${Math.round((firstExpiry - now) / DAY_SECONDS)}일` : "없음",
   )
-  await receiver.waitForTimeout(2500)
-  await receiver.reload()
-  await drawButton.waitFor({ timeout: 15000 })
-  const laterExpiry = await seatExpiry(receiver, meetingId)
+  await traveler.waitForTimeout(2500)
+  await traveler.reload()
+  await shareButton.waitFor({ timeout: 15000 })
+  const laterExpiry = await seatExpiry(traveler, meetingId)
   check(
     "약속을 다시 열면 자리가 그때부터 다시 90일이다",
     laterExpiry !== null && firstExpiry !== null && laterExpiry > firstExpiry,
     `${Math.round((laterExpiry - firstExpiry) * 10) / 10}초 늘었다`,
   )
 
-  // 자리가 없는 브라우저 — 뽑기 전
+  // 링크를 가진 다른 사람 — 뽑기 전
   await outsider.goto(inviteUrl)
   check(
-    "자리가 없는 브라우저는 아직 안 뽑힌 약속에서 「자리가 다 찼어요」를 본다",
-    await outsider.getByText("자리가 다 찼어요").isVisible(),
+    "링크를 가진 다른 사람도 아직 안 뽑힌 약속을 본다 — 여는 것만으로 자리는 생기지 않는다",
+    (await outsider.getByRole("button", { name: "RANDOM!" }).isVisible()) &&
+      (await seatExpiry(outsider, meetingId)) === null &&
+      (await seatExpiry(receiver, meetingId)) === null,
   )
 
   // 받는 사람이 뽑는다
@@ -490,22 +491,18 @@ try {
   )
 
   // 자리가 없는 브라우저 — 뽑은 뒤
-  const response = await outsider.goto(inviteUrl)
-  const sent = await response.text()
-  const shown = await outsider.locator("main").innerText()
+  await outsider.goto(inviteUrl)
+  const shown = await outsider.locator("body").innerText()
   check(
-    "자리가 없는 브라우저는 뽑힌 약속의 결과를 본다",
+    "뽑지 않은 사람도 뽑힌 약속의 결과를 본다",
     Boolean(drawn) && shown.includes("뽑기 결과") && shown.includes(drawn),
     drawn,
   )
   check(
-    "그 브라우저가 받는 응답에 가는 사람의 한마디가 없다",
-    !sent.includes(note),
-  )
-  check(
-    "결과만 읽는다 — 누를 것이 없고 자리도 생기지 않는다",
-    (await outsider.getByRole("button").count()) === 0 &&
-      (await seatExpiry(outsider, meetingId)) === null,
+    "뽑힌 뒤에는 다시 뽑을 것이 없고, 보는 것으로 자리가 생기지 않는다 — 뽑은 사람만 자리를 가진다",
+    (await outsider.getByRole("button", { name: "RANDOM!" }).count()) === 0 &&
+      (await seatExpiry(outsider, meetingId)) === null &&
+      (await seatExpiry(receiver, meetingId)) !== null,
   )
 
   // 출발 — 가는 사람의 공유 화면에서
@@ -728,12 +725,8 @@ try {
   await travelerNoMap.close()
   const outsiderDuring = await (await outsider.goto(inviteUrl)).text()
   check(
-    "자리가 없는 브라우저는 가는 중의 거리와 좌표를 받지 못한다",
-    !outsiderDuring.includes("남은 거리") &&
-      !outsiderDuring.includes("data-remaining-meters") &&
-      !outsiderDuring.includes("data-map") &&
-      !outsiderDuring.includes(String(HALFWAY.latitude)) &&
-      !outsiderDuring.includes(String(HALFWAY.longitude)),
+    "링크를 가진 다른 사람도 가는 중의 남은 거리를 본다",
+    outsiderDuring.includes("data-remaining-meters"),
   )
 
   const travelerAgain = await traveler.context().newPage()
@@ -795,9 +788,9 @@ try {
   }
   const outsiderAfter = await (await outsider.goto(inviteUrl)).text()
   check(
-    "자리가 없는 브라우저가 받는 응답에는 가는 중의 흔적이 없다",
-    !outsiderAfter.includes("공유가 끝났어요") &&
-      !outsiderAfter.includes("오고 있어요"),
+    "끈 뒤에는 링크를 가진 다른 사람에게도 거리가 가지 않는다",
+    !outsiderAfter.includes("data-remaining-meters") &&
+      !outsiderAfter.includes(String(HALFWAY.latitude)),
   )
 
   await checkArrival(made)
