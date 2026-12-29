@@ -192,7 +192,7 @@ pnpm e2e:act2-on-the-way         # 2막 — 자리, 출발과 끄기, 남은 거
 pnpm format     # Prettier 적용
 ```
 
-앱 껍데기(`native/`)는 그 폴더에서 돌린다. 여는 주소는 `EXPO_PUBLIC_WEB_URL` 이고, 없으면 이 머신의 `http://localhost:3000` 이다 — 웹을 먼저 띄운다.
+앱 껍데기(`native/`)는 그 폴더에서 돌린다. 여는 주소는 `EXPO_PUBLIC_WEB_URL` 이고, 없으면 이 머신의 `http://localhost:3000` 이다 — 웹을 먼저 띄운다. 폰에 까는 빌드(`pnpm device`)는 `native/.env.production` 의 배포 주소를 연다. iOS 프로젝트(`native/ios/`)는 `app.json` 에서 만들어 내는 것이라 저장소에 두지 않는다.
 
 ```bash
 cd native
