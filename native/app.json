@@ -8,6 +8,14 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": false
-    }
+    },
+    "plugins": [
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "지금 있는 곳을 출발 지점으로 삼고, 가는 중에 친구에게 남은 거리를 보여 주는 데 씁니다."
+        }
+      ]
+    ]
   }
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { whereToOpen } from "./webAddress"
+import { isOurWeb, staysOnPage, whereToOpen } from "./webAddress"
 
 const WEB = "https://meet-cha.example"
 const whole = (url: string) => ({ url, isTopFrame: true })
@@ -52,5 +52,38 @@ describe("웹뷰가 가려는 주소를 어디서 열까", () => {
 
     expect(whereToOpen(whole(`${local}/address-search`), local)).toBe("here")
     expect(whereToOpen(whole("http://localhost:8081/"), local)).toBe("outside")
+  })
+})
+
+describe("다리의 메시지를 보낸 틀", () => {
+  it("우리 웹이 보낸 것만 듣는다", () => {
+    expect(isOurWeb(`${WEB}/m/abc/on-the-way`, WEB)).toBe(true)
+  })
+
+  it("화면 안의 다른 출처 틀(주소 검색 창, 지도)이 보낸 것은 듣지 않는다", () => {
+    expect(isOurWeb("https://postcode.map.daum.net/search", WEB)).toBe(false)
+    expect(isOurWeb("https://meet-cha.example.evil.test/", WEB)).toBe(false)
+    expect(isOurWeb("about:blank", WEB)).toBe(false)
+    expect(isOurWeb("", WEB)).toBe(false)
+  })
+})
+
+describe("화면 전체가 옮겨 갈 때 지금 문서가 남는가", () => {
+  it("주소의 # 뒤만 바뀌면 문서는 그대로다 — 그 화면의 위치 추적을 끊지 않는다", () => {
+    expect(staysOnPage(`${WEB}/m/abc#map`, `${WEB}/m/abc`)).toBe(true)
+    expect(staysOnPage(`${WEB}/m/abc`, `${WEB}/m/abc#map`)).toBe(true)
+  })
+
+  it("다른 주소로 가면 문서가 바뀐다", () => {
+    expect(staysOnPage(`${WEB}/m/abc/share`, `${WEB}/m/abc`)).toBe(false)
+    expect(staysOnPage(`${WEB}/m/abc?x=1`, `${WEB}/m/abc`)).toBe(false)
+  })
+
+  it("같은 주소로 다시 가면 새로 고침이다 — 문서가 새로 뜬다", () => {
+    expect(staysOnPage(`${WEB}/m/abc`, `${WEB}/m/abc`)).toBe(false)
+  })
+
+  it("처음 뜰 때는 남을 문서가 없다", () => {
+    expect(staysOnPage(`${WEB}/`, null)).toBe(false)
   })
 })

@@ -8,6 +8,9 @@ importers:
 
   .:
     dependencies:
+      '@meet-cha/bridge':
+        specifier: workspace:*
+        version: link:bridge
       '@supabase/supabase-js':
         specifier: ^2.120.1
         version: 2.120.1
@@ -82,11 +85,19 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@20.19.43)(vite@8.4.4(@types/node@20.19.43)(jiti@1.21.7)(terser@5.51.4))
 
+  bridge: {}
+
   native:
     dependencies:
+      '@meet-cha/bridge':
+        specifier: workspace:*
+        version: link:../bridge
       expo:
         specifier: ~58.1.5
         version: 58.1.5(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.2.8(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@types/react@19.3.4)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)(typescript@6.0.3)
+      expo-location:
+        specifier: ~58.0.24
+        version: 58.0.24(expo@58.1.5)(react-native@0.88.2(@babel/core@7.29.7)(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)(typescript@6.0.3)
       expo-status-bar:
         specifier: ~58.0.6
         version: 58.0.6(expo@58.1.5)(react-native@0.88.2(@babel/core@7.29.7)(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)
@@ -2298,6 +2309,17 @@ packages:
     peerDependencies:
       expo: '*'
       react: '*'
+
+  expo-location@58.0.24:
+    resolution: {integrity: sha512-kFKAvaIeG2GFFyaGrg+V0S5zBtUZ/GAEmDPWds9vKHW4HoR7mIinzNA2w7DWe0oQB6xmi7cd5IKqdqQ63/54zA==}
+    peerDependencies:
+      expo: '*'
+      expo-task-manager: '*'
+      react: '*'
+      react-native: '*'
+    peerDependenciesMeta:
+      expo-task-manager:
+        optional: true
 
   expo-modules-autolinking@58.1.1:
     resolution: {integrity: sha512-umoAZ5GlzkJvGYzbbyJjjkGmCknvsOiqgIue24wVjvdfxS1TdaTP5u9cMG/8zP6w/jShqz/MZvY9L2F+Bundqw==}
@@ -6836,6 +6858,16 @@ snapshots:
     dependencies:
       expo: 58.1.5(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.2.8(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@types/react@19.3.4)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)(typescript@6.0.3)
       react: 19.3.0
+
+  expo-location@58.0.24(expo@58.1.5)(react-native@0.88.2(@babel/core@7.29.7)(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)(typescript@6.0.3):
+    dependencies:
+      '@expo/image-utils': 0.12.7(typescript@6.0.3)
+      expo: 58.1.5(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.2.8(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@types/react@19.3.4)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)(typescript@6.0.3)
+      react: 19.3.0
+      react-native: 0.88.2(@babel/core@7.29.7)(@types/react@19.3.4)(react@19.3.0)
+    transitivePeerDependencies:
+      - supports-color
+      - typescript
 
   expo-modules-autolinking@58.1.1(typescript@6.0.3):
     dependencies:
