@@ -401,9 +401,26 @@ async function checkArrival(made) {
   )
   await travelerAgain.close()
 
+  // 링크를 가진 또 한 사람이 도착 화면을 보고 있다
+  const onlooker = await openPerson()
+  await onlooker.goto(inviteUrl)
+  await onlooker.getByRole("button", { name: "RANDOM!" }).waitFor({
+    timeout: 15000,
+  })
+
   // 도착 화면에서 뽑는다 — 결과가 두 도착 화면에 뜬다
   await receiver.getByRole("button", { name: "RANDOM!" }).click()
   await receiver.getByText("뽑기 결과").waitFor({ timeout: 30000 })
+  await onlooker
+    .getByText("뽑기 결과")
+    .waitFor({ timeout: 20000 })
+    .catch(() => {})
+  check(
+    "도착한 뒤에 누가 뽑으면, 도착 화면을 보고 있던 다른 사람에게도 결과가 저절로 뜬다",
+    (await onlooker.getByText("뽑기 결과").isVisible()) &&
+      !(await onlooker.getByRole("button", { name: "RANDOM!" }).isVisible()),
+  )
+  await onlooker.context().close()
   await receiver.goto(inviteUrl)
   const receiverResult = await receiver.locator("main").innerText()
   const drawn = [PRIZE, ...FIXED_PRIZES].find((prize) =>
