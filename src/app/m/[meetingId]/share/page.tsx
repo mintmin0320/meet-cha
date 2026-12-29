@@ -6,8 +6,10 @@ import {
   liveTripPhase,
 } from "@/features/meeting/liveTrip/liveTrip"
 import { DepartButton } from "@/features/meeting/liveTrip/ui/DepartButton"
-import { meetingInviteUrl } from "@/features/meeting/meeting"
+import { meetingInviteUrl, myLinkUrl } from "@/features/meeting/meeting"
+import { readSeatToken } from "@/features/meeting/participantSession"
 import { readTravelerSeat } from "@/features/meeting/trip/tripAccess"
+import { MyLinkButton } from "@/features/meeting/trip/ui/MyLinkButton"
 import { ShareButton } from "@/features/meeting/trip/ui/ShareButton"
 import { AutoRefresh } from "@/shared/ui/AutoRefresh"
 
@@ -15,7 +17,10 @@ export default async function SharePage({
   params,
 }: PageProps<"/m/[meetingId]/share">) {
   const { meetingId } = await params
-  const { meeting, spot } = await readTravelerSeat(meetingId, ["share"])
+  const [{ meeting, spot }, token] = await Promise.all([
+    readTravelerSeat(meetingId, ["share"]),
+    readSeatToken(meetingId),
+  ])
   const draw = spot.gacha?.draw
 
   // 가는 중이거나 도착했으면 그 화면이 제자리다.
@@ -53,6 +58,7 @@ export default async function SharePage({
           공유가 끝났어요
         </p>
       )}
+      {token && <MyLinkButton myLink={myLinkUrl(meetingId, token)} />}
       <ShareButton inviteUrl={meetingInviteUrl(meetingId)} />
     </main>
   )

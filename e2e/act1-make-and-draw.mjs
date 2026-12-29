@@ -146,6 +146,31 @@ try {
     /\/share$/.test(traveler.url()),
     traveler.url(),
   )
+  // 2단계 — 내 링크를 열면 다른 브라우저에서도 가는 사람이다
+  const myLink = await traveler
+    .locator("[data-my-link]")
+    .getAttribute("data-my-link")
+    .catch(() => null)
+  const otherDevice = await openPerson()
+  if (myLink) {
+    await otherDevice.goto(myLink)
+    await otherDevice.waitForURL(/\/share$/, { timeout: 20000 }).catch(() => {})
+  }
+  check(
+    "다른 브라우저에서 내 링크를 열면 가는 사람으로 들어간다",
+    Boolean(myLink) && /\/share$/.test(otherDevice.url()),
+    otherDevice.url(),
+  )
+  const stranger = await openPerson()
+  await stranger.goto(`${BASE}/m/${meetingId}/mine/not-a-real-seat`)
+  await stranger.waitForURL(new RegExp(`/m/${meetingId}`), { timeout: 20000 })
+  check(
+    "증명이 틀린 내 링크로는 가는 사람이 되지 못한다",
+    !/\/share$/.test(stranger.url()) &&
+      (await stranger.locator("[data-my-link]").count()) === 0,
+    stranger.url(),
+  )
+
   await latecomer.goto(`${BASE}/address-search`)
   await latecomer.getByText("이번 만남 장소는").waitFor({ timeout: 15000 })
   check(

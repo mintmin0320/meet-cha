@@ -142,3 +142,15 @@ describe("앉은 약속의 목록", () => {
     expect(renewedHeldSeats("/address-search", cookies)).toBeNull()
   })
 })
+
+describe("내 링크의 주소", () => {
+  const cookies = sent({
+    [seatCookie("abc", "옛토큰").name]: "옛토큰",
+    [HELD_SEATS_COOKIE]: heldSeatsCookie([]).value,
+  })
+
+  it("내 링크를 열 때는 요청 앞단이 옛 자리를 다시 심지 않는다 — 그 주소가 새 자리를 심는다", () => {
+    expect(renewedSeatCookie("/m/abc/mine/새토큰", cookies)).toBeNull()
+    expect(renewedHeldSeats("/m/abc/mine/새토큰", cookies)).toBeNull()
+  })
+})
