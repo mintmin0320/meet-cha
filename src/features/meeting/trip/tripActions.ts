@@ -259,6 +259,10 @@ export async function saveNote(
 /**
  * 링크를 받은 사람이 뽑는다. 가는 사람(조건을 건 쪽)은 못 뽑는다.
  * 이미 뽑혔으면 다시 뽑히지 않고 같은 결과로 간다.
+ *
+ * **뽑기는 먼저 누른 한 사람의 것이다.** 링크는 여러 명이 보지만 뽑는 자리는 하나다 —
+ * 자리 없이 누른 사람은 여기서 그 자리를 받고, 이미 다른 사람이 받았으면 약속 화면으로 돌아가 결과를 본다.
+ * 여럿이 동시에 눌러도 자리는 저장소가 한 사람에게만 준다.
  */
 export async function drawTripGacha(formData: FormData): Promise<never> {
   const meetingId = formData.get("meetingId")
@@ -272,16 +276,26 @@ export async function drawTripGacha(formData: FormData): Promise<never> {
   const gacha = spot?.gacha
 
   // 자격이 없으면 아무 일도 일어나지 않는다. 약속 화면이 알맞은 곳으로 다시 보낸다.
-  if (!me || !trip || !spot || !gacha || trip.travelerId === me.id) {
+  if (!trip || !spot || !gacha || trip.travelerId === me?.id) {
     redirect(`/m/${meetingId}`)
   }
   if (tripStep(trip, gacha) !== "share") redirect(`/m/${meetingId}`)
+
+  let drawnById = me?.id
+  if (!drawnById) {
+    // 이미 뽑혔으면 자리를 받을 일이 없다.
+    if (gacha.draw) redirect(`/m/${meetingId}`)
+    const claim = await meetingStore.claimSeat(meetingId)
+    if (claim.status !== "claimed") redirect(`/m/${meetingId}`)
+    await keepSeat(meetingId, claim.token)
+    drawnById = claim.participant.id
+  }
 
   await drawCapsule({
     meetingId,
     proposalId: spot.id,
     gacha,
-    drawnById: me.id,
+    drawnById,
   })
 
   redirect(`/m/${meetingId}/gacha-draw-wait`)

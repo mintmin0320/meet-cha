@@ -22,6 +22,12 @@ const PRIZE = "저녁은 네가 사기"
 const FIXED_PRIZES = ["카페 음료 사주기", "영화 티켓 반띵"]
 
 const browser = await chromium.launch({ channel: "chrome", headless: true })
+/** 이 브라우저가 그 약속의 자리를 가졌는가. */
+async function hasSeat(page, id) {
+  const cookies = await page.context().cookies()
+  return cookies.some((cookie) => cookie.name === `meetcha_seat_${id}`)
+}
+
 /** 브라우저 하나에 사람 하나 — 쿠키가 섞이지 않게 따로 연다. */
 async function openPerson() {
   const context = await browser.newContext({
@@ -77,27 +83,35 @@ try {
 
   // 받는 사람: 가는 사람이 준비를 마치기 전에 들어온다
   await receiver.goto(inviteUrl)
-  const joinButton = receiver.getByRole("button", { name: "뽑으러 가기" })
-  check(
-    "링크를 열기만 해서는 자리가 생기지 않고 들어가는 문이 보인다",
-    await joinButton.isVisible(),
-  )
-  await joinButton.click()
   const waiting = receiver.getByRole("button", {
     name: "친구가 뽑기를 준비하고 있어요",
   })
   await waiting.waitFor({ timeout: 15000 })
   check(
+    "링크를 열면 문 없이 약속이 보이고, 여는 것만으로 자리가 생기지 않는다",
+    (await receiver.getByRole("button", { name: "뽑으러 가기" }).count()) ===
+      0 && !(await hasSeat(receiver, meetingId)),
+  )
+  check(
     "가는 사람이 준비를 마치기 전에는 뽑을 수 없다",
     await waiting.isDisabled(),
   )
 
-  // 세 번째 사람
+  // 다른 사람들 — 링크는 여러 명이 본다
+  const third = await openPerson()
   await latecomer.goto(inviteUrl)
+  await third.goto(inviteUrl)
   check(
-    "자리가 찬 뒤에 온 사람은 「자리가 다 찼어요」를 본다",
-    await latecomer.getByText("자리가 다 찼어요").isVisible(),
+    "브라우저 셋이 친구 링크를 열어도 모두 약속을 본다 — 「자리가 다 찼어요」가 나오지 않는다",
+    (await latecomer
+      .getByRole("button", { name: "친구가 뽑기를 준비하고 있어요" })
+      .isVisible()) &&
+      (await third
+        .getByRole("button", { name: "친구가 뽑기를 준비하고 있어요" })
+        .isVisible()) &&
+      !(await third.getByText("자리가 다 찼어요").isVisible()),
   )
+  await third.context().close()
 
   // 가는 사람: 경로 → 조건 → 한마디 → 공유
   await routes.first().click()
@@ -202,15 +216,36 @@ try {
   )
   await travelerAgain.close()
 
-  // 받는 사람: 뽑는다
-  await drawButton.click({ force: true })
-  await receiver.waitForURL(new RegExp(`/m/${meetingId}$`), { timeout: 30000 })
-  await receiver.getByText("뽑기 결과").waitFor({ timeout: 15000 })
+  // 받는 사람과 또 한 사람이 같이 누른다 — 뽑기는 먼저 누른 한 사람의 것이다
+  await latecomer.goto(inviteUrl)
+  const lateDrawButton = latecomer.getByRole("button", { name: "RANDOM!" })
+  await lateDrawButton.waitFor({ timeout: 20000 })
+  await latecomer.keyboard.press("Escape")
+  if (await latecomer.getByText("친구가 남긴 한마디").isVisible()) {
+    await latecomer.mouse.click(5, 5)
+  }
+  await Promise.all([
+    drawButton.click({ force: true }),
+    lateDrawButton.click({ force: true }),
+  ])
+  await receiver.getByText("뽑기 결과").waitFor({ timeout: 40000 })
+  await latecomer.getByText("뽑기 결과").waitFor({ timeout: 40000 })
   const resultText = await receiver.locator("body").innerText()
   const drawn = [PRIZE, ...FIXED_PRIZES].find(
     (prize) => resultText.lastIndexOf(prize) > resultText.indexOf("뽑기 결과"),
   )
   check("받는 사람이 뽑아 결과를 본다", Boolean(drawn), drawn)
+  const seats = [
+    await hasSeat(receiver, meetingId),
+    await hasSeat(latecomer, meetingId),
+  ]
+  check(
+    "둘이 같이 눌러도 결과는 하나다 — 한 사람만 뽑는 자리를 받고, 둘 다 같은 결과를 본다",
+    Boolean(drawn) &&
+      (await latecomer.locator("body").innerText()).includes(drawn) &&
+      seats.filter(Boolean).length === 1,
+    `자리: ${JSON.stringify(seats)}`,
+  )
 
   await traveler
     .getByText("친구가 뽑았어요")
