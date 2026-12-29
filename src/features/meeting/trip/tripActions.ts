@@ -14,13 +14,16 @@ import { checkPrize, PRIZE_MAX_LENGTH, type PrizeCheck } from "../gacha/gacha"
 import { drawCapsule } from "../gacha/gachaDraw"
 import { checkPlaceAddress, type Place } from "../meeting"
 import { meetingStore } from "../meetingStore"
-import { readSeatToken } from "../participantSession"
 import { seatCookie } from "../seatCookie"
 import type { PlaceName } from "./currentPlace"
 import { geocoder } from "./geocoder"
 import { readRouteDrafts } from "./odsayRoute"
 import { routeFinder } from "./routeFinder"
-import { noSeatError, readTravelerContext } from "./tripAccess"
+import {
+  noSeatError,
+  readMeetingAndSeat,
+  readTravelerContext,
+} from "./tripAccess"
 import {
   checkNote,
   markBestRoute,
@@ -263,11 +266,7 @@ export async function drawTripGacha(formData: FormData): Promise<never> {
   const meetingId = formData.get("meetingId")
   if (typeof meetingId !== "string") redirect("/")
 
-  const token = await readSeatToken(meetingId)
-  const me = token
-    ? await meetingStore.findParticipantByToken(meetingId, token)
-    : null
-  const meeting = await meetingStore.find(meetingId)
+  const { meeting, me } = await readMeetingAndSeat(meetingId)
   const trip = meeting?.trip
   const spot = meeting?.proposals.find(
     (proposal) => proposal.id === trip?.proposalId,
