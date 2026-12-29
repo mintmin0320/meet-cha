@@ -1,11 +1,9 @@
 "use server"
 
-import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 
 import { meetingStore } from "./meetingStore"
-import { readSeatToken } from "./participantSession"
-import { seatCookie } from "./seatCookie"
+import { readSeatToken, keepSeat } from "./participantSession"
 
 /**
  * 약속을 만들고, 만든 사람을 첫 자리(host)에 앉힌 뒤 그 약속으로 보낸다.
@@ -22,8 +20,7 @@ export async function createMeeting(): Promise<never> {
     )
   }
 
-  const store = await cookies()
-  store.set(seatCookie(meeting.id, claim.token))
+  await keepSeat(meeting.id, claim.token)
 
   redirect(`/m/${meeting.id}`)
 }
@@ -49,8 +46,7 @@ export async function joinMeeting(formData: FormData): Promise<never> {
   // 여기서 판정을 겹치지 않는다.
   if (claim.status !== "claimed") redirect(`/m/${meetingId}`)
 
-  const cookieStore = await cookies()
-  cookieStore.set(seatCookie(meetingId, claim.token))
+  await keepSeat(meetingId, claim.token)
 
   redirect(`/m/${meetingId}`)
 }
