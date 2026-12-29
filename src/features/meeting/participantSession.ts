@@ -16,8 +16,12 @@ import {
  * 참가 세션 — "이 브라우저는 이 약속의 어느 자리인가".
  *
  * 옛 프로젝트는 신원을 URL 쿼리(`?userId=`)로 넘겨서 링크를 연 사람이 보낸 사람이
- * 돼버렸다. 여기서는 자리를 서버가 배정하고 그 증명만 httpOnly 쿠키에 심는다 —
- * 브라우저 스크립트가 읽지도, 고쳐 열지도 못한다. 쿠키의 모양은 `seatCookie.ts` 에 있다.
+ * 돼버렸다. 여기서는 자리를 서버가 배정하고 그 증명을 httpOnly 쿠키에 심는다.
+ * 쿠키의 모양은 `seatCookie.ts` 에 있다.
+ *
+ * 증명이 쿠키에만 있는 것은 아니다 — 가는 사람의 「내 링크」에 같은 증명이 실려,
+ * 공유 화면과 시작 화면의 「진행 중인 약속」에는 그 주소가 그대로 나온다(`docs/specs/link-seats.md`).
+ * 로그인 없이 다른 기기에서 돌아오는 길을 여는 대가다.
  */
 export async function readSeatToken(meetingId: string): Promise<string | null> {
   const store = await cookies()

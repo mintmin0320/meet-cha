@@ -42,7 +42,7 @@ export async function joinMeeting(formData: FormData): Promise<never> {
   }
 
   const claim = await meetingStore.claimSeat(meetingId)
-  // 자리가 다 찼거나 없는 약속이면 약속 페이지가 가른다(결과만 보여 주기 · 「자리가 다 찼어요」 · 404).
+  // 자리가 다 찼거나 없는 약속이면 약속 페이지가 가른다(약속 그대로 보여 주기 · 주고받는 약속의 「자리가 다 찼어요」 · 404).
   // 여기서 판정을 겹치지 않는다.
   if (claim.status !== "claimed") redirect(`/m/${meetingId}`)
 

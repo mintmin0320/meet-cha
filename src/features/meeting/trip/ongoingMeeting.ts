@@ -47,6 +47,8 @@ export function ongoingMeeting(
   const ready = tripStep(trip, spot.gacha) === "share"
   const drawn = Boolean(spot.gacha?.draw)
 
+  // 받는 쪽의 자리는 뽑기를 누를 때 생긴다. 그래서 `friendMaking` 과 `yourDraw` 는
+  // 자리만 받고 뽑지 못한 경우(요청이 끊겼거나, 들어가는 문이 있던 때의 약속)에만 나온다.
   const status: OngoingStatus = isTraveler
     ? phase === "onTheWay"
       ? "onTheWay"

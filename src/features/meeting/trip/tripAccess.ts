@@ -34,7 +34,7 @@ export async function readMeetingAndSeat(
 
 /**
  * 여정 화면에 들어온 사람이 누구인지 읽는다. 자리가 없거나 여정이 없는 약속이면
- * 약속 화면으로 돌려보낸다 — 거기서 들어가는 문이나 알맞은 화면을 안내한다.
+ * 약속 화면으로 돌려보낸다 — 거기서 알맞은 화면을 보여 준다.
  */
 export async function readTripSeat(meetingId: string): Promise<TripSeat> {
   const { meeting, me } = await readMeetingAndSeat(meetingId)
