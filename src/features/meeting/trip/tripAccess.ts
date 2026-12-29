@@ -18,7 +18,7 @@ export type TripSeat = {
 
 /**
  * 약속과, 이 브라우저가 그 약속의 누구인지를 **같이** 읽는다. 둘은 서로를 기다릴 까닭이 없다.
- * 몇 초마다 불리는 길(받는 사람의 약속 화면, 위치 올리기)이 여기를 쓴다.
+ * 여정의 화면과 서버 액션이 모두 여기로 읽는다.
  */
 export async function readMeetingAndSeat(
   meetingId: string,
@@ -37,13 +37,9 @@ export async function readMeetingAndSeat(
  * 약속 화면으로 돌려보낸다 — 거기서 들어가는 문이나 알맞은 화면을 안내한다.
  */
 export async function readTripSeat(meetingId: string): Promise<TripSeat> {
-  const meeting = await meetingStore.find(meetingId)
+  const { meeting, me } = await readMeetingAndSeat(meetingId)
   if (!meeting) notFound()
 
-  const token = await readSeatToken(meetingId)
-  const me = token
-    ? await meetingStore.findParticipantByToken(meetingId, token)
-    : null
   const trip = meeting.trip
   const spot = meeting.proposals.find(
     (proposal) => proposal.id === trip?.proposalId,
@@ -78,11 +74,7 @@ export async function readTravelerContext(formData: FormData) {
   const meetingId = formData.get("meetingId")
   if (typeof meetingId !== "string") return null
 
-  const token = await readSeatToken(meetingId)
-  const me = token
-    ? await meetingStore.findParticipantByToken(meetingId, token)
-    : null
-  const meeting = await meetingStore.find(meetingId)
+  const { meeting, me } = await readMeetingAndSeat(meetingId)
   const trip = meeting?.trip
   const spot = meeting?.proposals.find(
     (proposal) => proposal.id === trip?.proposalId,
