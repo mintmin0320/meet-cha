@@ -8,7 +8,8 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.mintmin0320.meetcha"
+      "bundleIdentifier": "com.mintmin0320.meetcha",
+      "appleTeamId": "Z5946UPFUY"
     },
     "plugins": [
       [
