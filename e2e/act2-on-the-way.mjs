@@ -207,6 +207,30 @@ async function checkRemote() {
   )
   await deleteMeeting(seededReceiver)
 
+  await remote.goto(`${BASE}/dev-remote`)
+  await remote.getByRole("button", { name: "도착 (가는 사람)" }).click()
+  await remote.waitForURL(/\/m\/[^/]+\/on-the-way$/, { timeout: 30000 })
+  const seededArrived = remote.url().match(/\/m\/([^/]+)\//)[1]
+  check(
+    "리모컨의 「도착」은 도착으로 끝낸 약속의 도착 화면으로 데려다준다",
+    (await remote.locator('[data-live="arrived"]').count()) === 1 &&
+      (await remote.getByText("걸린 시간").isVisible()),
+  )
+  await deleteMeeting(seededArrived)
+
+  await remote.goto(`${BASE}/dev-remote`)
+  await remote
+    .getByRole("button", { name: "친구가 도착했어요 (받는 사람)" })
+    .click()
+  await remote.waitForURL(/\/m\/[^/]+$/, { timeout: 30000 })
+  const seededFriendArrived = remote.url().match(/\/m\/([^/]+)$/)[1]
+  check(
+    "리모컨의 「친구가 도착했어요」는 받는 사람으로 들어가 도착 화면을 본다",
+    (await remote.locator('[data-live="arrived"]').count()) === 1 &&
+      (await remote.getByRole("button", { name: "RANDOM!" }).isVisible()),
+  )
+  await deleteMeeting(seededFriendArrived)
+
   await context.close()
 }
 

@@ -87,6 +87,8 @@ export async function seedMeeting(formData: FormData): Promise<never> {
   }
   if (plan.writeNote) await meetingStore.setNote(meeting.id, presetNotes[0])
   if (plan.depart) await meetingStore.depart(meeting.id)
+  // 위치를 올려 닿게 하지 않고 바로 도착으로 끝낸다. 걸린 시간은 「1분 미만」으로 나온다.
+  if (plan.arrive) await meetingStore.endLiveTrip(meeting.id, "arrived")
 
   let token = claim.token
   if (plan.as === "receiver") {

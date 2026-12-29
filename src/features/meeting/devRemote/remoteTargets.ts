@@ -1,7 +1,7 @@
 /**
  * 리모컨이 데려다주는 곳 — 로컬에서 화면 하나를 보려고 앞의 걸음을 매번 다시 누르지 않으려는 것이다.
  *
- * 걸음에는 순서가 있다(경로 → 조건 → 한마디 → 출발). 뒤의 화면으로 가려면 앞의 걸음이 다 채워져 있어야 한다.
+ * 걸음에는 순서가 있다(경로 → 조건 → 한마디 → 출발 → 도착). 뒤의 화면으로 가려면 앞의 걸음이 다 채워져 있어야 한다.
  * 그 순서는 여기 한곳에서 정한다.
  */
 
@@ -14,6 +14,8 @@ export type RemoteTarget =
   | "draw"
   | "onTheWay"
   | "coming"
+  | "arrived"
+  | "friendArrived"
 
 export type RemotePlan = {
   /** 화면에 적는 이름 */
@@ -26,6 +28,8 @@ export type RemotePlan = {
   writeNote: boolean
   /** 가는 사람이 출발까지 눌러 둔 약속으로 만든다 */
   depart: boolean
+  /** 출발한 뒤 만날 곳에 닿은 것으로 끝내 둔 약속으로 만든다 */
+  arrive: boolean
   /** 약속 번호 뒤에 붙는 주소. 빈 값이면 약속의 링크 그대로다 */
   segment: string
 }
@@ -38,6 +42,7 @@ export const remotePlans: Record<RemoteTarget, RemotePlan> = {
     setPrize: false,
     writeNote: false,
     depart: false,
+    arrive: false,
     segment: "route-choice",
   },
   routeResult: {
@@ -47,6 +52,7 @@ export const remotePlans: Record<RemoteTarget, RemotePlan> = {
     setPrize: false,
     writeNote: false,
     depart: false,
+    arrive: false,
     segment: "route-result",
   },
   setPrize: {
@@ -56,6 +62,7 @@ export const remotePlans: Record<RemoteTarget, RemotePlan> = {
     setPrize: false,
     writeNote: false,
     depart: false,
+    arrive: false,
     segment: "gacha-create",
   },
   writeNote: {
@@ -65,6 +72,7 @@ export const remotePlans: Record<RemoteTarget, RemotePlan> = {
     setPrize: true,
     writeNote: false,
     depart: false,
+    arrive: false,
     segment: "message-choice",
   },
   share: {
@@ -74,6 +82,7 @@ export const remotePlans: Record<RemoteTarget, RemotePlan> = {
     setPrize: true,
     writeNote: true,
     depart: false,
+    arrive: false,
     segment: "share",
   },
   draw: {
@@ -83,6 +92,7 @@ export const remotePlans: Record<RemoteTarget, RemotePlan> = {
     setPrize: true,
     writeNote: true,
     depart: false,
+    arrive: false,
     segment: "",
   },
   onTheWay: {
@@ -92,6 +102,7 @@ export const remotePlans: Record<RemoteTarget, RemotePlan> = {
     setPrize: true,
     writeNote: true,
     depart: true,
+    arrive: false,
     segment: "on-the-way",
   },
   coming: {
@@ -101,6 +112,27 @@ export const remotePlans: Record<RemoteTarget, RemotePlan> = {
     setPrize: true,
     writeNote: true,
     depart: true,
+    arrive: false,
+    segment: "",
+  },
+  arrived: {
+    name: "도착 (가는 사람)",
+    as: "traveler",
+    selectRoute: true,
+    setPrize: true,
+    writeNote: true,
+    depart: true,
+    arrive: true,
+    segment: "on-the-way",
+  },
+  friendArrived: {
+    name: "친구가 도착했어요 (받는 사람)",
+    as: "receiver",
+    selectRoute: true,
+    setPrize: true,
+    writeNote: true,
+    depart: true,
+    arrive: true,
     segment: "",
   },
 }
