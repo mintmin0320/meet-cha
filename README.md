@@ -10,6 +10,8 @@ cp .env.example .env.local
 pnpm dev
 ```
 
+Node 는 24 를 쓴다(`.nvmrc`). nvm 을 쓰면 저장소에서 `nvm use` 한 번이면 된다.
+
 `.env.local` 에 채울 값과 받는 곳은 `.env.example` 에 적혀 있다.
 
 - **Supabase 주소와 secret 키** — 없으면 약속을 만들거나 읽는 순간 오류가 난다. 테이블은 `supabase/migrations/` 의 SQL 을 프로젝트의 SQL Editor 에서 실행해 만든다(두 번 실행해도 안전하게 쓴다).
@@ -57,6 +59,7 @@ features/meeting/
 
 - 흐름 폴더마다 규칙·서버 코드는 폴더 바로 아래, 화면은 그 안의 `ui/` 에 둔다.
 - 서버 액션은 흐름별 파일 하나다 — `meetingActions` · `tripActions` · `proposalActions`.
+- 앱 껍데기는 루트의 `native/` 에 따로 있다 — 웹뷰 하나로 웹을 여는 Expo 앱이고, 화면 코드는 없다. 같은 워크스페이스지만 웹은 `native/` 를, 앱은 웹의 `src/` 를 끌어 쓰지 않는다. 웹의 lint·타입 검사·단위 테스트는 `native/` 를 보지 않는다.
 - 테스트는 **대상 파일 옆**에 `이름.test.ts` 로 둔다.
 
 **계층 방향은 한 방향이다: `app` → `features` → `shared`.**
@@ -186,6 +189,14 @@ pnpm e2e:start-from-my-location  # 현재 위치로 시작하는 흐름 (한도 
 pnpm e2e:map-my-location         # 시작 화면의 지도 (한도 1회)
 pnpm e2e:act2-on-the-way         # 2막 — 자리, 출발과 끄기, 남은 거리, 도착. 로컬에서는 리모컨의 가짜 위치도 (한도 2회)
 pnpm format     # Prettier 적용
+```
+
+앱 껍데기(`native/`)는 그 폴더에서 돌린다. 여는 주소는 `EXPO_PUBLIC_WEB_URL` 이고, 없으면 이 머신의 `http://localhost:3000` 이다 — 웹을 먼저 띄운다.
+
+```bash
+cd native
+pnpm ios        # 시뮬레이터의 Expo Go 에서 연다
+pnpm typecheck  # 타입 검사
 ```
 
 ## 검증
