@@ -42,7 +42,8 @@ export function LiveTripTracker({ meetingId, spot }: LiveTripTrackerProps) {
             if (result && result.phase !== "onTheWay") router.refresh()
           })
           .catch(() => {
-            // 잠깐 끊긴 것이다. 다음 위치가 다시 올라간다.
+            // 잠깐 끊긴 것이다. 움직이지 않아도 간격이 차면 다시 올린다.
+            reporter.failed(report)
           })
       },
       now: () => Date.now(),
