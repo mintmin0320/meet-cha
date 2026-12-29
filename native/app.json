@@ -1,13 +1,14 @@
 {
   "expo": {
-    "name": "meet-cha",
+    "name": "밋챠",
     "slug": "meet-cha",
-    "version": "1.0.0",
+    "version": "0.4.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": false
+      "supportsTablet": false,
+      "bundleIdentifier": "com.mintmin0320.meetcha"
     },
     "plugins": [
       [
@@ -16,6 +17,7 @@
           "locationWhenInUsePermission": "지금 있는 곳을 출발 지점으로 삼고, 가는 중에 친구에게 남은 거리를 보여 주는 데 씁니다."
         }
       ]
-    ]
+    ],
+    "scheme": "meetcha"
   }
 }

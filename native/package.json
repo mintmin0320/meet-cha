@@ -18,8 +18,9 @@
   },
   "scripts": {
     "start": "expo start",
-    "ios": "expo start --ios",
-    "typecheck": "tsc --noEmit"
+    "ios": "expo run:ios",
+    "typecheck": "tsc --noEmit",
+    "device": "expo run:ios --device --configuration Release"
   },
   "private": true
 }

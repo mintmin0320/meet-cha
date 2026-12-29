@@ -51,3 +51,6 @@ next-env.d.ts
 # 옛 프로젝트의 그림들이다(gacha-original · route-original · icons-original). 공개 허락 전이라
 # public/ 에는 새로 그린 임시 그림을 둔다.
 /private/
+
+# 앱이 여는 웹 주소. 비밀이 아니라 저장소에 둔다
+!native/.env.production

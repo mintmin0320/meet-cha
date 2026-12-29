@@ -39,3 +39,7 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# 네이티브 프로젝트는 app.json 에서 만들어 낸다 (expo prebuild). 저장소에 두지 않는다
+/ios
+/android
