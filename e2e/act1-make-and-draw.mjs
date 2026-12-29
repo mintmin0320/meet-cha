@@ -122,6 +122,37 @@ try {
     await traveler.getByText("모두 끝났어요").isVisible(),
   )
 
+  // 링크가 곧 자리다 스펙(docs/specs/link-seats.md) 1단계 — 화면에서 나갔다 와도 하던 약속으로 돌아간다
+  await traveler.goto(`${BASE}/address-search`)
+  const ongoing = traveler.locator("[data-ongoing] a")
+  await ongoing
+    .first()
+    .waitFor({ timeout: 15000 })
+    .catch(() => {})
+  check(
+    "약속을 만든 브라우저의 시작 화면에 「진행 중인 약속」이 뜬다 — 만날 곳과 어디까지 왔는지가 보인다",
+    (await ongoing.count()) === 1 &&
+      (await ongoing.first().getAttribute("data-ongoing-status")) ===
+        "waitingDraw",
+    await ongoing
+      .first()
+      .innerText()
+      .catch(() => "없음"),
+  )
+  await ongoing.first().click()
+  await traveler.waitForURL(/\/share$/, { timeout: 20000 }).catch(() => {})
+  check(
+    "「진행 중인 약속」을 누르면 하던 걸음의 화면으로 간다",
+    /\/share$/.test(traveler.url()),
+    traveler.url(),
+  )
+  await latecomer.goto(`${BASE}/address-search`)
+  await latecomer.getByText("이번 만남 장소는").waitFor({ timeout: 15000 })
+  check(
+    "자리가 없는 브라우저의 시작 화면에는 「진행 중인 약속」이 없다",
+    (await latecomer.locator("[data-ongoing]").count()) === 0,
+  )
+
   // 받는 사람: 기다리던 화면이 저절로 열리고 한마디가 먼저 뜬다
   const drawButton = receiver.getByRole("button", { name: "RANDOM!" })
   await receiver

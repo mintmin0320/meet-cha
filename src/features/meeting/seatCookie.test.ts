@@ -2,7 +2,15 @@ import { describe, expect, it, vi } from "vitest"
 
 vi.mock("server-only", () => ({}))
 
-import { renewedSeatCookie, seatCookie } from "./seatCookie"
+import {
+  HELD_SEATS_COOKIE,
+  heldSeatsCookie,
+  readHeldSeats,
+  renewedHeldSeats,
+  renewedSeatCookie,
+  seatCookie,
+  withHeldSeat,
+} from "./seatCookie"
 
 const DAY_SECONDS = 60 * 60 * 24
 
@@ -50,5 +58,87 @@ describe("renewedSeatCookie", () => {
     expect(renewedSeatCookie("/", mine)).toBeNull()
     expect(renewedSeatCookie("/address-search", mine)).toBeNull()
     expect(renewedSeatCookie("/m", mine)).toBeNull()
+  })
+})
+
+describe("앉은 약속의 목록", () => {
+  const first = { meetingId: "abc", token: "토큰1" }
+  const second = { meetingId: "def", token: "토큰2" }
+
+  it("모든 주소에서 오가고, 자리와 같이 90일 동안 유효하다", () => {
+    const cookie = heldSeatsCookie([first])
+
+    expect(cookie.path).toBe("/")
+    expect(cookie.maxAge).toBe(90 * DAY_SECONDS)
+    expect(cookie.httpOnly).toBe(true)
+  })
+
+  it("적은 목록은 그대로 다시 읽힌다", () => {
+    expect(readHeldSeats(heldSeatsCookie([first, second]).value)).toEqual([
+      first,
+      second,
+    ])
+  })
+
+  it("방금 앉은 약속이 맨 앞에 온다", () => {
+    expect(withHeldSeat([first], second)).toEqual([second, first])
+  })
+
+  it("같은 약속은 한 번만 적힌다 — 다시 열면 맨 앞으로 올 뿐이다", () => {
+    expect(withHeldSeat([second, first], first)).toEqual([first, second])
+  })
+
+  it("다섯 개까지만 기억한다 — 넘치면 오래된 것부터 빠진다", () => {
+    const many = ["a", "b", "c", "d", "e"].map((meetingId) => ({
+      meetingId,
+      token: "t",
+    }))
+
+    const next = withHeldSeat(many, { meetingId: "new", token: "t" })
+
+    expect(next.map((seat) => seat.meetingId)).toEqual([
+      "new",
+      "a",
+      "b",
+      "c",
+      "d",
+    ])
+  })
+
+  it("읽히지 않는 값은 빈 목록이다", () => {
+    for (const value of [undefined, "", "{", "null", '"abc"', '{"a":1}']) {
+      expect(readHeldSeats(value)).toEqual([])
+    }
+  })
+
+  it("모양이 틀린 항목은 버리고 나머지만 읽는다", () => {
+    const value = JSON.stringify([["abc", "토큰1"], ["def"], [1, 2], "x"])
+
+    expect(readHeldSeats(value)).toEqual([first])
+  })
+
+  it("자리를 가진 약속을 열면 그 약속이 목록의 맨 앞에 온다 — 목록이 생기기 전에 앉은 자리도 들어온다", () => {
+    const cookies = sent({
+      [seatCookie("abc", "토큰1").name]: "토큰1",
+      [HELD_SEATS_COOKIE]: heldSeatsCookie([second]).value,
+    })
+
+    const renewed = renewedHeldSeats("/m/abc/share", cookies)
+
+    expect(readHeldSeats(renewed?.value)).toEqual([first, second])
+  })
+
+  it("자리가 없는 약속을 열어도 목록은 바뀌지 않는다", () => {
+    const cookies = sent({
+      [HELD_SEATS_COOKIE]: heldSeatsCookie([second]).value,
+    })
+
+    expect(renewedHeldSeats("/m/abc", cookies)).toBeNull()
+  })
+
+  it("약속이 아닌 주소에서는 목록을 건드리지 않는다", () => {
+    const cookies = sent({ [seatCookie("abc", "토큰1").name]: "토큰1" })
+
+    expect(renewedHeldSeats("/address-search", cookies)).toBeNull()
   })
 })

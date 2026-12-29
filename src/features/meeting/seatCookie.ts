@@ -43,3 +43,80 @@ export function renewedSeatCookie(
   const token = sentCookie(seatCookieName(meetingId))
   return token ? seatCookie(meetingId, token) : null
 }
+
+/**
+ * 이 브라우저가 앉은 약속의 목록. 자리 쿠키는 그 약속의 주소에서만 오가서, 시작 화면은
+ * 내가 어느 약속에 앉아 있는지 모른다 — 앱을 껐다 켜면 하던 약속으로 돌아갈 길이 없었다.
+ * 그래서 목록을 모든 주소에서 오가는 쿠키에 따로 적는다. 자리 쿠키와 같이 스크립트가 읽지 못한다.
+ */
+export const HELD_SEATS_COOKIE = "meetcha_seats"
+
+/** 최근 것부터 이만큼만 기억한다. 시작 화면에 보일 만큼이면 된다. */
+const HELD_SEATS_LIMIT = 5
+
+export type HeldSeat = { meetingId: string; token: string }
+
+function isHeldSeat(value: unknown): value is [string, string] {
+  return (
+    Array.isArray(value) &&
+    value.length === 2 &&
+    value.every((part) => typeof part === "string" && part.length > 0)
+  )
+}
+
+/** 쿠키에 적힌 목록을 읽는다. 읽히지 않으면 빈 목록이다 — 값이 진짜 자리인지는 저장소가 본다. */
+export function readHeldSeats(value: string | undefined): HeldSeat[] {
+  if (!value) return []
+  try {
+    const parsed: unknown = JSON.parse(value)
+    if (!Array.isArray(parsed)) return []
+    return parsed
+      .filter(isHeldSeat)
+      .slice(0, HELD_SEATS_LIMIT)
+      .map(([meetingId, token]) => ({ meetingId, token }))
+  } catch {
+    return []
+  }
+}
+
+/** 방금 앉았거나 연 약속을 맨 앞에 둔다. 같은 약속은 한 번만 적고, 넘치면 오래된 것부터 뺀다. */
+export function withHeldSeat(seats: HeldSeat[], seat: HeldSeat): HeldSeat[] {
+  return [
+    seat,
+    ...seats.filter((held) => held.meetingId !== seat.meetingId),
+  ].slice(0, HELD_SEATS_LIMIT)
+}
+
+export function heldSeatsCookie(seats: HeldSeat[]) {
+  return {
+    name: HELD_SEATS_COOKIE,
+    value: JSON.stringify(seats.map((seat) => [seat.meetingId, seat.token])),
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/",
+    maxAge: SEAT_MAX_AGE_SECONDS,
+    secure: process.env.NODE_ENV === "production",
+  } as const
+}
+
+/**
+ * 약속을 열 때 다시 심을 목록. 자리를 가진 약속을 열면 그 약속이 목록의 맨 앞에 온다 —
+ * 목록이 생기기 전에 앉은 자리도 한 번 열면 목록에 들어온다. 자리가 없으면 null 이다.
+ */
+export function renewedHeldSeats(
+  pathname: string,
+  sentCookie: (name: string) => string | undefined,
+) {
+  const [, root, meetingId] = pathname.split("/")
+  if (root !== "m" || !meetingId) return null
+
+  const token = sentCookie(seatCookieName(meetingId))
+  if (!token) return null
+
+  return heldSeatsCookie(
+    withHeldSeat(readHeldSeats(sentCookie(HELD_SEATS_COOKIE)), {
+      meetingId,
+      token,
+    }),
+  )
+}

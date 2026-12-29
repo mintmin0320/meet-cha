@@ -2,14 +2,12 @@
 
 import { randomUUID } from "node:crypto"
 
-import { cookies } from "next/headers"
 import { notFound, redirect } from "next/navigation"
 
 import { supabaseServer } from "@/shared/lib/supabaseServer"
 
 import { checkPlaceAddress } from "../meeting"
 import { meetingStore } from "../meetingStore"
-import { seatCookie } from "../seatCookie"
 import { mockOdsayBody } from "../trip/odsayMock"
 import { readOdsayRoutes } from "../trip/odsayRoute"
 import { routeFinder } from "../trip/routeFinder"
@@ -17,6 +15,7 @@ import { markBestRoute } from "../trip/trip"
 import { presetNotes } from "../trip/ui/noteCopy"
 import { isDevRemoteOn, readSeeded, writeSeeded } from "./devRemote"
 import { readRemoteTarget, remotePath, remotePlans } from "./remoteTargets"
+import { keepSeat } from "../participantSession"
 
 const DUMMY_PRIZE = "아이스크림 사 주기"
 
@@ -98,8 +97,7 @@ export async function seedMeeting(formData: FormData): Promise<never> {
     token = seat.token
   }
 
-  const cookieStore = await cookies()
-  cookieStore.set(seatCookie(meeting.id, token))
+  await keepSeat(meeting.id, token)
   await writeSeeded([...(await readSeeded()), meeting.id])
 
   redirect(remotePath(meeting.id, target))

@@ -2,7 +2,6 @@
 
 import { randomUUID } from "node:crypto"
 
-import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 
 import {
@@ -14,7 +13,6 @@ import { checkPrize, PRIZE_MAX_LENGTH, type PrizeCheck } from "../gacha/gacha"
 import { drawCapsule } from "../gacha/gachaDraw"
 import { checkPlaceAddress, type Place } from "../meeting"
 import { meetingStore } from "../meetingStore"
-import { seatCookie } from "../seatCookie"
 import type { PlaceName } from "./currentPlace"
 import { geocoder } from "./geocoder"
 import { readRouteDrafts } from "./odsayRoute"
@@ -36,6 +34,7 @@ import {
   type TripStepResult,
 } from "./trip"
 import { routeSearchError } from "./ui/routeCopy"
+import { keepSeat } from "../participantSession"
 
 /** 주소 검색으로 고른 장소 하나를 폼에서 읽는다. 검색 위젯을 거치지 않고도 값이 올 수 있어 모양을 본다. */
 function readPlace(formData: FormData, prefix: string): Place | null {
@@ -180,8 +179,7 @@ export async function startTrip(
     note: null,
   })
 
-  const cookieStore = await cookies()
-  cookieStore.set(seatCookie(meeting.id, claim.token))
+  await keepSeat(meeting.id, claim.token)
 
   redirect(tripStepPath(meeting.id, "chooseRoute"))
 }
