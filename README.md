@@ -38,7 +38,8 @@ src/
   features/   기능 단위. 화면보다 큰 덩어리를 여기서 관리한다
   shared/     여러 기능이 함께 쓰는 것
     ui/ hooks/ lib/ config/ styles/ assets/
-    location/   현재 위치 — 좌표, 위치 저장소, 출처(브라우저), 화면이 쓰는 훅
+    location/   현재 위치 — 좌표, 위치 저장소, 출처(브라우저 · 앱 껍데기), 화면이 쓰는 훅
+    bridge/     앱 껍데기와 말하는 다리 — 「앱 안인가」를 여기 한곳에서 판정한다
     map/        지도 — 지도 스크립트 불러오기(한 번만), 지도 한 장을 그리는 부품
 supabase/
   migrations/ 테이블 정의(SQL). 테이블을 바꿀 때는 여기에 새 파일을 더한다
@@ -59,7 +60,7 @@ features/meeting/
 
 - 흐름 폴더마다 규칙·서버 코드는 폴더 바로 아래, 화면은 그 안의 `ui/` 에 둔다.
 - 서버 액션은 흐름별 파일 하나다 — `meetingActions` · `tripActions` · `proposalActions`.
-- 앱 껍데기는 루트의 `native/` 에 따로 있다 — 웹뷰 하나로 웹을 여는 Expo 앱이고, 화면 코드는 없다. 같은 워크스페이스지만 웹은 `native/` 를, 앱은 웹의 `src/` 를 끌어 쓰지 않는다. 웹의 lint·타입 검사·단위 테스트는 `native/` 를 보지 않는다.
+- 앱 껍데기는 루트의 `native/` 에 따로 있다 — 웹뷰 하나로 웹을 여는 Expo 앱이고, 화면 코드는 없다. 같은 워크스페이스지만 웹은 `native/` 를, 앱은 웹의 `src/` 를 끌어 쓰지 않는다. 둘이 주고받는 메시지의 약속은 루트의 `bridge/`(`@meet-cha/bridge`)에 있고, 양쪽이 그것만 같이 본다. 웹의 lint·타입 검사·단위 테스트는 `native/` 를 보지 않는다.
 - 테스트는 **대상 파일 옆**에 `이름.test.ts` 로 둔다.
 
 **계층 방향은 한 방향이다: `app` → `features` → `shared`.**

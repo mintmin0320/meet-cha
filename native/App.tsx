@@ -1,21 +1,43 @@
 import { StatusBar } from "expo-status-bar"
-import { useState } from "react"
+import {
+  NATIVE_EVENT,
+  readWebMessage,
+  writeMessage,
+  type NativeMessage,
+} from "@meet-cha/bridge"
+import { useRef, useState } from "react"
 import { Linking, StyleSheet } from "react-native"
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context"
 import { WebView } from "react-native-webview"
 
+import { askLocation, watchLocation } from "./src/deviceLocation"
 import { LoadFailed } from "./src/LoadFailed"
-import { WEB_URL, whereToOpen } from "./src/webAddress"
+import { createLocationRelay, type LocationRelay } from "./src/locationRelay"
+import { isOurWeb, staysOnPage, WEB_URL, whereToOpen } from "./src/webAddress"
 
 /**
- * 앱 전체가 웹뷰 하나다. 앱이 직접 하는 일은 넷뿐이다:
+ * 앱 전체가 웹뷰 하나다. 앱이 직접 하는 일은 다섯뿐이다:
  * 화면을 기기의 안전한 영역 안에 두고, 뒤로 쓸면 웹의 앞 화면으로 가고,
- * 우리 것이 아닌 주소는 밖으로 넘기고, 화면을 못 받으면 알린다.
+ * 우리 것이 아닌 주소는 밖으로 넘기고, 화면을 못 받으면 알리고,
+ * 웹이 위치를 달라고 하면 기기의 위치를 읽어 넘긴다.
  */
 export default function App() {
   // 못 받았을 때 「다시 시도」는 웹뷰를 새로 띄운다 — 실패한 웹뷰에는 다시 읽을 화면이 없다.
   const [attempt, setAttempt] = useState(0)
   const [failed, setFailed] = useState(false)
+
+  // 웹뷰에서 쓰는 것은 「웹에 스크립트를 건넨다」 하나다.
+  const webView = useRef<{ injectJavaScript(script: string): void } | null>(
+    null,
+  )
+  /** 지금 떠 있는 웹 화면의 주소 */
+  const shown = useRef<string | null>(null)
+  const relay = useRef<LocationRelay | null>(null)
+  relay.current ??= createLocationRelay({
+    ask: askLocation,
+    watch: watchLocation,
+    send: (message) => webView.current?.injectJavaScript(deliver(message)),
+  })
 
   return (
     <SafeAreaProvider>
@@ -31,6 +53,9 @@ export default function App() {
         ) : (
           <WebView
             key={attempt}
+            ref={(instance) => {
+              webView.current = instance
+            }}
             source={{ uri: WEB_URL }}
             style={styles.web}
             allowsBackForwardNavigationGestures
@@ -41,12 +66,41 @@ export default function App() {
               Linking.openURL(request.url).catch(() => {})
               return false
             }}
-            onError={() => setFailed(true)}
+            // 웹 화면이 통째로 다시 뜬다. 위치를 묻던 쪽이 사라졌으니 추적을 닫는다 — 새 화면이 다시 묻는다.
+            // 주소의 # 뒤만 바뀌는 이동은 문서가 그대로라 닫지 않는다.
+            onLoadStart={({ nativeEvent }) => {
+              if (staysOnPage(nativeEvent.url, shown.current)) return
+              relay.current?.stop()
+            }}
+            onNavigationStateChange={({ url }) => {
+              shown.current = url
+            }}
+            onMessage={(event) => {
+              // 모르는 메시지는 버린다. 웹이 앱보다 새 판일 수 있다.
+              // 화면 안의 다른 출처 틀도 앱에 말을 걸 수 있다. 우리 웹이 보낸 것만 듣는다.
+              if (!isOurWeb(event.nativeEvent.url, WEB_URL)) return
+              const message = readWebMessage(event.nativeEvent.data)
+              if (message) relay.current?.receive(message)
+            }}
+            onError={() => {
+              // 화면이 사라진다. 위치를 받을 쪽이 없으니 추적도 닫는다.
+              relay.current?.stop()
+              setFailed(true)
+            }}
           />
         )}
       </SafeAreaView>
     </SafeAreaProvider>
   )
+}
+
+/**
+ * 메시지를 웹에 건네는 스크립트. 웹의 창에 우리 이름의 사건을 일으킨다 —
+ * 화면 안의 다른 출처 틀은 이 사건을 일으킬 수 없다.
+ */
+function deliver(message: NativeMessage): string {
+  const detail = JSON.stringify(writeMessage(message))
+  return `window.dispatchEvent(new CustomEvent(${JSON.stringify(NATIVE_EVENT)}, { detail: ${detail} })); true;`
 }
 
 const styles = StyleSheet.create({

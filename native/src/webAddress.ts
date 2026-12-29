@@ -35,3 +35,27 @@ export function whereToOpen(
   const origin = originOf(request.url)
   return origin !== null && origin === originOf(webUrl) ? "here" : "outside"
 }
+
+/**
+ * 그 주소가 우리 웹의 것인가. 다리의 메시지는 우리 웹이 보낸 것만 듣는다 —
+ * 화면 안의 다른 출처 틀(주소 검색 창, 지도)도 앱에 말을 걸 수 있어서, 보낸 틀의 주소를 본다.
+ */
+export function isOurWeb(url: string, webUrl: string): boolean {
+  const origin = originOf(url)
+  return origin !== null && origin === originOf(webUrl)
+}
+
+function withoutFragment(url: string): string {
+  const at = url.indexOf("#")
+  return at === -1 ? url : url.slice(0, at)
+}
+
+/**
+ * 화면 전체가 `next` 로 간다. 지금 떠 있는 문서(`current`)가 그대로 남는가.
+ * 주소의 `#` 뒤만 바뀌면 문서는 그대로다 — 그 화면이 하던 일(위치 추적)을 끊으면 안 된다.
+ * 주소가 완전히 같으면 새로 고침이다. 문서가 새로 뜬다.
+ */
+export function staysOnPage(next: string, current: string | null): boolean {
+  if (current === null || next === current) return false
+  return withoutFragment(next) === withoutFragment(current)
+}
