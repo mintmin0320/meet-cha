@@ -196,7 +196,8 @@ pnpm format     # Prettier 적용
 
 ```bash
 cd native
-pnpm ios        # 시뮬레이터의 Expo Go 에서 연다
+pnpm ios        # 시뮬레이터에 빌드해 연다 (로컬 웹을 연다)
+pnpm device     # 연결한 아이폰에 Release 로 깐다 (배포 주소를 연다)
 pnpm typecheck  # 타입 검사
 ```
 
