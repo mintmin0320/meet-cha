@@ -10,6 +10,8 @@ import { formatDistance } from "../liveTrip"
 import { reportLocation } from "../liveTripActions"
 import { createLocationReporter } from "../locationReporter"
 
+import { LiveTripMap } from "./LiveTripMap"
+
 type LiveTripTrackerProps = {
   meetingId: string
   /** 만날 곳의 좌표. 남은 거리를 기기에서 계산한다 */
@@ -23,7 +25,7 @@ const waitingCopy = {
 } as const
 
 /**
- * 가는 중인 사람의 화면에 떠 있는 동안 내 위치를 서버로 올리고, 만날 곳까지 남은 거리를 보여 준다.
+ * 가는 중인 사람의 화면에 떠 있는 동안 내 위치를 서버로 올리고, 지도 위 내 위치와 만날 곳, 남은 거리를 보여 준다.
  * 화면을 끄거나 다른 앱으로 가면 올리기가 멈춘다(웹의 한계). 돌아오면 이어서 올린다.
  */
 export function LiveTripTracker({ meetingId, spot }: LiveTripTrackerProps) {
@@ -61,28 +63,43 @@ export function LiveTripTracker({ meetingId, spot }: LiveTripTrackerProps) {
     }
   }, [meetingId, router])
 
-  if (location.permission !== "granted") {
-    return (
-      <p role="status" className="mt-[28px] break-keep text-[16px] text-muted">
-        {waitingCopy[location.permission]}
-      </p>
-    )
-  }
+  const me = location.permission === "granted" ? location.fix.coordinates : null
+  const remaining = me && spot ? distanceMeters(me, spot) : null
 
-  const remaining = spot ? distanceMeters(location.fix.coordinates, spot) : null
   return (
-    <p role="status" className="mt-[28px] text-[16px] text-ink">
-      남은 거리{" "}
-      {remaining === null ? (
-        "를 알 수 없어요"
-      ) : (
-        <span
-          data-remaining-meters={Math.round(remaining)}
-          className="font-title text-[32px] font-bold text-blue01"
+    <>
+      {location.permission !== "granted" ? (
+        <p
+          role="status"
+          className="mt-[28px] break-keep text-[16px] text-muted"
         >
-          {formatDistance(remaining)}
-        </span>
+          {waitingCopy[location.permission]}
+        </p>
+      ) : (
+        <p role="status" className="mt-[28px] text-[16px] text-ink">
+          남은 거리{" "}
+          {remaining === null ? (
+            "를 알 수 없어요"
+          ) : (
+            <span
+              data-remaining-meters={Math.round(remaining)}
+              className="font-title text-[32px] font-bold text-blue01"
+            >
+              {formatDistance(remaining)}
+            </span>
+          )}
+        </p>
       )}
-    </p>
+      {/* 위치를 아직 모르거나 권한을 거절했어도 만날 곳은 지도에 보인다. */}
+      {spot && (
+        <LiveTripMap
+          traveler={me}
+          spot={spot}
+          travelerName="내 위치"
+          whenTravelerMissing="wait"
+          className="mt-[16px] h-[min(300px,38dvh)]"
+        />
+      )}
+    </>
   )
 }

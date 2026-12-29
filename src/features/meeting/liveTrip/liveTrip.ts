@@ -36,7 +36,7 @@ export type LiveTrip = {
   /** 위치가 한 번도 안 올라왔으면 null */
   location: LiveLocation | null
   /**
-   * 출발한 자리 — 출발을 누른 뒤 처음 올라온 위치. 집일 수 있다.
+   * 출발한 자리 — 출발을 누른 뒤 처음 올라온 또렷한 위치. 집일 수 있다.
    * **서버만 안다.** 받는 사람에게 나가지 않는다.
    */
   origin: Coordinates | null
@@ -147,6 +147,15 @@ export function reachesSpot(report: LocationReport, spot: Place): boolean {
   )
 }
 
+/**
+ * 이 위치로 출발한 자리를 정해도 되는가. **흐릿한 값(오차 200m 초과)으로는 정하지 않는다** —
+ * 실내에서 처음 잡힌 위치는 1km 씩 빗나가기도 한다. 그 자리를 출발한 자리로 굳히면
+ * 가리는 원이 엉뚱한 곳에 생기고, 위치가 또렷해지는 순간 진짜 출발한 자리가 받는 사람에게 나간다.
+ */
+export function marksOrigin(report: LocationReport): boolean {
+  return report.accuracyMeters <= ROUGH_ACCURACY_METERS
+}
+
 /** 끝난 뒤에 남는 것 — 출발한 때와 끝난 때, 어떻게 끝났는지뿐이다. 마지막 위치와 출발한 자리는 지운다. */
 function ended(
   liveTrip: LiveTrip,
@@ -190,8 +199,9 @@ export function applyLocation(
       measuredAt: report.measuredAt,
       receivedAt,
     },
-    // 출발한 자리는 처음 올라온 위치로 한 번만 정해진다.
-    origin: liveTrip.origin ?? report.coordinates,
+    // 출발한 자리는 처음 올라온 또렷한 위치로 한 번만 정해진다.
+    origin:
+      liveTrip.origin ?? (marksOrigin(report) ? report.coordinates : null),
   }
 }
 
@@ -249,6 +259,28 @@ export function remainingMeters(
   if (!liveTrip.location || !spot.coordinates) return null
 
   return distanceMeters(liveTrip.location.coordinates, spot.coordinates)
+}
+
+/** 가는 사람이 출발한 자리에서 이만큼 벗어나기 전에는 받는 사람에게 좌표를 주지 않는다. */
+export const HIDDEN_RADIUS_METERS = 300
+
+/**
+ * 받는 사람에게 줄 가는 사람의 좌표. 줄 수 없으면 null — **화면에서 숨기는 것이 아니라 값을 내보내지 않는다.**
+ *   · 출발한 자리(집일 수 있다)에서 300m 안에 있는 동안은 주지 않는다
+ *   · 지금 위치만 본다 — 나갔다가 다시 300m 안으로 돌아와도 가린다
+ *   · 출발한 자리를 모르면(또렷한 위치가 아직 한 번도 안 왔다) 가릴 곳을 알 수 없으니 주지 않는다
+ *   · 지금 위치가 흐릿하면(오차 200m 초과) 주지 않는다 — 300m 를 벗어났는지 믿을 수 없다
+ * 가리는 동안에도 남은 거리는 나간다(`remainingMeters`).
+ */
+export function visibleLocation(liveTrip: LiveTrip | null): Coordinates | null {
+  if (!liveTrip || liveTripPhase(liveTrip) !== "onTheWay") return null
+  if (!liveTrip.location || !liveTrip.origin) return null
+
+  const { coordinates, accuracyMeters } = liveTrip.location
+  if (accuracyMeters > ROUGH_ACCURACY_METERS) return null
+  return distanceMeters(coordinates, liveTrip.origin) > HIDDEN_RADIUS_METERS
+    ? coordinates
+    : null
 }
 
 /** 거리를 화면에 적는 모양. 1km 안쪽은 10m 단위, 그 밖은 0.1km 단위. */

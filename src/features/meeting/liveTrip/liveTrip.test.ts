@@ -9,10 +9,12 @@ import {
   formatElapsed,
   liveTripPath,
   liveTripPhase,
+  marksOrigin,
   readLocationReport,
   remainingMeters,
   spotLookup,
   staleMinutes,
+  visibleLocation,
   type LiveTrip,
   type LocationReport,
 } from "./liveTrip"
@@ -207,6 +209,26 @@ describe("올라온 위치를 받는다", () => {
     }
   })
 
+  it("흐릿한 위치(오차 200m 초과)로는 출발한 자리를 정하지 않는다 — 처음 올라온 또렷한 위치가 출발한 자리다", () => {
+    const rough = receive(
+      onTheWay,
+      report(halfway, "2026-12-27T01:00:05.000Z", 900),
+      "2026-12-27T01:00:06.000Z",
+    )
+    const sharp = receive(
+      rough,
+      report(cityHall, "2026-12-27T01:00:20.000Z", 15),
+      "2026-12-27T01:00:21.000Z",
+    )
+
+    expect(marksOrigin(report(halfway, "2026-12-27T01:00:05.000Z", 900))).toBe(
+      false,
+    )
+    expect(rough.location?.coordinates).toEqual(halfway)
+    expect(rough.origin).toBeNull()
+    expect(sharp.origin).toEqual(cityHall)
+  })
+
   it("출발한 자리는 출발을 누른 뒤 처음 올라온 위치다 — 그 뒤에는 바뀌지 않는다", () => {
     const first = receive(onTheWay, at0, "t1")
     const second = receive(first, at1, "t2")
@@ -297,6 +319,92 @@ describe("남은 거리", () => {
     expect(formatDistance(996)).toBe("1.0km")
     expect(formatDistance(1234)).toBe("1.2km")
     expect(formatDistance(8712)).toBe("8.7km")
+  })
+})
+
+describe("받는 사람에게 줄 가는 사람의 좌표", () => {
+  /** 출발한 자리에서 북쪽으로 이만큼 간 곳 (위도 1도 ≈ 111.2km) */
+  const northOf = (meters: number) => ({
+    longitude: cityHall.longitude,
+    latitude: cityHall.latitude + meters / 111_195,
+  })
+  /** 시청에서 출발해 첫 위치가 올라온 진행 */
+  const departed = receive(
+    onTheWay,
+    report(cityHall, "2026-12-27T01:00:05.000Z"),
+    "2026-12-27T01:00:06.000Z",
+  )
+  const moveTo = (
+    liveTrip: LiveTrip,
+    coordinates: typeof cityHall,
+    measuredAt: string,
+  ) => receive(liveTrip, report(coordinates, measuredAt), measuredAt)
+
+  it("출발한 자리에 선 채로는 좌표를 주지 않는다", () => {
+    expect(visibleLocation(departed)).toBeNull()
+  })
+
+  it("출발한 자리에서 300m 안에 있는 동안은 좌표를 주지 않는다", () => {
+    expect(
+      visibleLocation(
+        moveTo(departed, northOf(290), "2026-12-27T01:01:00.000Z"),
+      ),
+    ).toBeNull()
+  })
+
+  it("300m 를 벗어나면 지금 위치를 준다", () => {
+    expect(
+      visibleLocation(
+        moveTo(departed, northOf(310), "2026-12-27T01:01:00.000Z"),
+      ),
+    ).toEqual(northOf(310))
+  })
+
+  it("나갔다가 다시 300m 안으로 돌아오면 다시 가린다", () => {
+    const out = moveTo(departed, northOf(800), "2026-12-27T01:05:00.000Z")
+    const back = moveTo(out, northOf(120), "2026-12-27T01:10:00.000Z")
+
+    expect(visibleLocation(out)).toEqual(northOf(800))
+    expect(visibleLocation(back)).toBeNull()
+  })
+
+  it("실내에서 빗나간 위치가 먼저 올라왔다가 또렷해져도 출발한 자리가 드러나지 않는다", () => {
+    // 처음에는 1km 밖으로 잘못 잡혔다가, 곧 진짜 자리(시청)로 또렷해진다
+    const rough = receive(
+      onTheWay,
+      report(northOf(1000), "2026-12-27T01:00:05.000Z", 900),
+      "2026-12-27T01:00:06.000Z",
+    )
+    const sharp = moveTo(rough, cityHall, "2026-12-27T01:00:20.000Z")
+
+    expect(visibleLocation(rough)).toBeNull()
+    expect(visibleLocation(sharp)).toBeNull()
+  })
+
+  it("300m 를 벗어났어도 지금 위치가 흐릿하면 주지 않는다", () => {
+    const blurry = receive(
+      departed,
+      report(northOf(800), "2026-12-27T01:05:00.000Z", 500),
+      "2026-12-27T01:05:01.000Z",
+    )
+
+    expect(visibleLocation(blurry)).toBeNull()
+  })
+
+  it("위치가 아직 안 왔거나 출발한 자리를 모르면 주지 않는다", () => {
+    const withoutOrigin = {
+      ...moveTo(departed, northOf(800), "2026-12-27T01:05:00.000Z"),
+      origin: null,
+    }
+
+    expect(visibleLocation(onTheWay)).toBeNull()
+    expect(visibleLocation(withoutOrigin)).toBeNull()
+  })
+
+  it("가는 중이 아니면 주지 않는다", () => {
+    expect(visibleLocation(null)).toBeNull()
+    expect(visibleLocation(stopped)).toBeNull()
+    expect(visibleLocation(arrived)).toBeNull()
   })
 })
 
