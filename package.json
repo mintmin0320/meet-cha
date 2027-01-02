@@ -10,6 +10,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "check": "pnpm lint && pnpm typecheck && pnpm test",
+    "plan": "node docs/plan/export.mjs",
     "e2e": "node --env-file-if-exists=.env.local e2e/act1-make-and-draw.mjs",
     "e2e:start-from-my-location": "node --env-file-if-exists=.env.local e2e/start-from-my-location.mjs",
     "e2e:map-my-location": "node --env-file-if-exists=.env.local e2e/map-my-location.mjs",
