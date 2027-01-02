@@ -157,8 +157,9 @@ try {
   // 공유 창이 닫혔다고 알려 주지 않는 기기를 흉내 낸다
   await traveler.evaluate(() => {
     window.shareCalls = 0
-    navigator.share = () => {
+    navigator.share = (sent) => {
       window.shareCalls += 1
+      window.shareSent = sent
       return new Promise(() => {})
     }
   })
@@ -182,6 +183,37 @@ try {
     "「뽑기 공유하기」를 누르면 기다리는 표시가 보이고 공유 창은 한 번만 부른다. 답이 없어도 버튼은 다시 풀린다",
     shareWaiting && shareCalls === 1 && (await shareButton.isEnabled()),
     `표시: ${shareWaiting}, 부름: ${shareCalls}번`,
+  )
+
+  // 초대가 메신저에서 보이는 모습 — 쿠키 없는 방문자(미리보기 수집기)로 읽는다
+  const shareSent = await traveler.evaluate(() => window.shareSent)
+  check(
+    "공유하면 한마디와 걸리는 시간이 링크와 같이 간다",
+    /\n.*(분|시간).* 갈 거야$/.test(shareSent?.text ?? "") &&
+      shareSent?.url?.endsWith(`/m/${meetingId}`),
+    JSON.stringify(shareSent),
+  )
+  const collector = {
+    "User-Agent": "facebookexternalhit/1.1; kakaotalk-scrap/1.0;",
+  }
+  const inviteHtml = await (
+    await fetch(`${BASE}/m/${meetingId}`, { headers: collector })
+  ).text()
+  const metaOf = (name) =>
+    inviteHtml.match(new RegExp(`property="${name}" content="([^"]*)"`))?.[1]
+  const inviteHead = inviteHtml.slice(0, inviteHtml.indexOf("</head>"))
+  check(
+    "초대 링크의 미리보기가 걸리는 시간을 말하고, 장소는 말하지 않는다",
+    /^친구가 .+ 걸려서 와요$/.test(metaOf("og:title") ?? "") &&
+      !/세종대로|강남대로/.test(inviteHead),
+    metaOf("og:title"),
+  )
+  const imagePath = new URL(metaOf("og:image") ?? "/none", BASE)
+  const image = await fetch(`${BASE}${imagePath.pathname}${imagePath.search}`)
+  check(
+    "미리보기 그림이 뜬다",
+    image.ok && image.headers.get("content-type") === "image/png",
+    `${image.status} ${imagePath.pathname}`,
   )
 
   // 링크가 곧 자리다 스펙(docs/specs/link-seats.md) 1단계 — 화면에서 나갔다 와도 하던 약속으로 돌아간다

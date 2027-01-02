@@ -9,6 +9,7 @@ import { DepartButton } from "@/features/meeting/liveTrip/ui/DepartButton"
 import { ReportTicketHandover } from "@/features/meeting/liveTrip/ui/ReportTicketHandover"
 import { meetingInviteUrl, myLinkUrl } from "@/features/meeting/meeting"
 import { readSeatToken } from "@/features/meeting/participantSession"
+import { inviteMessage, readInvite } from "@/features/meeting/trip/invite"
 import { readTravelerSeat } from "@/features/meeting/trip/tripAccess"
 import { MyLinkButton } from "@/features/meeting/trip/ui/MyLinkButton"
 import { ShareButton } from "@/features/meeting/trip/ui/ShareButton"
@@ -24,6 +25,7 @@ export default async function SharePage({
     readSeatToken(meetingId),
   ])
   const draw = spot.gacha?.draw
+  const invite = readInvite(meeting)
 
   // 가는 중이거나 도착했으면 그 화면이 제자리다.
   const phase = liveTripPhase(meeting.liveTrip)
@@ -66,7 +68,10 @@ export default async function SharePage({
       )}
       {token && <MyLinkButton myLink={myLinkUrl(meetingId, token)} />}
       <StartLink />
-      <ShareButton inviteUrl={meetingInviteUrl(meetingId)} />
+      <ShareButton
+        inviteUrl={meetingInviteUrl(meetingId)}
+        message={invite ? inviteMessage(invite) : ""}
+      />
     </main>
   )
 }

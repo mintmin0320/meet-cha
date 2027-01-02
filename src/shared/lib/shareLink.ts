@@ -1,5 +1,7 @@
 type ShareLinkInput = {
   title: string
+  /** 링크 앞에 붙는 말 */
+  text: string
   url: string
 }
 
@@ -9,13 +11,14 @@ type ShareLinkInput = {
  */
 export async function shareLink({
   title,
+  text,
   url,
 }: ShareLinkInput): Promise<boolean> {
   if (typeof window === "undefined") return false
 
   if (typeof navigator.share === "function") {
     try {
-      await navigator.share({ title, url })
+      await navigator.share({ title, text, url })
       return true
     } catch (error) {
       // 사용자가 공유 창을 닫은 건 실패가 아니다. 다른 방법으로 넘어가지 않는다.
@@ -24,7 +27,7 @@ export async function shareLink({
     }
   }
 
-  return copyText(url)
+  return copyText([text, url].filter(Boolean).join("\n"))
 }
 
 /** 글자를 클립보드에 넣는다. 클립보드 기능이 안 되면 옛 방식으로 물러난다. 둘 다 안 되면 false. */

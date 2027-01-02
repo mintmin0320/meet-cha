@@ -4,15 +4,10 @@ import { useRouter } from "next/navigation"
 import { useEffect } from "react"
 
 import { cn } from "@/shared/lib/cn"
+import { CapsuleShape } from "@/shared/ui/CapsuleShape"
+import { CAPSULES } from "@/shared/ui/capsules"
 
 const SPLASH_SECONDS = 3
-
-/** 앱 아이콘과 같은 캡슐 셋. 왼쪽, 오른쪽, 앞 순서로 떨어진다. */
-const CAPSULES = [
-  { x: 345, y: 395, r: 215, tilt: -14, top: "#FDF1CF", bottom: "#F9D56B" },
-  { x: 690, y: 420, r: 205, tilt: 12, top: "#FFE4D2", bottom: "#FF9B7D" },
-  { x: 512, y: 655, r: 225, tilt: 8, top: "#D6F1EC", bottom: "#6FD8C8" },
-]
 
 /** 첫 화면. 캡슐이 떨어지고, 이름이 열리며 「밋 + 가챠」라는 뜻을 보인 뒤 시작 화면으로 넘어간다. */
 export function Splash() {
@@ -36,27 +31,13 @@ export function Splash() {
         className="overflow-visible"
         aria-hidden
       >
-        {CAPSULES.map(({ x, y, r, tilt, top, bottom }, index) => (
+        {CAPSULES.map((capsule, index) => (
           <g
-            key={bottom}
+            key={capsule.bottom}
             className="animate-capsule-drop motion-reduce:animate-none"
             style={{ animationDelay: `${index * 120}ms` }}
           >
-            <g transform={`rotate(${tilt} ${x} ${y})`}>
-              <circle cx={x} cy={y} r={r} fill={top} />
-              <path
-                d={`M${x - r} ${y} A${r} ${r} 0 0 0 ${x + r} ${y} Z`}
-                fill={bottom}
-              />
-              <ellipse
-                cx={x - r * 0.4}
-                cy={y - r * 0.57}
-                rx={r * 0.21}
-                ry={r * 0.095}
-                fill="#fff"
-                transform={`rotate(-32 ${x - r * 0.4} ${y - r * 0.57})`}
-              />
-            </g>
+            <CapsuleShape {...capsule} />
           </g>
         ))}
       </svg>
