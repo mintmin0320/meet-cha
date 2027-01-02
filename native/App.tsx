@@ -35,6 +35,9 @@ import {
   whereToReopen,
 } from "./src/webAddress"
 
+/** 다시 띄우고 이 안에 또 내려가면 그 화면이 문제다. 되풀이하지 않고 알린다 */
+const UNLOADED_AGAIN_MS = 10_000
+
 /**
  * 앱 전체가 웹뷰 하나다. 앱이 직접 하는 일은 여덟뿐이다:
  * 화면을 기기의 안전한 영역 안에 두고, 뒤로 쓸면 웹의 앞 화면으로 가고,
@@ -55,6 +58,7 @@ export default function App() {
   const shown = useRef<string | null>(null)
   /** 뒤에 있는 동안 iOS 가 웹 화면을 내렸다. 앞으로 오면 다시 띄운다 */
   const unloaded = useRef(false)
+  const reopenedAt = useRef(0)
   const relay = useRef<LocationRelay | null>(null)
   relay.current ??= createLocationRelay({
     ask: askLocation,
@@ -80,6 +84,7 @@ export default function App() {
   /** 웹뷰를 새로 띄워 보던 화면을 다시 연다 */
   const reopen = useCallback(() => {
     unloaded.current = false
+    reopenedAt.current = Date.now()
     setFailed(false)
     setAttempt((before) => ({
       count: before.count + 1,
@@ -169,8 +174,10 @@ export default function App() {
             onContentProcessDidTerminate={() => {
               relay.current?.stop()
               permission.current?.stop()
-              if (AppState.currentState === "active") reopen()
-              else unloaded.current = true
+              if (AppState.currentState !== "active") unloaded.current = true
+              else if (Date.now() - reopenedAt.current < UNLOADED_AGAIN_MS)
+                setFailed(true)
+              else reopen()
             }}
             onError={() => {
               // 화면이 사라진다. 위치를 받을 쪽이 없으니 추적도 닫는다.
