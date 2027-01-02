@@ -30,7 +30,9 @@ export function RouteCard({ route, isSelected }: RouteCardProps) {
         )}
         <p className="text-2xl font-bold text-ink">
           {hours !== 0 && (
-            <span className="whitespace-nowrap">{hours}시간 </span>
+            <>
+              <span className="whitespace-nowrap">{hours}시간</span>{" "}
+            </>
           )}
           <span className="whitespace-nowrap">{minutes}분</span>
         </p>

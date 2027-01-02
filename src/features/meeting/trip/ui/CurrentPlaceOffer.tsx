@@ -17,7 +17,7 @@ export function CurrentPlaceOffer({
     <div className="flex items-center gap-[12px] py-[10px] pl-[34px]">
       <div className="min-w-0 flex-1">
         <p className="text-sm text-muted">지금 계신 곳</p>
-        <p className="break-keep text-ink">{label}</p>
+        <p className="break-keep text-ink [overflow-wrap:anywhere]">{label}</p>
         {rough && (
           <p className="text-sm text-orange01">
             위치가 정확하지 않을 수 있어요

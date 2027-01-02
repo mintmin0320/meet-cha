@@ -70,7 +70,7 @@ const config: Config = {
         },
         // 첫 화면의 캡슐이 위에서 떨어져 한 번 튄다.
         capsuleDrop: {
-          "0%": { transform: "translateY(-1600px)" },
+          "0%": { transform: "translateY(-3600px)" },
           "60%": { transform: "translateY(0)" },
           "78%": { transform: "translateY(-70px)" },
           "100%": { transform: "translateY(0)" },
