@@ -1,3 +1,4 @@
+import type { Metadata } from "next"
 import { notFound, redirect } from "next/navigation"
 
 import {
@@ -6,6 +7,8 @@ import {
 } from "@/features/meeting/liveTrip/liveTrip"
 import { ArrivalScreen } from "@/features/meeting/liveTrip/ui/ArrivalScreen"
 import { MEETING_CAPACITY } from "@/features/meeting/meeting"
+import { meetingStore } from "@/features/meeting/meetingStore"
+import { invitePreview, readInvite } from "@/features/meeting/trip/invite"
 import {
   tripDrawView,
   tripStep,
@@ -17,6 +20,15 @@ import { MeetingRoom } from "@/features/meeting/proposal/ui/MeetingRoom"
 import { DrawForm } from "@/features/meeting/trip/ui/DrawForm"
 import { TripDrawRoom } from "@/features/meeting/trip/ui/TripDrawRoom"
 import { AutoRefresh } from "@/shared/ui/AutoRefresh"
+
+/** 초대 링크를 메신저에 붙이면 뜨는 제목과 설명. 그림은 옆의 `opengraph-image` 가 그린다. */
+export async function generateMetadata({
+  params,
+}: PageProps<"/m/[meetingId]">): Promise<Metadata> {
+  const { meetingId } = await params
+  const invite = readInvite(await meetingStore.find(meetingId))
+  return invite ? invitePreview(invite) : {}
+}
 
 /**
  * 초대 링크가 가리키는 곳. 누가 열었느냐에 따라 보여 줄 것이 갈린다.
