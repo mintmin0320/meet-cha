@@ -1,3 +1,5 @@
+import { rowActionStyle } from "./LocationField"
+
 type CurrentPlaceOfferProps = {
   label: string
   /** 위치가 정확하지 않을 수 있다 */
@@ -12,21 +14,17 @@ export function CurrentPlaceOffer({
   onStartHere,
 }: CurrentPlaceOfferProps) {
   return (
-    <div className="flex items-center gap-[12px] rounded-lg border border-blue02 p-[12px]">
+    <div className="flex items-center gap-[12px] py-[10px] pl-[34px]">
       <div className="min-w-0 flex-1">
         <p className="text-sm text-muted">지금 계신 곳</p>
-        <p className="truncate text-sm text-ink">{label}</p>
+        <p className="break-keep text-ink">{label}</p>
         {rough && (
           <p className="text-sm text-orange01">
             위치가 정확하지 않을 수 있어요
           </p>
         )}
       </div>
-      <button
-        type="button"
-        className="shrink-0 rounded-md bg-blue02 px-[12px] py-[8px] text-sm font-bold text-blue01"
-        onClick={onStartHere}
-      >
+      <button type="button" className={rowActionStyle} onClick={onStartHere}>
         여기서 출발
       </button>
     </div>

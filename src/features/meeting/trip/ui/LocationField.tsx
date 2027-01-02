@@ -1,54 +1,50 @@
-import { Search } from "lucide-react"
-import type { ReactNode } from "react"
+import type { LucideIcon } from "lucide-react"
 
 import { cn } from "@/shared/lib/cn"
 
 type LocationFieldProps = {
-  /** 칸 위에 붙는 설명 */
-  children: ReactNode
+  icon: LucideIcon
+  /** 무엇을 정하는 칸인가 */
+  name: string
   value: string | null
-  placeholder?: string
-  /** 주면 눌러서 주소를 찾는 칸이 되고, 안 주면 보여 주기만 한다. */
-  onSearch?: () => void
+  placeholder: string
+  onSearch: () => void
 }
 
-/** 장소 한 칸. 직접 적지 않고 주소 검색으로만 채운다. */
+/** 장소 한 줄. 직접 적지 않고, 누르면 주소를 찾는다. */
 export function LocationField({
-  children,
+  icon: Icon,
+  name,
   value,
   placeholder,
   onSearch,
 }: LocationFieldProps) {
-  const boxStyle = cn(
-    value ? "bg-blue02" : "bg-ground",
-    "flex w-full items-center gap-[16px] rounded-lg p-[16px] text-left",
-  )
-  const text = (
-    <span
-      className={cn("w-full truncate font-normal", {
-        "text-ink": value,
-        "text-muted": !value,
-      })}
-    >
-      {value ?? placeholder}
-    </span>
-  )
-
   return (
-    <div className="flex flex-col gap-[12px]">
-      <p className="font-bold leading-[22.4px] tracking-[0.08px]">{children}</p>
-      {onSearch ? (
-        <button type="button" className={boxStyle} onClick={onSearch}>
-          {text}
-          <Search
-            size={22}
-            aria-label="주소 검색"
-            className="shrink-0 text-blue01"
-          />
-        </button>
-      ) : (
-        <div className={boxStyle}>{text}</div>
-      )}
-    </div>
+    <button
+      type="button"
+      className="flex min-h-[72px] w-full items-center gap-[12px] py-[10px] text-left"
+      onClick={onSearch}
+    >
+      <Icon size={22} aria-hidden className="shrink-0 text-blue01" />
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm text-muted">{name}</span>
+        <span
+          className={cn(
+            "block break-keep",
+            value ? "font-semibold text-ink" : "text-muted",
+          )}
+        >
+          {value ?? placeholder}
+        </span>
+      </span>
+      <span className="sr-only">주소 검색</span>
+      <span aria-hidden className={rowActionStyle}>
+        {value ? "바꾸기" : "찾기"}
+      </span>
+    </button>
   )
 }
+
+/** 줄 끝에 두는 작은 행동. 누르는 자리는 44px 를 지킨다. */
+export const rowActionStyle =
+  "flex h-[44px] shrink-0 items-center rounded-md bg-blue02 px-[14px] text-sm font-semibold text-blue01"

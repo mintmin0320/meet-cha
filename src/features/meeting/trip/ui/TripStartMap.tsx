@@ -44,7 +44,7 @@ export function TripStartMap({ spot, ask, onAsk }: TripStartMapProps) {
 
   return (
     // 낮은 화면에서는 입력 칸에 자리를 내준다.
-    <div className="relative h-[min(200px,24dvh)] w-full overflow-hidden rounded-lg">
+    <div className="relative h-[min(200px,24dvh)] w-full overflow-hidden rounded-2xl">
       <MapView
         firstView={FIRST_VIEW}
         marks={marks}

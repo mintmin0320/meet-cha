@@ -410,7 +410,7 @@ async function prepareMeeting(traveler, made) {
   made.push(meetingId)
 
   await traveler.locator("ul > li button[aria-pressed]").first().click()
-  await traveler.getByRole("button", { name: "여정 계산하기" }).click()
+  await traveler.getByRole("button", { name: "이 길로 갈게요" }).click()
   await traveler.waitForURL(/route-result/, { timeout: 20000 })
   await traveler.getByRole("link", { name: "뽑기 만들기" }).click()
   await traveler.waitForURL(/gacha-create$/, { timeout: 20000 })

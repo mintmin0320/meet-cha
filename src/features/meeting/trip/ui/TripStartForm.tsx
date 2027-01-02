@@ -1,5 +1,6 @@
 "use client"
 
+import { LocateFixed, MapPin } from "lucide-react"
 import Image from "next/image"
 import { useActionState, useState } from "react"
 
@@ -96,7 +97,7 @@ export function TripStartForm() {
       {pending && <RouteSearching />}
       {/* 보내는 중에도 폼은 남겨 둔다. 떼어 내면 보내던 요청이 갈 곳을 잃는다. */}
       <form action={formAction} className={cn({ hidden: pending })}>
-        <div className="mt-[24px]">
+        <div className="mt-[16px]">
           <TripStartMap
             spot={
               places.spot ? (located[places.spot.roadAddress] ?? null) : null
@@ -105,16 +106,16 @@ export function TripStartForm() {
             onAsk={lookAt}
           />
         </div>
-        {/* 아래 여백은 바닥에 붙은 버튼의 자리다. 낮은 화면에서 끝까지 내리면 만날 곳 칸이 버튼 위로 올라온다. */}
-        <div className="mt-[28px] flex flex-col gap-[36px] pb-[96px]">
-          <div className="flex flex-col gap-[12px]">
+        {/* 아래 여백은 바닥에 붙은 버튼의 자리다. */}
+        <div className="pb-[96px] pt-[16px]">
+          <div className="rounded-2xl bg-white px-[16px] py-[4px]">
             <LocationField
+              icon={LocateFixed}
+              name={startsFromHere ? "출발 · 지금 계신 곳" : "출발"}
               value={places.departure?.label ?? null}
               placeholder="출발지 입력하기"
               onSearch={() => setSearching("departure")}
-            >
-              <span className="text-blue01">나</span>는 여기서 출발해요
-            </LocationField>
+            />
             {here.status === "found" && !startsFromHere && (
               <CurrentPlaceOffer
                 label={here.place.label}
@@ -125,14 +126,15 @@ export function TripStartForm() {
                 }}
               />
             )}
+            <div className="ml-[34px] h-px bg-line" />
+            <LocationField
+              icon={MapPin}
+              name="만날 곳"
+              value={places.spot?.label ?? null}
+              placeholder="만날 곳 입력하기"
+              onSearch={() => setSearching("spot")}
+            />
           </div>
-          <LocationField
-            value={places.spot?.label ?? null}
-            placeholder="만날 곳 입력하기"
-            onSearch={() => setSearching("spot")}
-          >
-            <span className="text-blue01">친구</span>를 만나는 곳은 여기예요
-          </LocationField>
         </div>
 
         <input

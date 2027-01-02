@@ -118,8 +118,8 @@ try {
   await routes.first().click()
   await checkPressedOnce(
     traveler,
-    traveler.getByRole("button", { name: "여정 계산하기" }),
-    "여정 계산하기",
+    traveler.getByRole("button", { name: "이 길로 갈게요" }),
+    "이 길로 갈게요",
   )
   await traveler.waitForURL(/route-result/, { timeout: 20000 })
   await checkPressedOnce(
@@ -239,7 +239,9 @@ try {
   )
 
   await latecomer.goto(`${BASE}/address-search`)
-  await latecomer.getByText("이번 만남 장소는").waitFor({ timeout: 15000 })
+  await latecomer
+    .getByText("이번 고생은 어디까지인가요?")
+    .waitFor({ timeout: 15000 })
   check(
     "자리가 없는 브라우저의 시작 화면에는 「진행 중인 약속」이 없다",
     (await latecomer.locator("[data-ongoing]").count()) === 0,
