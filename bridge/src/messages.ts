@@ -30,6 +30,10 @@ export type WebMessage =
   | { type: "location.watch" }
   /** 위치를 쓰는 화면이 하나도 없다. 추적을 닫아 달라 */
   | { type: "location.unwatch" }
+  /** 가는 중이다. 화면이 꺼진 동안 이 약속의 위치를 올릴 표를 가지고 있어 달라 — 먼저 준 것은 버린다 */
+  | { type: "reportTicket.keep"; meetingId: string; ticket: string }
+  /** 그 약속의 가는 중이 끝났다. 표를 지워 달라 */
+  | { type: "reportTicket.drop"; meetingId: string }
 
 /** 앱이 웹에 보내는 것. */
 export type NativeMessage = {
@@ -59,6 +63,11 @@ function parse(raw: unknown): Record<string, unknown> | null {
   }
 }
 
+/** 약속 번호나 표로 쓸 수 있는 글자인가. 앱은 이 값으로 주소와 요청 머리말을 만든다. */
+function isToken(value: unknown): value is string {
+  return typeof value === "string" && /^[\w-]{1,128}$/.test(value)
+}
+
 /** 웹이 보낸 글자를 메시지로 읽는다. 모르는 것이면 null. */
 export function readWebMessage(raw: unknown): WebMessage | null {
   const value = parse(raw)
@@ -66,6 +75,13 @@ export function readWebMessage(raw: unknown): WebMessage | null {
 
   if (value.type === "location.watch") return { type: "location.watch" }
   if (value.type === "location.unwatch") return { type: "location.unwatch" }
+
+  const { meetingId, ticket } = value
+  if (!isToken(meetingId)) return null
+  if (value.type === "reportTicket.drop")
+    return { type: "reportTicket.drop", meetingId }
+  if (value.type === "reportTicket.keep" && isToken(ticket))
+    return { type: "reportTicket.keep", meetingId, ticket }
   return null
 }
 

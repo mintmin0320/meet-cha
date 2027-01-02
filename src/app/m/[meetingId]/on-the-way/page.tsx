@@ -6,6 +6,7 @@ import {
 } from "@/features/meeting/liveTrip/liveTrip"
 import { ArrivalScreen } from "@/features/meeting/liveTrip/ui/ArrivalScreen"
 import { LiveTripTracker } from "@/features/meeting/liveTrip/ui/LiveTripTracker"
+import { ReportTicketHandover } from "@/features/meeting/liveTrip/ui/ReportTicketHandover"
 import { StopSharingButton } from "@/features/meeting/liveTrip/ui/StopSharingButton"
 import { tripStepPath } from "@/features/meeting/trip/trip"
 import { readTravelerSeat } from "@/features/meeting/trip/tripAccess"
@@ -33,6 +34,7 @@ export default async function OnTheWayPage({
       >
         {/* 친구가 뽑으면 새로 고치지 않아도 결과가 보인다. */}
         <AutoRefresh />
+        <ReportTicketHandover meetingId={meetingId} onTheWay={false} />
         <p className="mt-[32px] break-keep text-[16px] leading-l text-muted">
           친구가 아직 뽑지 않았어요
         </p>
@@ -45,6 +47,7 @@ export default async function OnTheWayPage({
     <main className="flex h-dvh w-full flex-col bg-white px-[16px] pb-[10px] pt-[28px]">
       {/* 위치가 안 올라가는 동안(제자리, 권한 거절)에도 시간이 지나 끝난 것을 알아챈다. */}
       <AutoRefresh intervalSeconds={60} />
+      <ReportTicketHandover meetingId={meetingId} onTheWay />
       <FlowTitle>
         만날 곳으로 <br />
         <span className="text-blue01">가는 중</span>이에요

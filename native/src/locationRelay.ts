@@ -13,6 +13,12 @@ import type {
  *
  * 기기의 위치 기능을 받아서 쓰는 건 기기 없이도 이 순서를 시험하려는 것이다.
  */
+/** 웹이 보내는 것 가운데 위치에 대한 것 */
+export type LocationRequest = Extract<
+  WebMessage,
+  { type: "location.watch" | "location.unwatch" }
+>
+
 type RelayPort = {
   /** 권한을 묻는다. 이미 답했으면 창 없이 그 답이 온다 */
   ask(): Promise<"granted" | "denied">
@@ -24,7 +30,7 @@ type RelayPort = {
 }
 
 export type LocationRelay = {
-  receive(message: WebMessage): void
+  receive(message: LocationRequest): void
   /** 웹 화면이 통째로 다시 떴다. 묻던 쪽이 사라졌으니 닫는다 */
   stop(): void
 }

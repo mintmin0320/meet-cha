@@ -28,6 +28,30 @@ describe("웹이 앱에 보내는 메시지", () => {
     })
   })
 
+  it("올리기 표를 가지고 있어 달라, 지워 달라는 말은 건너가서 그대로 읽힌다", () => {
+    const keep = {
+      type: "reportTicket.keep",
+      meetingId: "abc234",
+      ticket: "a-b_C1",
+    } as const
+    const drop = { type: "reportTicket.drop", meetingId: "abc234" } as const
+
+    expect(readWebMessage(writeMessage(keep))).toEqual(keep)
+    expect(readWebMessage(writeMessage(drop))).toEqual(drop)
+  })
+
+  it("약속 번호나 표가 없거나, 주소와 머리말에 쓸 수 없는 글자가 섞였으면 버린다", () => {
+    for (const broken of [
+      { type: "reportTicket.keep", meetingId: "abc234" },
+      { type: "reportTicket.keep", ticket: "a-b_C1" },
+      { type: "reportTicket.keep", meetingId: "../x", ticket: "a-b_C1" },
+      { type: "reportTicket.keep", meetingId: "abc234", ticket: "a\nb" },
+      { type: "reportTicket.keep", meetingId: "abc234", ticket: "" },
+      { type: "reportTicket.drop" },
+    ])
+      expect(readWebMessage(JSON.stringify(broken))).toBeNull()
+  })
+
   it("모르는 메시지는 버린다 — 웹이 새 판이고 앱이 옛 판이어도 앱이 죽지 않는다", () => {
     expect(readWebMessage(JSON.stringify({ type: "steps.watch" }))).toBeNull()
   })

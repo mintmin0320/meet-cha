@@ -9,7 +9,7 @@ import {
 /**
  * 앱 껍데기와 말하는 다리. 웹이 앱 안에서 돌고 있을 때만 있다.
  *
- * **「앱 안인가」는 여기 한곳에서만 판정한다.** 화면은 묻지 않는다 — 다리가 필요한 기능(위치의 출처)이
+ * **「앱 안인가」는 여기 한곳에서만 판정한다.** 화면은 묻지 않는다 — 다리가 필요한 기능(위치의 출처, 올리기 표)이
  * 다리가 있는지 보고 갈아 끼운다.
  */
 export type NativeBridge = {
@@ -50,3 +50,8 @@ export function findNativeBridge(
     },
   }
 }
+
+/** 이 창의 다리. 앱 껍데기 안이면 있고, 브라우저와 서버에서는 null 이다. */
+export const nativeBridge = findNativeBridge(
+  typeof window === "undefined" ? undefined : window,
+)
