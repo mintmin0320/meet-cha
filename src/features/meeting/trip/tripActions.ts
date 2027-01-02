@@ -9,6 +9,11 @@ import {
   type Coordinates,
 } from "@/shared/location/coordinates"
 
+import {
+  askConsentIfMissing,
+  consentMissingError,
+} from "@/shared/privacy/privacyConsent"
+
 import { checkPrize, PRIZE_MAX_LENGTH, type PrizeCheck } from "../gacha/gacha"
 import { drawCapsule } from "../gacha/gachaDraw"
 import { checkPlaceAddress, type Place } from "../meeting"
@@ -71,6 +76,8 @@ function readDeparture(formData: FormData): Place | null {
 export async function describeCurrentPlace(
   input: unknown,
 ): Promise<PlaceName | null> {
+  if (await askConsentIfMissing()) return null
+
   const coordinates = readCoordinates(input)
   if (!coordinates) return null
 
@@ -83,6 +90,8 @@ export async function describeCurrentPlace(
  * **표시에만 쓴다** — 약속을 만들 때는 서버가 주소로 좌표를 다시 구하고, 브라우저가 보낸 좌표는 받지 않는다.
  */
 export async function locatePlace(input: unknown): Promise<Coordinates | null> {
+  if (await askConsentIfMissing()) return null
+
   const roadAddress = checkPlaceAddress(input)
   if (!roadAddress) return null
 
@@ -103,6 +112,9 @@ export type TripEndsResult =
 export async function locateTripEnds(
   formData: FormData,
 ): Promise<TripEndsResult> {
+  if (await askConsentIfMissing())
+    return { ok: false, error: consentMissingError }
+
   const departure = readDeparture(formData)
   const spot = readPlace(formData, "spot")
   if (!departure || !spot) return { ok: false, error: placesMissingError }
@@ -138,6 +150,8 @@ export async function startTrip(
   _previous: TripStepResult,
   formData: FormData,
 ): Promise<TripStepResult> {
+  if (await askConsentIfMissing()) return { error: consentMissingError }
+
   const departure = readDeparture(formData)
   const spot = readPlace(formData, "spot")
   if (!departure || !spot) return { error: placesMissingError }

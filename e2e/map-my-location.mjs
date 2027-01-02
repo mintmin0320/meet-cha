@@ -7,9 +7,9 @@
 import { chromium } from "playwright-core"
 
 import {
-  BASE,
   check,
   deleteMeeting,
+  openStart,
   pickAddress,
   report,
   stopped,
@@ -36,7 +36,7 @@ async function open({ blockMap = false, at = null } = {}) {
   if (blockMap)
     await context.route(/dapi\.kakao\.com\/v2\/maps/, (route) => route.abort())
   const page = await context.newPage()
-  await page.goto(`${BASE}/address-search`)
+  await openStart(page)
   return page
 }
 

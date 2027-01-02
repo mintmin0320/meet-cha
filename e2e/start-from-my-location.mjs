@@ -12,6 +12,7 @@ import {
   check,
   deleteMeeting,
   isNear,
+  openStart,
   pickAddress,
   readSaved,
   report,
@@ -24,7 +25,7 @@ const PARK = { longitude: 126.9345, latitude: 37.5285 }
 const browser = await chromium.launch({ channel: "chrome", headless: true })
 
 /** 위치를 허락한 브라우저. 오차를 바꿔 가며 연다. */
-async function openAt(accuracy) {
+async function openAt(accuracy, { agree = true } = {}) {
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
     locale: "ko-KR",
@@ -32,7 +33,19 @@ async function openAt(accuracy) {
     geolocation: { ...PARK, accuracy },
   })
   const page = await context.newPage()
-  await page.goto(`${BASE}/address-search`)
+  // 위치를 물었는지 센다
+  await page.addInitScript(() => {
+    const geolocation = navigator.geolocation
+    for (const name of ["watchPosition", "getCurrentPosition"]) {
+      const real = geolocation[name].bind(geolocation)
+      geolocation[name] = (...args) => {
+        window.locationAsked = (window.locationAsked ?? 0) + 1
+        return real(...args)
+      }
+    }
+  })
+  if (agree) await openStart(page)
+  else await page.goto(`${BASE}/address-search`)
   return page
 }
 
@@ -48,6 +61,36 @@ async function countMeetings() {
 let meetingId = null
 try {
   const before = await countMeetings()
+
+  // 개인정보 동의 스펙(docs/specs/privacy.md)
+  const visitor = await openAt(20, { agree: false })
+  const agree = visitor.getByRole("button", { name: /동의해요/ })
+  await agree.waitFor({ timeout: 20000 })
+  let asked = 0
+  visitor.on("request", (request) => {
+    if (request.method() === "POST") asked += 1
+  })
+  await visitor.waitForTimeout(3000)
+  check(
+    "동의하기 전에는 입력 칸이 없고 위치를 내보내지 않는다",
+    asked === 0 &&
+      (await visitor.evaluate(() => window.locationAsked ?? 0)) === 0 &&
+      (await departureField(visitor).count()) === 0,
+    `보낸 요청 ${asked}`,
+  )
+  await visitor.getByRole("link", { name: "개인정보 처리방침" }).click()
+  await visitor.waitForURL(/\/privacy$/, { timeout: 20000 })
+  check(
+    "동의하기 전에 처리방침을 읽을 수 있고 문의할 메일이 있다",
+    await visitor.locator('a[href^="mailto:"]').isVisible(),
+  )
+  await visitor.getByRole("link", { name: "처음으로" }).click()
+  await agree.click()
+  await departureField(visitor).waitFor({ timeout: 20000 })
+  await visitor.reload()
+  await departureField(visitor).waitFor({ timeout: 20000 })
+  check("한 번 동의하면 다시 묻지 않는다", (await agree.count()) === 0)
+  await visitor.context().close()
 
   const traveler = await openAt(20)
   await startHere(traveler).waitFor({ timeout: 20000 })
@@ -86,6 +129,24 @@ try {
   // 다시 지금 있는 곳으로 — 출발 지점의 주소는 치지 않은 채로 간다
   await startHere(traveler).click()
   await pickAddress(traveler, "만날 곳 입력하기", "강남대로 396")
+
+  // 개인정보 동의 스펙(docs/specs/privacy.md) — 화면을 연 뒤 동의가 사라졌으면 서버가 받지 않는다
+  const beforeRefusal = await countMeetings()
+  await traveler.context().clearCookies({ name: "meetcha_privacy" })
+  await traveler.getByRole("button", { name: "경로 알아보기" }).click()
+  const askAgain = traveler.getByRole("button", { name: /동의해요/ })
+  const refused = await askAgain
+    .waitFor({ timeout: 20000 })
+    .then(() => true)
+    .catch(() => false)
+  check(
+    "열어 둔 사이 동의가 사라졌으면 약속을 만들지 않고 다시 묻는다",
+    refused && (await countMeetings()) === beforeRefusal,
+  )
+  await askAgain.click()
+  await startHere(traveler).click()
+  await pickAddress(traveler, "만날 곳 입력하기", "강남대로 396")
+
   await traveler.getByRole("button", { name: "경로 알아보기" }).click()
   await traveler.waitForURL(/\/m\/[^/]+\/route-choice/, { timeout: 40000 })
   meetingId = traveler.url().match(/\/m\/([^/]+)\//)[1]
