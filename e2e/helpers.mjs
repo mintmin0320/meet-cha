@@ -56,6 +56,107 @@ export function isNear(coordinates, longitude, latitude) {
   )
 }
 
+const WAITING_MARK = "waiting-shown:"
+const SUBMIT_MARK = "form-submitted"
+
+/** 폼이 보낸 서버 액션인가. 위치 올리기도 서버 액션이지만 폼이 아니라 섞이지 않는다. */
+function isFormAction(request) {
+  const headers = request.headers()
+  return (
+    "next-action" in headers &&
+    (headers["content-type"] ?? "").startsWith("multipart/form-data")
+  )
+}
+
+/**
+ * 서버의 답을 붙잡아 둔 채 누르고 또 누른다. 기다리는 표시가 0.3초 안에 뜨는지,
+ * 요청이 한 번만 가는지를 본다. 확인이 끝나면 붙잡은 답을 놓아준다.
+ * `isRequest` 는 이 버튼이 보내는 요청인지 가린다 — 안 주면 폼이 보낸 서버 액션이다.
+ */
+export async function checkPressedOnce(
+  page,
+  button,
+  name,
+  isRequest = isFormAction,
+) {
+  let sent = 0
+  let shownAfter = null
+  let submitted = 0
+  const listen = (message) => {
+    if (message.text().startsWith(WAITING_MARK))
+      shownAfter = Number(message.text().slice(WAITING_MARK.length))
+    if (message.text() === SUBMIT_MARK) submitted += 1
+  }
+  page.on("console", listen)
+  let release
+  const released = new Promise((resolve) => (release = resolve))
+  const hold = async (route) => {
+    const request = route.request()
+    // 누르기 전에 미리 받아 두는 요청은 세지 않는다.
+    if (!("next-router-prefetch" in request.headers()) && isRequest(request)) {
+      sent += 1
+      await released
+    }
+    await route.continue().catch(() => {})
+  }
+  await page.route("**/m/**", hold)
+  try {
+    await button.waitFor()
+    const box = await button.boundingBox()
+    const press = () =>
+      page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+
+    // 페이지를 통째로 옮기는 동안에는 밖에서 화면을 물을 수 없다. 안에서 재어 알리게 한다.
+    await page.evaluate(
+      ([waitingMark, submitMark]) => {
+        // 화면을 옮겨도 문서는 그대로라, 앞선 확인이 달아 둔 것을 걷지 않으면 겹쳐 센다.
+        window.stopPressWatch?.abort()
+        window.stopPressWatch = new AbortController()
+        const { signal } = window.stopPressWatch
+        let pressedAt = null
+        const tell = () => {
+          if (pressedAt === null || !document.querySelector("[data-waiting]"))
+            return
+          observer.disconnect()
+          console.debug(
+            `${waitingMark}${Math.round(performance.now() - pressedAt)}`,
+          )
+        }
+        const observer = new MutationObserver(tell)
+        observer.observe(document.body, { childList: true, subtree: true })
+        document.addEventListener(
+          "click",
+          () => (pressedAt ??= performance.now()),
+          { capture: true, signal },
+        )
+        // 첫 답이 화면을 옮기면 밀린 요청은 버려져 요청 수로는 안 보인다. 폼이 제출된 횟수를 따로 센다.
+        document.addEventListener("submit", () => console.debug(submitMark), {
+          capture: true,
+          signal,
+        })
+      },
+      [WAITING_MARK, SUBMIT_MARK],
+    )
+
+    await press()
+    await press()
+    await press()
+    await page.waitForTimeout(500)
+    // 서버 액션은 앞의 것이 끝나야 다음이 나간다. 놓아준 뒤에도 더 가는 것이 없는지 센다.
+    release()
+    await page.waitForTimeout(2000)
+    check(
+      `「${name}」을 누르면 0.3초 안에 기다리는 표시가 보이고, 다시 눌러도 요청은 한 번만 간다`,
+      shownAfter !== null && shownAfter <= 300 && sent === 1 && submitted <= 1,
+      `표시: ${shownAfter === null ? "없음" : `${shownAfter}ms`}, 요청: ${sent}번, 제출: ${submitted}번`,
+    )
+  } finally {
+    release()
+    page.off("console", listen)
+    await page.unroute("**/m/**", hold)
+  }
+}
+
 export async function deleteMeeting(meetingId) {
   const { SUPABASE_URL, SUPABASE_SECRET_KEY } = process.env
   if (!SUPABASE_URL || !SUPABASE_SECRET_KEY) {

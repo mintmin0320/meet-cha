@@ -4,7 +4,8 @@ import Image from "next/image"
 import { useActionState, useState } from "react"
 
 import { cn } from "@/shared/lib/cn"
-import { Button, pinnedToBottom } from "@/shared/ui/Button"
+import { pinnedToBottom } from "@/shared/ui/Button"
+import { SubmitButton } from "@/shared/ui/SubmitButton"
 
 import { NOTE_MAX_LENGTH, type TripStepResult } from "../trip"
 import { saveNote } from "../tripActions"
@@ -23,7 +24,7 @@ const rowStyle =
 
 /** 링크를 받을 사람에게 남길 한마디. 미리 적어 둔 것에서 고르거나 직접 적는다 — 둘 중 하나만. */
 export function NoteStep({ meetingId }: NoteStepProps) {
-  const [result, formAction, pending] = useActionState(saveNote, initialResult)
+  const [result, formAction] = useActionState(saveNote, initialResult)
   const [presetIndex, setPresetIndex] = useState<number | null>(null)
   const [writing, setWriting] = useState(false)
   const [custom, setCustom] = useState("")
@@ -109,14 +110,13 @@ export function NoteStep({ meetingId }: NoteStepProps) {
         )}
       </ul>
 
-      <Button
-        type="submit"
+      <SubmitButton
         theme="blue"
         className={pinnedToBottom}
-        disabled={note.trim() === "" || pending}
+        disabled={note.trim() === ""}
       >
         메시지 선택
-      </Button>
+      </SubmitButton>
     </form>
   )
 }

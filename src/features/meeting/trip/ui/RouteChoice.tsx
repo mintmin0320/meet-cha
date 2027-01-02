@@ -2,7 +2,8 @@
 
 import { useActionState, useState } from "react"
 
-import { Button, pinnedToBottom } from "@/shared/ui/Button"
+import { pinnedToBottom } from "@/shared/ui/Button"
+import { SubmitButton } from "@/shared/ui/SubmitButton"
 
 import type { Route, TripStepResult } from "../trip"
 import { chooseRoute } from "../tripActions"
@@ -25,10 +26,7 @@ export function RouteChoice({
   routes,
   selectedRouteId,
 }: RouteChoiceProps) {
-  const [result, formAction, pending] = useActionState(
-    chooseRoute,
-    initialResult,
-  )
+  const [result, formAction] = useActionState(chooseRoute, initialResult)
   const [routeId, setRouteId] = useState(selectedRouteId)
 
   useErrorToast(result)
@@ -53,14 +51,13 @@ export function RouteChoice({
         ))}
       </ul>
 
-      <Button
-        type="submit"
+      <SubmitButton
         theme="blue"
         className={pinnedToBottom}
-        disabled={routeId === null || pending}
+        disabled={routeId === null}
       >
         여정 계산하기
-      </Button>
+      </SubmitButton>
     </form>
   )
 }
