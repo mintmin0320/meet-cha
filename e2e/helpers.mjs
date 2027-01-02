@@ -220,6 +220,8 @@ export async function roomAboveButton(page, buttonText, above, text) {
         (each) => each.textContent.trim() === buttonText,
       )
       const targets = [...document.querySelectorAll(above)]
+      if (!button || targets.length === 0)
+        throw new Error(`잴 것이 화면에 없다: ${buttonText} · ${above}`)
       const before = targets.map((each) => each.textContent)
       if (text) for (const each of targets) each.textContent = text
       const lowest = Math.max(

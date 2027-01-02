@@ -6,15 +6,18 @@ import { useEffect } from "react"
 import { distanceMeters, type Coordinates } from "@/shared/location/coordinates"
 import { locationStore, useLocation } from "@/shared/location/useLocation"
 
-import { formatDistance } from "../liveTrip"
+import { Receipt } from "../../trip/ui/Receipt"
 import { reportLocation } from "../liveTripActions"
 import { createLocationReporter } from "../locationReporter"
 
 import { BackgroundPermissionNotice } from "./BackgroundPermissionNotice"
+import { DistanceHeadline } from "./DistanceHeadline"
 import { LiveTripMap } from "./LiveTripMap"
 
 type LiveTripTrackerProps = {
   meetingId: string
+  /** 만날 곳의 주소. 위치를 모르는 동안에도 어디로 가는지 보인다 */
+  spotLabel: string
   /** 만날 곳의 좌표. 남은 거리를 기기에서 계산한다 */
   spot: Coordinates | null
 }
@@ -29,7 +32,11 @@ const waitingCopy = {
  * 가는 중인 사람의 화면에 떠 있는 동안 내 위치를 서버로 올리고, 지도 위 내 위치와 만날 곳, 남은 거리를 보여 준다.
  * 화면을 끄거나 다른 앱으로 가면 여기서는 멈춘다(웹의 한계) — 앱이면 그동안 앱이 올린다. 돌아오면 이어서 올린다.
  */
-export function LiveTripTracker({ meetingId, spot }: LiveTripTrackerProps) {
+export function LiveTripTracker({
+  meetingId,
+  spotLabel,
+  spot,
+}: LiveTripTrackerProps) {
   const location = useLocation()
   const router = useRouter()
 
@@ -70,34 +77,31 @@ export function LiveTripTracker({ meetingId, spot }: LiveTripTrackerProps) {
 
   return (
     <>
-      {location.permission !== "granted" ? (
-        <p role="status" className="mt-[28px] break-keep text-base text-muted">
-          {waitingCopy[location.permission]}
-        </p>
-      ) : (
-        <p role="status" className="mt-[28px] text-base text-ink">
-          남은 거리{" "}
-          {remaining === null ? (
-            "를 알 수 없어요"
-          ) : (
-            <span
-              data-remaining-meters={Math.round(remaining)}
-              className="text-[32px] font-bold text-blue01"
-            >
-              {formatDistance(remaining)}
-            </span>
-          )}
-        </p>
-      )}
+      <DistanceHeadline
+        title="고생하는 중이에요"
+        meters={remaining}
+        unknown={
+          location.permission === "granted"
+            ? "남은 거리를 알 수 없어요"
+            : waitingCopy[location.permission]
+        }
+      >
+        {remaining !== null && <p>만날 곳까지 남은 직선 거리</p>}
+        <p>{spotLabel}</p>
+      </DistanceHeadline>
       {/* 위치를 아직 모르거나 권한을 거절했어도 만날 곳은 지도에 보인다. */}
       {spot && (
-        <LiveTripMap
-          traveler={me}
-          spot={spot}
-          travelerName="내 위치"
-          whenTravelerMissing="wait"
-          className="mt-[16px] h-[min(300px,38dvh)]"
-        />
+        <div className="mt-[20px]">
+          <Receipt>
+            <LiveTripMap
+              traveler={me}
+              spot={spot}
+              travelerName="내 위치"
+              whenTravelerMissing="wait"
+              className="h-[min(380px,38dvh)]"
+            />
+          </Receipt>
+        </div>
       )}
       {/* 「앱을 쓰는 동안」을 허락받아야 「항상」을 물을 수 있다. */}
       {location.permission === "granted" && <BackgroundPermissionNotice />}

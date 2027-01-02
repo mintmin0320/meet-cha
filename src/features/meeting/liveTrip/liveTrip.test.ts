@@ -6,7 +6,7 @@ import {
   checkDepart,
   elapsedMinutes,
   expireIfOverdue,
-  formatDistance,
+  splitDistance,
   formatElapsed,
   liveTripPath,
   liveTripPhase,
@@ -315,11 +315,11 @@ describe("남은 거리", () => {
   })
 
   it("1km 안쪽은 10m 단위로, 그 밖은 0.1km 단위로 적는다", () => {
-    expect(formatDistance(347)).toBe("350m")
-    expect(formatDistance(4)).toBe("0m")
-    expect(formatDistance(996)).toBe("1.0km")
-    expect(formatDistance(1234)).toBe("1.2km")
-    expect(formatDistance(8712)).toBe("8.7km")
+    expect(splitDistance(347)).toEqual({ value: "350", unit: "m" })
+    expect(splitDistance(4)).toEqual({ value: "0", unit: "m" })
+    expect(splitDistance(996)).toEqual({ value: "1.0", unit: "km" })
+    expect(splitDistance(1234)).toEqual({ value: "1.2", unit: "km" })
+    expect(splitDistance(8712)).toEqual({ value: "8.7", unit: "km" })
   })
 })
 

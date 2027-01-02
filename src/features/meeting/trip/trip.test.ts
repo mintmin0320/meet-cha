@@ -7,6 +7,7 @@ import {
   checkNote,
   markBestRoute,
   selectedRoute,
+  shortPlaceName,
   tripDrawView,
   tripStep,
   tripStepPath,
@@ -164,6 +165,7 @@ describe("받는 사람이 보는 것", () => {
       draw: null,
       live: "before",
       remainingMeters: null,
+      spotName: null,
       spot: null,
       travelerAt: null,
       staleMinutes: null,
@@ -227,6 +229,27 @@ describe("받는 사람이 보는 것", () => {
         now,
       )?.live,
     ).toBe("ended")
+  })
+
+  it("만날 곳의 이름과 좌표는 가는 중일 때만 나간다", () => {
+    const view = (endedAt: string | null) =>
+      tripDrawView(
+        {
+          ...meetingWith(prized, "딱 기다려"),
+          liveTrip: {
+            departedAt: "t5",
+            endedAt,
+            endReason: endedAt ? "stopped" : null,
+            location: null,
+            origin: null,
+          },
+        },
+        now,
+      )
+
+    expect(view(null)?.spotName).toBeTruthy()
+    expect(view("t6")?.spotName).toBeNull()
+    expect(view("t6")?.spot).toBeNull()
   })
 
   it("출발한 때와 끝난 때는 받는 사람에게 실리지 않는다", () => {
@@ -355,6 +378,7 @@ describe("받는 사람이 보는 것", () => {
       expect(tripDrawView(over, now)).toMatchObject({
         live: "ended",
         remainingMeters: null,
+        spotName: null,
         spot: null,
         travelerAt: null,
         staleMinutes: null,
@@ -366,5 +390,17 @@ describe("받는 사람이 보는 것", () => {
     expect(
       tripDrawView({ ...meetingWith(prized, null), trip: null }, now),
     ).toBeNull()
+  })
+})
+
+describe("shortPlaceName", () => {
+  it("주소 끝의 괄호 안이 있으면 그것을, 없으면 주소를 그대로 쓴다", () => {
+    expect(shortPlaceName("서울 강남구 강남대로 396 (강남역)")).toBe("강남역")
+    expect(shortPlaceName("서울 선릉로 221 (역삼동, 래미안(1단지))")).toBe(
+      "역삼동, 래미안(1단지)",
+    )
+    expect(shortPlaceName("서울 강남구 강남대로 396")).toBe(
+      "서울 강남구 강남대로 396",
+    )
   })
 })

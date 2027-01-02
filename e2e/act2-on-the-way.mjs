@@ -18,6 +18,7 @@ import {
   isNear,
   pickAddress,
   readSaved,
+  roomAboveButton,
   report,
   stopped,
 } from "./helpers.mjs"
@@ -606,11 +607,11 @@ async function checkArrival(made, otherTicket) {
   )
   check(
     "뽑기 전에 출발해 도착하면 받는 사람의 도착 화면이 결과 대신 뽑기를 권한다",
-    (await receiver.getByText("이제 뽑아 볼까요?").isVisible()) &&
+    (await receiver.getByText("뽑아 볼까요?").isVisible()) &&
       (await receiver
         .getByRole("button", { name: "뽑아서 갚기" })
         .isVisible()) &&
-      !(await receiver.getByText("뽑기 결과").isVisible()),
+      !(await receiver.locator("[data-drawn-prize]").isVisible()),
   )
   check(
     "가는 사람의 도착 화면은 아직 안 뽑혔다고 알린다",
@@ -677,14 +678,14 @@ async function checkArrival(made, otherTicket) {
     receiver.getByRole("button", { name: "뽑아서 갚기" }),
     "뽑아서 갚기",
   )
-  await receiver.getByText("뽑기 결과").waitFor({ timeout: 30000 })
+  await receiver.locator("[data-drawn-prize]").waitFor({ timeout: 30000 })
   await onlooker
-    .getByText("뽑기 결과")
+    .locator("[data-drawn-prize]")
     .waitFor({ timeout: 20000 })
     .catch(() => {})
   check(
     "도착한 뒤에 누가 뽑으면, 도착 화면을 보고 있던 다른 사람에게도 결과가 저절로 뜬다",
-    (await onlooker.getByText("뽑기 결과").isVisible()) &&
+    (await onlooker.locator("[data-drawn-prize]").isVisible()) &&
       !(await onlooker
         .getByRole("button", { name: "뽑아서 갚기" })
         .isVisible()),
@@ -696,7 +697,7 @@ async function checkArrival(made, otherTicket) {
     receiverResult.includes(prize),
   )
   await traveler
-    .getByText("뽑기 결과")
+    .locator("[data-drawn-prize]")
     .waitFor({ timeout: 20000 })
     .catch(() => {})
   const travelerResult = await traveler.locator("main").innerText()
@@ -704,9 +705,9 @@ async function checkArrival(made, otherTicket) {
     "뽑은 뒤에는 두 도착 화면에 걸린 시간과 뽑기 결과가 뜬다 — 가는 사람 화면은 새로 고치지 않아도",
     Boolean(drawn) &&
       (await receiver.locator('[data-live="arrived"]').isVisible()) &&
-      receiverResult.includes("뽑기 결과") &&
-      receiverResult.includes("걸린 시간") &&
-      travelerResult.includes("뽑기 결과") &&
+      receiverResult.includes("갚을 것") &&
+      receiverResult.includes("걸렸어요") &&
+      travelerResult.includes("친구가 갚을 것") &&
       travelerResult.includes(drawn) &&
       travelerResult.includes("걸린 시간"),
     drawn,
@@ -900,6 +901,12 @@ try {
     "가는 사람은 가는 중 화면에서 만날 곳까지 남은 거리를 본다",
     travelerFar !== null && travelerFar > 7000 && travelerFar < 10000,
     `${travelerFar}m`,
+  )
+  const stopRoom = await roomAboveButton(traveler, "공유 끄기", "[data-map]")
+  check(
+    "짧은 화면에서도 「공유 끄기」가 지도를 덮지 않는다",
+    stopRoom >= 0,
+    `사이 ${Math.round(stopRoom)}px`,
   )
   const receiverFar = await waitRemaining(receiver, (meters) => meters > 0)
   check(

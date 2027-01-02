@@ -5,7 +5,7 @@ import {
   liveTripPath,
   liveTripPhase,
 } from "@/features/meeting/liveTrip/liveTrip"
-import { ArrivalScreen } from "@/features/meeting/liveTrip/ui/ArrivalScreen"
+import { FriendArrival } from "@/features/meeting/liveTrip/ui/FriendArrival"
 import { MEETING_CAPACITY } from "@/features/meeting/meeting"
 import { meetingStore } from "@/features/meeting/meetingStore"
 import { invitePreview, readInvite } from "@/features/meeting/trip/invite"
@@ -17,7 +17,6 @@ import {
 import { readMeetingAndSeat } from "@/features/meeting/trip/tripAccess"
 import { JoinGate } from "@/features/meeting/ui/JoinGate"
 import { MeetingRoom } from "@/features/meeting/proposal/ui/MeetingRoom"
-import { DrawForm } from "@/features/meeting/trip/ui/DrawForm"
 import { TripDrawRoom } from "@/features/meeting/trip/ui/TripDrawRoom"
 import { AutoRefresh } from "@/shared/ui/AutoRefresh"
 
@@ -79,16 +78,11 @@ export default async function MeetingPage({
     return (
       <>
         {!shown.draw && <AutoRefresh intervalSeconds={5} />}
-        <ArrivalScreen
-          title={"친구가\n도착했어요"}
+        <FriendArrival
+          meetingId={meetingId}
           elapsedMinutes={shown.elapsedMinutes}
           draw={shown.draw}
-        >
-          <p className="mt-[32px] break-keep text-base leading-l text-ink">
-            아직 뽑지 않았어요. 친구가 도착했으니 이제 뽑아 볼까요?
-          </p>
-          <DrawForm meetingId={meetingId} place="arrival" />
-        </ArrivalScreen>
+        />
       </>
     )
   }

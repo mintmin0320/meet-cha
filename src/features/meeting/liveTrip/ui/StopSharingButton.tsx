@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 
-import { Button, pinnedToBottom } from "@/shared/ui/Button"
+import { Button } from "@/shared/ui/Button"
 import { Modal } from "@/shared/ui/Modal"
 import { SubmitButton } from "@/shared/ui/SubmitButton"
 
@@ -30,8 +30,8 @@ export function StopSharingButton({ meetingId }: StopSharingButtonProps) {
     <>
       <Button
         type="button"
-        theme="blue"
-        className={pinnedToBottom}
+        theme="lift"
+        className="mt-auto w-full shrink-0"
         onClick={() => setAsking(true)}
       >
         공유 끄기

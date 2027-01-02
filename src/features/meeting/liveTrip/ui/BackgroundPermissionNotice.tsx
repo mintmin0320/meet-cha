@@ -41,13 +41,13 @@ export function BackgroundPermissionNotice() {
 
   if (permission === "denied")
     return (
-      <div className="mt-[12px] flex items-center justify-between gap-[12px]">
-        <p role="status" className="break-keep text-sm text-muted">
+      <div className="my-[12px] flex items-center justify-between gap-[12px]">
+        <p role="status" className="break-keep text-sm text-mist">
           화면을 켜 둔 동안만 친구에게 보여요
         </p>
         <button
           type="button"
-          className="h-[44px] shrink-0 text-sm text-ink underline underline-offset-4"
+          className="h-[44px] shrink-0 text-sm text-white underline underline-offset-4"
           onClick={() => backgroundPermission.openSettings()}
         >
           설정에서 바꾸기

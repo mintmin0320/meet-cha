@@ -1,11 +1,10 @@
-import { selectedRoute, tripStepPath } from "@/features/meeting/trip/trip"
+import {
+  selectedRoute,
+  shortPlaceName,
+  tripStepPath,
+} from "@/features/meeting/trip/trip"
 import { readTravelerSeat } from "@/features/meeting/trip/tripAccess"
 import { RouteResult } from "@/features/meeting/trip/ui/RouteResult"
-
-/** 주소 끝의 괄호 안(동·건물명)이 있으면 그걸 짧은 이름으로 쓴다. */
-function shortPlaceName(label: string): string {
-  return label.match(/\((.*?)\)/)?.[1] ?? label
-}
 
 export default async function RouteResultPage({
   params,

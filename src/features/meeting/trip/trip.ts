@@ -121,6 +121,8 @@ export type TripDrawView = {
   live: LiveTripPhase
   /** 가는 사람이 만날 곳까지 남긴 직선 거리(m). 가는 중이고 위치가 한 번이라도 왔을 때만 있다. */
   remainingMeters: number | null
+  /** 만날 곳을 부르는 짧은 이름. 좌표와 같이, 가는 중일 때만 싣는다 */
+  spotName: string | null
   /** 만날 곳의 좌표 — 지도에 올린다. 가는 중일 때만 싣는다 */
   spot: Coordinates | null
   /**
@@ -156,9 +158,15 @@ export function tripDrawView(meeting: Meeting, now: Date): TripDrawView | null {
     draw: draw ? { capsule: draw.capsule, prize: draw.prize } : null,
     live,
     remainingMeters: remainingMeters(meeting.liveTrip, spot.place),
+    spotName: live === "onTheWay" ? shortPlaceName(spot.place.label) : null,
     spot: live === "onTheWay" ? (spot.place.coordinates ?? null) : null,
     travelerAt: visibleLocation(meeting.liveTrip),
     staleMinutes: staleMinutes(meeting.liveTrip, now),
     elapsedMinutes: elapsedMinutes(meeting.liveTrip),
   }
+}
+
+/** 주소 끝의 괄호 안(동·건물명)이 있으면 그걸 짧은 이름으로 쓴다. */
+export function shortPlaceName(label: string): string {
+  return label.match(/\((.*)\)$/)?.[1] ?? label
 }
