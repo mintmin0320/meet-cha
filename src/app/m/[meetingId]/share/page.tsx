@@ -31,7 +31,8 @@ export default async function SharePage({
     redirect(liveTripPath(meetingId))
 
   return (
-    <main className="flex h-dvh w-full flex-col items-center gap-[8px] bg-white pt-[152px]">
+    // 짧은 화면에서는 위를 줄인다 — 아래에 붙은 「지금 출발해요」가 위의 글자 단추를 덮으면 잘못 눌러 출발한다.
+    <main className="flex h-dvh w-full flex-col items-center gap-[8px] bg-white pt-[clamp(40px,calc(100dvh-530px),152px)]">
       {/* 친구가 뽑으면 새로 고치지 않아도 결과가 보인다. */}
       <AutoRefresh />
       <Image

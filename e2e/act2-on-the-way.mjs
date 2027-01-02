@@ -799,6 +799,26 @@ try {
     "가는 사람이 출발을 누르기 전에는 받는 사람 화면에 「오고 있어요」가 없다",
     !(await receiver.getByText("오고 있어요").isVisible()),
   )
+  // 짧은 화면에 두 줄짜리 결과 — 출발 버튼이 위의 글자 단추를 덮으면 잘못 눌러 출발한다
+  const size = traveler.viewportSize()
+  await traveler.setViewportSize({ width: 375, height: 600 })
+  const gap = await traveler.evaluate((prize) => {
+    document.querySelector("main p span").textContent = prize
+    const find = (selector, text) =>
+      [...document.querySelectorAll(selector)].find(
+        (each) => each.textContent.trim() === text,
+      )
+    return (
+      find("button", "지금 출발해요").getBoundingClientRect().top -
+      find("a", "처음으로").getBoundingClientRect().bottom
+    )
+  }, "가".repeat(30))
+  check(
+    "짧은 화면에서도 「지금 출발해요」가 「처음으로」를 덮지 않는다",
+    gap >= 0,
+    `사이 ${Math.round(gap)}px`,
+  )
+  if (size) await traveler.setViewportSize(size)
   // 출발 전 — 위치를 바꿔도 서버로 가지 않는다
   await traveler.context().setGeolocation({ ...HALFWAY, accuracy: 20 })
   await traveler.waitForTimeout(3000)
