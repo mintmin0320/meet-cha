@@ -68,11 +68,24 @@ const config: Config = {
           "0%, 100%": { transform: "scale(1)" },
           "50%": { transform: "scale(1.2)" },
         },
+        // 첫 화면의 캡슐이 위에서 떨어져 한 번 튄다.
+        capsuleDrop: {
+          "0%": { transform: "translateY(-1600px)" },
+          "60%": { transform: "translateY(0)" },
+          "78%": { transform: "translateY(-70px)" },
+          "100%": { transform: "translateY(0)" },
+        },
+        riseIn: {
+          "0%": { transform: "translateY(12px)", opacity: "0" },
+          "100%": { transform: "translateY(0)", opacity: "1" },
+        },
       },
       animation: {
         "slide-up": "slideUp 0.3s ease-out",
         "map-ripple": "mapRipple 1.8s ease-out infinite",
         "pulse-grow": "pulseGrow 2s ease-in-out infinite",
+        "capsule-drop": "capsuleDrop 0.6s ease-in both",
+        "rise-in": "riseIn 0.35s ease-out both",
       },
     },
   },
