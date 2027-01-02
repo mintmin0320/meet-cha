@@ -40,6 +40,11 @@ describe("웹이 앱에 보내는 메시지", () => {
     expect(readWebMessage(writeMessage(drop))).toEqual(drop)
   })
 
+  it("앱이 표가 없다고 하는 말도 그대로 읽힌다", () => {
+    const missing = { type: "reportTicket.missing" } as const
+    expect(readNativeMessage(writeMessage(missing))).toEqual(missing)
+  })
+
   it("약속 번호나 표가 없거나, 주소와 머리말에 쓸 수 없는 글자가 섞였으면 버린다", () => {
     for (const broken of [
       { type: "reportTicket.keep", meetingId: "abc234" },

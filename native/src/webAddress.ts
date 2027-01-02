@@ -5,6 +5,9 @@
 export const WEB_URL =
   process.env.EXPO_PUBLIC_WEB_URL ?? "http://localhost:3000"
 
+/** 우리 웹의 출처. 앱이 서버에 직접 올릴 때 쓴다 */
+export const WEB_ORIGIN = originOf(WEB_URL) ?? WEB_URL
+
 /** 웹뷰가 어딘가로 가려 한다. */
 export type AddressRequest = {
   url: string

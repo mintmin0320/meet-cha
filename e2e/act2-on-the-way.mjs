@@ -976,6 +976,21 @@ try {
     handed?.meetingId === meetingId && byHanded.status === 200,
     String(byHanded.status),
   )
+  await inApp.say({ type: "reportTicket.missing" })
+  await traveler.waitForTimeout(2000)
+  const handedAgain = inApp.posted
+    .filter((message) => message.type === "reportTicket.keep")
+    .at(-1)
+  const byHandedAgain = await reportByTicket(
+    meetingId,
+    handedAgain?.ticket,
+    HALFWAY,
+  )
+  check(
+    "앱이 표가 없다고 하면 웹이 새 표를 받아 넘긴다",
+    handedAgain?.ticket !== handed?.ticket && byHandedAgain.status === 200,
+    String(byHandedAgain.status),
+  )
   await checkBackgroundPermission(inApp, HALFWAY)
   check(
     "브라우저에서는 「항상 허용」에 대한 안내가 없다",

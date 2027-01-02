@@ -4,8 +4,22 @@ import type {
 } from "@meet-cha/bridge"
 import * as Location from "expo-location"
 
+import type { MeasuredLocation } from "./backgroundReporter"
+
 /** 기기가 오차를 알려 주지 않은 위치는 흐릿한 것으로 친다 — 웹은 이 값으로 도착을 판정하지 않는다. */
 const UNKNOWN_ACCURACY_METERS = 10_000
+
+/** 기기가 읽은 것을 우리 모양으로 옮긴다. */
+export function toMeasured({
+  coords,
+  timestamp,
+}: Location.LocationObject): MeasuredLocation {
+  return {
+    coordinates: { longitude: coords.longitude, latitude: coords.latitude },
+    accuracyMeters: coords.accuracy ?? UNKNOWN_ACCURACY_METERS,
+    measuredAt: new Date(timestamp).toISOString(),
+  }
+}
 
 /** 「앱을 켜 둔 동안만」 권한을 묻는다. 이미 답했으면 창 없이 그 답이 온다. */
 export async function askLocation(): Promise<"granted" | "denied"> {
@@ -19,17 +33,10 @@ export async function watchLocation(
 ): Promise<() => void> {
   const subscription = await Location.watchPositionAsync(
     { accuracy: Location.Accuracy.High, distanceInterval: 5 },
-    ({ coords }) =>
-      onReading({
-        kind: "fix",
-        fix: {
-          coordinates: {
-            longitude: coords.longitude,
-            latitude: coords.latitude,
-          },
-          accuracyMeters: coords.accuracy ?? UNKNOWN_ACCURACY_METERS,
-        },
-      }),
+    (location) => {
+      const { coordinates, accuracyMeters } = toMeasured(location)
+      onReading({ kind: "fix", fix: { coordinates, accuracyMeters } })
+    },
     () => onReading({ kind: "unavailable" }),
   )
   return () => subscription.remove()

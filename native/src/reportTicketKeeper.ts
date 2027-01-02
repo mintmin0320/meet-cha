@@ -24,6 +24,10 @@ type Storage = {
 
 export type ReportTicketKeeper = {
   receive(message: ReportTicketMessage): Promise<void>
+  /** 지금 가진 표. 앞서 받은 말을 다 따른 뒤의 것이다 */
+  current(): Promise<KeptTicket | null>
+  /** 더 쓸 수 없는 표를 버린다. 그 사이 새 표로 바뀌었으면 그대로 둔다 */
+  discard(dead: KeptTicket): Promise<void>
 }
 
 /** 저장된 글자를 표로 읽는다. 읽히지 않으면 없는 것이다. */
@@ -43,7 +47,14 @@ function readKept(saved: string | null): KeptTicket | null {
 }
 
 export function createReportTicketKeeper(storage: Storage): ReportTicketKeeper {
-  let last: Promise<void> = Promise.resolve()
+  let last: Promise<unknown> = Promise.resolve()
+
+  function inOrder<T>(work: () => Promise<T>, otherwise: T): Promise<T> {
+    // 저장소가 한 번 실패해도 다음 것은 한다. 표가 없으면 화면이 켜진 동안만 올라간다.
+    const done = last.then(work).catch(() => otherwise)
+    last = done
+    return done
+  }
 
   async function follow(message: ReportTicketMessage) {
     const { meetingId } = message
@@ -57,10 +68,12 @@ export function createReportTicketKeeper(storage: Storage): ReportTicketKeeper {
   }
 
   return {
-    receive(message) {
-      // 저장소가 한 번 실패해도 다음 것은 한다. 표가 없으면 화면이 켜진 동안만 올라간다.
-      last = last.then(() => follow(message)).catch(() => {})
-      return last
-    },
+    receive: (message) => inOrder(() => follow(message), undefined),
+    current: () => inOrder(async () => readKept(await storage.read()), null),
+    discard: (dead) =>
+      inOrder(async () => {
+        const kept = readKept(await storage.read())
+        if (kept?.ticket === dead.ticket) await storage.remove()
+      }, undefined),
   }
 }
