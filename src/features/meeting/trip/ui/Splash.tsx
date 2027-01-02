@@ -18,9 +18,9 @@ export function Splash() {
   }, [router])
 
   return (
-    <main className="flex h-dvh justify-center bg-[#6687FC]">
-      <h1 className="animate-pulse-grow pt-[320px] font-title text-[44px] font-bold text-white">
-        meet-cha
+    <main className="flex h-dvh justify-center bg-blue01">
+      <h1 className="animate-pulse-grow pt-[320px] text-[44px] font-bold text-white">
+        밋챠
       </h1>
     </main>
   )

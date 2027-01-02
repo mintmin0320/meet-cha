@@ -27,7 +27,7 @@ export function GachaWait({ text, nextHref }: GachaWaitProps) {
 
   return (
     <main className="flex h-dvh w-full flex-col items-center bg-white">
-      <h1 className="mx-[60px] mt-[80px] text-xl font-bold tracking-[-0.4px] text-ink">
+      <h1 className="mx-[60px] mt-[80px] text-lg font-bold tracking-[-0.4px] text-ink">
         {text}
       </h1>
       <div className="relative mt-[48px] h-[464px] w-[290px]">

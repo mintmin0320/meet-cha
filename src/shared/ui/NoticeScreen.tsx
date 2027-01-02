@@ -22,7 +22,7 @@ export function NoticeScreen({
     <main className="flex h-dvh w-full flex-col bg-white px-[16px] pb-[10px] pt-[28px]">
       <FlowTitle>{title}</FlowTitle>
       {description && (
-        <p className="mt-[12px] whitespace-pre-line break-keep text-[16px] leading-l text-muted">
+        <p className="mt-[12px] whitespace-pre-line break-keep text-base leading-l text-muted">
           {description}
         </p>
       )}
@@ -37,4 +37,4 @@ export function NoticeScreen({
 
 /** 주된 행동 아래에 두는 덜 중요한 길. 버튼만큼 눈에 띄지 않게 글자로만 둔다. */
 export const noticeSecondaryStyle =
-  "flex h-[48px] w-full items-center justify-center text-[16px] text-muted underline underline-offset-4"
+  "flex h-[48px] w-full items-center justify-center text-base text-muted underline underline-offset-4"

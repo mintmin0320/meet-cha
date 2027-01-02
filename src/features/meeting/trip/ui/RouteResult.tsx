@@ -26,7 +26,7 @@ export function RouteResult({ route, spotName, nextHref }: RouteResultProps) {
   const { hours, minutes } = splitDuration(route.durationMinutes)
 
   return (
-    <section className="mt-[58px] flex flex-col items-center gap-[42px] pb-[96px] text-center text-xl font-bold leading-xl tracking-[-0.4px] text-ink">
+    <section className="mt-[58px] flex flex-col items-center gap-[42px] pb-[96px] text-center text-lg font-bold leading-xl tracking-[-0.4px] text-ink">
       <p>
         선택하신 교통수단은 <br />
         {route.transports.map((transport, index) => (

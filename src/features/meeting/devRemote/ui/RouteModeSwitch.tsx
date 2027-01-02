@@ -36,7 +36,7 @@ export function RouteModeSwitch() {
   const mock = useSyncExternalStore(subscribe, usesMockRoutes, () => true)
 
   return (
-    <div className="flex overflow-hidden rounded-lg bg-[#F4F4F4]">
+    <div className="flex overflow-hidden rounded-lg bg-ground">
       {modes.map((mode) => (
         <button
           key={mode.name}

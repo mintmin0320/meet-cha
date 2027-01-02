@@ -1,6 +1,6 @@
 "use client"
 
-import Image from "next/image"
+import { Mail } from "lucide-react"
 import { useState } from "react"
 
 import type { Coordinates } from "@/shared/location/coordinates"
@@ -71,11 +71,11 @@ export function TripDrawRoom({
       {liveNotice[live] && (
         <p
           role="status"
-          className="mx-[16px] mb-[16px] rounded-[10px] bg-[#E5EBFF] px-[16px] py-[12px] text-center font-bold text-blue01"
+          className="mx-[16px] mb-[16px] rounded-lg bg-blue02 px-[16px] py-[12px] text-center font-bold text-blue01"
         >
           {liveNotice[live]}
           {remainingMeters !== null && (
-            <span className="mt-[4px] block text-[14px] font-normal text-ink">
+            <span className="mt-[4px] block text-sm font-normal text-ink">
               남은 거리{" "}
               <span data-remaining-meters={Math.round(remainingMeters)}>
                 {formatDistance(remainingMeters)}
@@ -83,7 +83,7 @@ export function TripDrawRoom({
             </span>
           )}
           {staleMinutes !== null && (
-            <span className="mt-[4px] block text-[14px] font-normal text-muted">
+            <span className="mt-[4px] block text-sm font-normal text-muted">
               {staleMinutes}분 전에 마지막으로 확인됐어요
             </span>
           )}
@@ -112,10 +112,10 @@ export function TripDrawRoom({
             <button
               type="button"
               aria-label="친구가 남긴 한마디 보기"
-              className="absolute right-[8%] top-[2%] flex h-[40px] w-[40px] items-center justify-center rounded-full bg-[#F8D169]"
+              className="absolute right-[8%] top-[2%] flex h-[44px] w-[44px] items-center justify-center rounded-full bg-yellow01"
               onClick={() => setOpenCard("note")}
             >
-              <Image src="/icons/message.svg" alt="" width={28} height={28} />
+              <Mail size={22} aria-hidden className="text-capsule" />
             </button>
           )}
         </GachaMachine>
@@ -146,7 +146,7 @@ export function TripDrawRoom({
       {openCard === "note" && note && (
         <CapsuleCardModal
           tone="plain"
-          heading="친구가 남긴 한마디 ✍🏻"
+          heading="친구가 남긴 한마디"
           text={note}
           onClose={() => setOpenCard(null)}
         />
@@ -154,7 +154,7 @@ export function TripDrawRoom({
       {openCard === "result" && draw && (
         <CapsuleCardModal
           tone={draw.capsule}
-          heading="🎊 뽑기 결과 🎊"
+          heading="뽑기 결과"
           text={draw.prize}
           onClose={() => setOpenCard(null)}
         />

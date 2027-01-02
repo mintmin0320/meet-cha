@@ -69,7 +69,7 @@ export function MapView({ firstView, marks, focus, className }: MapViewProps) {
     <div
       ref={containerRef}
       data-map={loadState}
-      className={cn("bg-[#F4F4F4]", className)}
+      className={cn("bg-ground", className)}
       onPointerDownCapture={touched}
       onWheelCapture={touched}
     />

@@ -77,7 +77,7 @@ export function LiveTripMap({
               type="button"
               aria-pressed={shown === subject}
               className={cn(
-                "px-[10px] py-[6px] text-xs font-bold",
+                "px-[10px] py-[6px] text-sm font-bold",
                 shown === subject ? "bg-blue01 text-white" : "text-muted",
               )}
               onClick={() =>

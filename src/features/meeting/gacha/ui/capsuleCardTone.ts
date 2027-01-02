@@ -7,8 +7,8 @@ export const capsuleCardTone: Record<
   CardTone,
   { card: string; accent: string }
 > = {
-  mint: { card: "bg-[#DFF4F2]", accent: "text-[#5EC7B9]" },
-  orange: { card: "bg-[#FDE6E1]", accent: "text-[#FC9A7B]" },
-  yellow: { card: "bg-[#FDF2D5]", accent: "text-[#F8D169]" },
-  plain: { card: "bg-[#E5EBFF]", accent: "text-blue01" },
+  mint: { card: "bg-mint02", accent: "text-mint01" },
+  orange: { card: "bg-orange02", accent: "text-orange01" },
+  yellow: { card: "bg-yellow02", accent: "text-yellow01" },
+  plain: { card: "bg-blue02", accent: "text-blue01" },
 }

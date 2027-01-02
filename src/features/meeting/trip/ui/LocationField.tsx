@@ -1,4 +1,4 @@
-import Image from "next/image"
+import { Search } from "lucide-react"
 import type { ReactNode } from "react"
 
 import { cn } from "@/shared/lib/cn"
@@ -20,13 +20,13 @@ export function LocationField({
   onSearch,
 }: LocationFieldProps) {
   const boxStyle = cn(
-    value ? "bg-[#F5F7FF]" : "bg-[#F4F4F4]",
+    value ? "bg-blue02" : "bg-ground",
     "flex w-full items-center gap-[16px] rounded-lg p-[16px] text-left",
   )
   const text = (
     <span
       className={cn("w-full truncate font-normal", {
-        "text-black": value,
+        "text-ink": value,
         "text-muted": !value,
       })}
     >
@@ -40,11 +40,10 @@ export function LocationField({
       {onSearch ? (
         <button type="button" className={boxStyle} onClick={onSearch}>
           {text}
-          <Image
-            src="/icons/search.svg"
-            alt="주소 검색"
-            width={24}
-            height={24}
+          <Search
+            size={22}
+            aria-label="주소 검색"
+            className="shrink-0 text-blue01"
           />
         </button>
       ) : (

@@ -73,7 +73,7 @@ export default async function MeetingPage({
           elapsedMinutes={shown.elapsedMinutes}
           draw={shown.draw}
         >
-          <p className="mt-[32px] break-keep text-[16px] leading-l text-ink">
+          <p className="mt-[32px] break-keep text-base leading-l text-ink">
             아직 뽑지 않았어요. 친구가 도착했으니 이제 뽑아 볼까요?
           </p>
           <DrawForm meetingId={meetingId} />

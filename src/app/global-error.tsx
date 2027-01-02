@@ -31,24 +31,24 @@ export default function GlobalError({ error, retry }: GlobalErrorProps) {
           padding: 16,
           fontFamily: "system-ui, sans-serif",
           background: "#fff",
-          color: "#202020",
+          color: "#161B33",
         }}
       >
         <title>meet-cha</title>
-        <h1 style={{ margin: 0, fontSize: 24 }}>잠깐 문제가 생겼어요</h1>
-        <p style={{ margin: 0, color: "#A8A8A8" }}>
+        <h1 style={{ margin: 0, fontSize: 26 }}>잠깐 문제가 생겼어요</h1>
+        <p style={{ margin: 0, color: "#525B7A" }}>
           잠시 뒤에 다시 시도해 주세요.
         </p>
         <button
           onClick={() => retry()}
           style={{
             marginTop: 12,
-            height: 60,
+            height: 56,
             width: "100%",
             maxWidth: 735,
             border: 0,
-            borderRadius: 10,
-            background: "#6687FC",
+            borderRadius: 14,
+            background: "#2F4BE0",
             color: "#fff",
             fontSize: 18,
             fontWeight: 700,

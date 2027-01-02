@@ -42,7 +42,7 @@ export default async function OnTheWayPage({
       >
         {/* 친구가 뽑으면 새로 고치지 않아도 결과가 보인다. */}
         <AutoRefresh />
-        <p className="mt-[32px] break-keep text-[16px] leading-l text-muted">
+        <p className="mt-[32px] break-keep text-base leading-l text-muted">
           친구가 아직 뽑지 않았어요
         </p>
       </ArrivalScreen>
@@ -60,7 +60,7 @@ export default async function OnTheWayPage({
         만날 곳으로 <br />
         <span className="text-blue01">가는 중</span>이에요
       </FlowTitle>
-      <p className="mt-[12px] break-keep text-[16px] leading-l text-muted">
+      <p className="mt-[12px] break-keep text-base leading-l text-muted">
         {spot.place.label}
       </p>
       <LiveTripTracker

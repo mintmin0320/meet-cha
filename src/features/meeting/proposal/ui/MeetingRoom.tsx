@@ -47,7 +47,7 @@ export async function MeetingRoom({ meeting, me }: MeetingRoomProps) {
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 p-6">
       <AutoRefresh />
       <header className="flex flex-col gap-1">
-        <h1 className="font-title text-2xl">약속 {meeting.id}</h1>
+        <h1 className="text-2xl font-bold">약속 {meeting.id}</h1>
         <p className="text-sm text-neutral-500">
           나는{" "}
           <strong className="text-neutral-900">{roleLabel[me.role]}</strong> ·{" "}
@@ -65,7 +65,7 @@ export async function MeetingRoom({ meeting, me }: MeetingRoomProps) {
           hasDeparture={me.departure !== null}
         />
         {other && (
-          <p className="text-xs text-neutral-500">
+          <p className="text-sm text-neutral-500">
             {/* 상대의 출발 지점은 보여 주지 않는다. 정했는지만 알린다. */}
             {other.departure
               ? "상대도 출발 지점을 정했어요."
@@ -86,7 +86,7 @@ export async function MeetingRoom({ meeting, me }: MeetingRoomProps) {
       ) : (
         <section className="flex flex-col gap-4">
           {BURDEN_IS_PROVISIONAL && (
-            <p className="rounded-md bg-amber-50 p-2 text-xs text-amber-800">
+            <p className="rounded-md bg-amber-50 p-2 text-sm text-amber-800">
               소요 시간은 아직 임시 계산이에요. 실제 거리와 달라요.
             </p>
           )}

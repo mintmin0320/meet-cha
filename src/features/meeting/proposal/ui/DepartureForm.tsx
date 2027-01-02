@@ -47,7 +47,7 @@ export function DepartureForm({ meetingId, hasDeparture }: DepartureFormProps) {
 
       {searching && <AddressSearch onPick={handlePick} />}
 
-      <p aria-live="polite" className="min-h-4 text-xs text-red-600">
+      <p aria-live="polite" className="min-h-4 text-sm text-red-600">
         {result.error}
       </p>
     </div>

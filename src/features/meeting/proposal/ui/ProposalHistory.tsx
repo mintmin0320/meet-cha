@@ -80,7 +80,7 @@ export function ProposalHistory({
                 : "flex flex-col items-start gap-1"
             }
           >
-            <span className="text-xs text-neutral-500">
+            <span className="text-sm text-neutral-500">
               {mine ? "나" : "상대"} · {proposalKindLabel[proposal.kind]}
             </span>
             <span
@@ -92,20 +92,20 @@ export function ProposalHistory({
             >
               {proposal.place.label}
               {proposal.place.roadAddress && (
-                <span className="block text-xs opacity-70">
+                <span className="block text-sm opacity-70">
                   {proposal.place.roadAddress}
                 </span>
               )}
             </span>
             {verdict && (
-              <span className="text-xs text-neutral-500">
+              <span className="text-sm text-neutral-500">
                 {verdictCopy(verdict, meId)}
               </span>
             )}
             {verdict?.status === "measured" && verdict.fartherId !== null && (
               <Link
                 href={`/m/${meetingId}/gacha/${proposal.id}`}
-                className="text-xs font-bold underline"
+                className="text-sm font-bold underline"
               >
                 {gachaLinkCopy(
                   gachaStage(proposal.gacha),

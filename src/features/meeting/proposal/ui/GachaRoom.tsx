@@ -35,7 +35,7 @@ export async function GachaRoom({ meeting, proposal, me }: GachaRoomProps) {
         <Link href={`/m/${meeting.id}`} className="text-sm text-neutral-500">
           ← 약속으로 돌아가기
         </Link>
-        <h1 className="font-title text-2xl">{proposal.place.label}</h1>
+        <h1 className="text-2xl font-bold">{proposal.place.label}</h1>
         <p className="text-sm text-neutral-500">
           {fartherId === null
             ? "이 장소는 뽑기를 열 수 없어요."

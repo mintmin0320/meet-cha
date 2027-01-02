@@ -26,15 +26,15 @@ const transportTone: Record<Transport, TransportTone> = {
 }
 
 const badgeStyle: Record<TransportTone, string> = {
-  blue: "bg-[#E5EBFF] text-[#6687FC]",
-  mint: "bg-[#DFF4F2] text-[#54D8C7]",
-  yellow: "bg-[#FDF2D5] text-[#F3C64F]",
+  blue: "bg-blue02 text-blue01",
+  mint: "bg-mint02 text-mint01",
+  yellow: "bg-yellow02 text-yellow01",
 }
 
 const textStyle: Record<TransportTone, string> = {
-  blue: "text-[#6687FC]",
-  mint: "text-[#54D8C7]",
-  yellow: "text-[#F3C64F]",
+  blue: "text-blue01",
+  mint: "text-mint01",
+  yellow: "text-yellow01",
 }
 
 export const transportLabel: Record<Transport, string> = {

@@ -179,7 +179,7 @@ export function TripStartForm() {
       {searching && (
         <Modal
           onClose={() => setSearching(null)}
-          className="mb-0 mt-auto max-w-[767px] animate-slide-up rounded-t-xl"
+          className="mb-0 mt-auto max-w-[767px] animate-slide-up rounded-t-2xl"
         >
           <div className="flex h-[25px] w-full items-start justify-center">
             <Image

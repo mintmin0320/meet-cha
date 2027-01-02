@@ -14,17 +14,19 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 
 const themeStyle: Record<ButtonTheme, string> = {
   blue: "bg-blue01 text-white",
-  mint: "bg-mint01 text-white",
-  gradient: "bg-capsule-gradient text-white",
+  mint: "bg-mint01 text-capsule",
+  gradient: "bg-capsule-gradient text-capsule",
 }
 
 /** 버튼 한 개가 차지하는 모양. 링크를 버튼처럼 보이게 할 때도 같은 값을 쓴다. */
 export function buttonStyle(theme: ButtonTheme, className?: string) {
   return cn(
     // 기다리는 중에는 회색으로 죽이지 않는다 — 못 누르는 것이 아니라 눌린 것이다.
-    "[&:disabled:not([aria-busy=true])]:bg-[#DBDBDB] [&:disabled:not([aria-busy=true])]:text-[#B8B8B8]",
+    "[&:disabled:not([aria-busy=true])]:bg-[#E1E5EF] [&:disabled:not([aria-busy=true])]:text-muted",
     themeStyle[theme],
-    "flex h-[60px] w-[735px] items-center justify-center rounded-[10px] text-[18px] font-bold leading-l tracking-[0.09px] mo:w-full",
+    // 누르는 순간 바로 답한다. 못 누르는 버튼은 움직이지 않는다.
+    "transition-transform duration-100 active:scale-[0.97] disabled:active:scale-100 motion-reduce:active:scale-100",
+    "flex h-[56px] w-[735px] items-center justify-center rounded-lg text-lg font-bold leading-l tracking-[0.09px] mo:w-full",
     className,
   )
 }

@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 
-import { bodyFont, titleFont } from "@/shared/assets/fonts"
+import { bodyFont } from "@/shared/assets/fonts"
 import "@/shared/styles/globals.css"
 import { Toasts } from "@/shared/ui/Toasts"
 
@@ -12,8 +12,8 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ko" className={`${bodyFont.variable} ${titleFont.variable}`}>
-      <body className="mx-auto h-full max-w-[767px] bg-white font-sans">
+    <html lang="ko" className={bodyFont.variable}>
+      <body className="mx-auto h-full max-w-[767px] bg-white font-sans text-ink">
         {children}
         <Toasts />
       </body>

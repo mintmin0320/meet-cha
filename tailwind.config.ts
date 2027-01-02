@@ -10,18 +10,39 @@ const config: Config = {
     extend: {
       fontFamily: {
         sans: ["var(--font-body)"],
-        title: ["var(--font-title)"],
       },
-      // 글자색과 바탕색의 파랑이 서로 다르다 — 글자는 더 짙어야 흰 바탕에서 읽힌다.
+      // 값과 쓰는 곳은 docs/design.md 가 정한다. 01 은 짙은 것, 02 는 옅은 바탕.
+      colors: {
+        blue01: "#2F4BE0",
+        blue02: "#E6EBFF",
+        mint02: "#DFF4F2",
+        orange02: "#FDE6E1",
+        yellow02: "#FDF2D5",
+        ink: "#161B33",
+        muted: "#525B7A",
+        capsule: "#2A2140",
+        ground: "#F3F5FA",
+        line: "#DDE2EE",
+      },
+      // 캡슐 색은 글자와 바탕이 다르다 — 글자는 훨씬 짙어야 읽힌다.
       textColor: {
-        blue01: "#3d66f8",
-        mint01: "#54D8C7",
-        ink: "#202020",
-        muted: "#A8A8A8",
+        mint01: "#0F6B5F",
+        orange01: "#A63A1C",
+        yellow01: "#7A5600",
       },
       backgroundColor: {
-        blue01: "#6687FC",
-        mint01: "#54D8C7",
+        mint01: "#6FD8C8",
+        yellow01: "#FFD45C",
+      },
+      // 글자 크기는 14 · 16 · 18 · 26 넷을 쓴다.
+      fontSize: {
+        "2xl": ["26px", "1.35"],
+      },
+      // 모서리는 작은 것 12 · 버튼과 칸 14 · 카드 20.
+      borderRadius: {
+        md: "12px",
+        lg: "14px",
+        "2xl": "20px",
       },
       letterSpacing: {
         tighter048: "-0.48px",

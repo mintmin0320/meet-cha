@@ -17,9 +17,9 @@ type GachaRevealProps = {
 const ROLLING_SECONDS = 3
 
 const capsuleTheme: Record<CapsuleColor, { card: string; accent: string }> = {
-  mint: { card: "bg-[#DFF4F2]", accent: "text-[#5EC7B9]" },
-  orange: { card: "bg-[#FDE6E1]", accent: "text-[#FC9A7B]" },
-  yellow: { card: "bg-[#FDF2D5]", accent: "text-[#E0B43C]" },
+  mint: { card: "bg-mint02", accent: "text-mint01" },
+  orange: { card: "bg-orange02", accent: "text-orange01" },
+  yellow: { card: "bg-yellow02", accent: "text-yellow01" },
 }
 
 /** 캡슐이 구르는 걸 잠깐 보여 준 뒤 결과를 연다. 결과보다 **뽑는 순간**이 이벤트다. */
@@ -77,20 +77,18 @@ export function GachaReveal({ capsule, prize, owedByMe }: GachaRevealProps) {
   return (
     <div
       className={cn(
-        "flex flex-col items-center gap-4 rounded-[20px] px-8 py-8 text-center",
+        "flex flex-col items-center gap-4 rounded-2xl px-8 py-8 text-center",
         theme.card,
       )}
     >
-      <p className={cn("font-bold", theme.accent)}>🎊 뽑기 결과 🎊</p>
+      <p className={cn("font-bold", theme.accent)}>뽑기 결과</p>
       <Image
         src={`/gacha/capsule-${capsule}.svg`}
         width={140}
         height={140}
         alt=""
       />
-      <p className="break-words font-title text-2xl text-neutral-900">
-        {prize}
-      </p>
+      <p className="break-words text-2xl font-bold text-neutral-900">{prize}</p>
       <p className="text-sm text-neutral-600">
         {owedByMe
           ? "내가 상대에게 해 줄 일이에요."

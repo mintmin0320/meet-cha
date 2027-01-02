@@ -1,5 +1,6 @@
 "use client"
 
+import { Plus, X } from "lucide-react"
 import Image from "next/image"
 import { useActionState, useRef, useState } from "react"
 import toast from "react-hot-toast"
@@ -61,11 +62,18 @@ export function PrizeStep({ meetingId }: PrizeStepProps) {
                 mintLabelPosition,
                 prize
                   ? mintLabelStyle
-                  : "flex h-[42px] w-[114px] items-center justify-center gap-[6px] rounded-[10px] bg-[#5EC7B9] text-sm font-bold text-white",
+                  : "flex h-[42px] w-[114px] items-center justify-center gap-[6px] rounded-lg bg-mint01 text-sm font-bold text-capsule",
               )}
               onClick={() => setWriting(true)}
             >
-              {prize ? truncate(prize, 8) : "＋ 조건 추가"}
+              {prize ? (
+                truncate(prize, 8)
+              ) : (
+                <>
+                  <Plus size={20} aria-hidden />
+                  조건 추가
+                </>
+              )}
             </button>
           }
         />
@@ -86,20 +94,20 @@ export function PrizeStep({ meetingId }: PrizeStepProps) {
       {writing && (
         <Modal
           onClose={() => setWriting(false)}
-          backdropClassName="bg-[#202020]/90"
+          backdropClassName="bg-ink/90"
           className="flex max-w-[500px] flex-col items-center bg-transparent"
         >
           <div className="w-full text-end">
-            <button type="button" onClick={() => setWriting(false)}>
-              <Image
-                src="/icons/close-modal.svg"
-                width={30}
-                height={30}
-                alt="닫기"
-              />
+            <button
+              type="button"
+              aria-label="닫기"
+              className="p-[8px] text-white"
+              onClick={() => setWriting(false)}
+            >
+              <X size={28} aria-hidden />
             </button>
           </div>
-          <p className="mb-[42px] text-center text-xl font-bold tracking-[-0.04px] text-white">
+          <p className="mb-[42px] text-center text-lg font-bold tracking-[-0.04px] text-white">
             받고 싶은 조건을 추가해 주세요.
           </p>
           <div className="relative h-[360px] w-[360px] max-w-full">
@@ -120,7 +128,7 @@ export function PrizeStep({ meetingId }: PrizeStepProps) {
               onKeyDown={(event) => {
                 if (event.key === "Enter") handleAdd()
               }}
-              className="absolute left-1/2 top-[37.1%] h-[83px] w-[226px] -translate-x-1/2 -translate-y-1/2 rounded-[18px] border p-[20px] text-center text-[27px] font-bold tracking-[-0.54px] text-mint01 outline-none"
+              className="absolute left-1/2 top-[37.1%] h-[83px] w-[226px] -translate-x-1/2 -translate-y-1/2 rounded-2xl border p-[20px] text-center text-2xl font-bold tracking-[-0.54px] text-mint01 outline-none"
             />
           </div>
           <Button

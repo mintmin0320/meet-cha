@@ -12,9 +12,9 @@ import {
 import { locatePlace } from "../../trip/tripActions"
 
 const fieldStyle =
-  "w-full rounded-lg bg-[#F4F4F4] p-[16px] text-sm text-ink outline-none"
+  "w-full rounded-lg bg-ground p-[16px] text-sm text-ink outline-none"
 const buttonStyle =
-  "rounded-lg bg-[#E5EBFF] px-[12px] py-[14px] text-sm font-bold text-blue01 disabled:bg-[#F4F4F4] disabled:text-muted"
+  "rounded-lg bg-blue02 px-[12px] py-[14px] text-sm font-bold text-blue01 disabled:bg-ground disabled:text-muted"
 
 const directions: { direction: NudgeDirection; name: string }[] = [
   { direction: "north", name: "북" },
@@ -58,12 +58,12 @@ export function FakeLocationControl() {
       <p
         role="status"
         data-fake-location={at}
-        className="rounded-lg bg-[#F5F7FF] p-[12px] text-sm text-ink"
+        className="rounded-lg bg-ground p-[12px] text-sm text-ink"
       >
         {at ? `지금 가짜 위치: ${at}` : "꺼져 있어요 — 진짜 위치를 써요"}
       </p>
 
-      <label className="flex flex-col gap-[6px] text-xs text-muted">
+      <label className="flex flex-col gap-[6px] text-sm text-muted">
         설 곳의 주소 (진짜로 좌표를 조회해요)
         <input
           value={address}
@@ -103,7 +103,7 @@ export function FakeLocationControl() {
 
       <button
         type="button"
-        className="w-full rounded-lg bg-[#F4F4F4] px-[12px] py-[14px] text-sm font-bold text-ink"
+        className="w-full rounded-lg bg-ground px-[12px] py-[14px] text-sm font-bold text-ink"
         disabled={!at}
         onClick={() => setFakeLocation(null)}
       >

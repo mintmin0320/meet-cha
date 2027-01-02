@@ -71,21 +71,18 @@ export function LiveTripTracker({ meetingId, spot }: LiveTripTrackerProps) {
   return (
     <>
       {location.permission !== "granted" ? (
-        <p
-          role="status"
-          className="mt-[28px] break-keep text-[16px] text-muted"
-        >
+        <p role="status" className="mt-[28px] break-keep text-base text-muted">
           {waitingCopy[location.permission]}
         </p>
       ) : (
-        <p role="status" className="mt-[28px] text-[16px] text-ink">
+        <p role="status" className="mt-[28px] text-base text-ink">
           남은 거리{" "}
           {remaining === null ? (
             "를 알 수 없어요"
           ) : (
             <span
               data-remaining-meters={Math.round(remaining)}
-              className="font-title text-[32px] font-bold text-blue01"
+              className="text-[32px] font-bold text-blue01"
             >
               {formatDistance(remaining)}
             </span>

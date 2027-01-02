@@ -12,9 +12,7 @@ export function RouteSearching() {
         className="animate-pulse-grow"
         priority
       />
-      <span className="font-title text-[22px] font-bold">
-        경로를 찾고 있어요 🔍
-      </span>
+      <span className="text-2xl font-bold">경로를 찾고 있어요</span>
     </div>
   )
 }
