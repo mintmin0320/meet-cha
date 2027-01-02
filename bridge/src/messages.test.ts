@@ -136,3 +136,32 @@ describe("앱이 웹에 보내는 메시지", () => {
     expect(readNativeMessage(raw)).toBeNull()
   })
 })
+
+describe("「항상 허용」에 대한 말", () => {
+  it("알려 달라, 물어 달라, 설정을 열어 달라는 말은 건너가서 그대로 읽힌다", () => {
+    for (const message of [
+      { type: "backgroundPermission.check" },
+      { type: "backgroundPermission.ask" },
+      { type: "backgroundPermission.openSettings" },
+    ] as const)
+      expect(readWebMessage(writeMessage(message))).toEqual(message)
+  })
+
+  it("허락·묻기 전·거절은 건너가서 그대로 읽히고, 모르는 답은 버린다", () => {
+    for (const permission of ["granted", "askable", "denied"] as const) {
+      const message = {
+        type: "backgroundPermission.state",
+        permission,
+      } as const
+      expect(readNativeMessage(writeMessage(message))).toEqual(message)
+    }
+    expect(
+      readNativeMessage(
+        JSON.stringify({
+          type: "backgroundPermission.state",
+          permission: "maybe",
+        }),
+      ),
+    ).toBeNull()
+  })
+})

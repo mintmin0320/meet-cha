@@ -1,4 +1,4 @@
-import type { BridgeLocationReading, NativeMessage } from "@meet-cha/bridge"
+import type { BridgeLocationReading } from "@meet-cha/bridge"
 import { describe, expect, it } from "vitest"
 
 import { createLocationRelay } from "./locationRelay"
@@ -23,7 +23,7 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
 
 /** 손으로 움직이는 기기. 권한의 답을 정하고, 위치를 흘려보낸다. */
 function setup({ answer = "granted" as "granted" | "denied" } = {}) {
-  const sent: NativeMessage["reading"][] = []
+  const sent: BridgeLocationReading[] = []
   let asked = 0
   let opened = 0
   let closed = 0
@@ -126,7 +126,7 @@ describe("기기의 위치를 웹에 넘긴다", () => {
   })
 
   it("추적을 여는 사이에 웹 화면이 통째로 다시 뜨면, 방금 연 추적을 바로 닫는다", async () => {
-    const sent: NativeMessage["reading"][] = []
+    const sent: BridgeLocationReading[] = []
     let closed = 0
     let opened = () => {}
     const relay = createLocationRelay({
@@ -187,7 +187,7 @@ describe("기기의 위치를 웹에 넘긴다", () => {
   })
 
   it("기기가 위치 기능을 내주지 못하면 못 씀을 알린다", async () => {
-    const sent: NativeMessage["reading"][] = []
+    const sent: BridgeLocationReading[] = []
     const relay = createLocationRelay({
       ask: async () => "granted",
       watch: async () => {

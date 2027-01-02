@@ -83,7 +83,72 @@ async function openInApp(person, url) {
     }
   })
   await page.goto(url)
-  return { page, posted }
+  /** 앱이 웹에 말한다 */
+  const say = (message) =>
+    page.evaluate((detail) => {
+      window.dispatchEvent(new CustomEvent("meetcha:native", { detail }))
+    }, JSON.stringify(message))
+  return { page, posted, say }
+}
+
+/** 「항상 허용」 — 까닭을 먼저 알리고 묻는다. 기기의 창은 앱 쪽 일이라 답만 흉내 낸다. */
+async function checkBackgroundPermission(inApp, at) {
+  const { page, posted, say } = inApp
+  const sent = (type) => posted.filter((each) => each.type === type).length
+  const reason = page.getByText("폰을 주머니에 넣어도 돼요")
+  const onlyWhileOn = page.getByText("화면을 켜 둔 동안만 친구에게 보여요")
+  const permission = (value) =>
+    say({ type: "backgroundPermission.state", permission: value })
+  const reading = {
+    type: "location.reading",
+    reading: { kind: "fix", fix: { coordinates: at, accuracyMeters: 20 } },
+  }
+
+  const beforeFix = sent("backgroundPermission.check")
+  await say(reading)
+  await waitPosted(inApp, "backgroundPermission.check")
+  await permission("askable")
+  await reason.waitFor({ timeout: 5000 }).catch(() => {})
+  check(
+    "앱에서 출발하면 위치가 잡힌 뒤에, 「항상 허용」을 묻기 전에 까닭부터 알린다",
+    beforeFix === 0 &&
+      (await reason.isVisible()) &&
+      sent("backgroundPermission.ask") === 0,
+  )
+
+  await page.getByRole("button", { name: "계속하기" }).click()
+  await waitPosted(inApp, "backgroundPermission.ask")
+  await permission("denied")
+  await onlyWhileOn.waitFor({ timeout: 5000 }).catch(() => {})
+  await page.getByRole("button", { name: "설정에서 바꾸기" }).click()
+  const opened = await waitPosted(inApp, "backgroundPermission.openSettings")
+  check(
+    "「항상 허용」을 거절해도 가는 중 그대로고, 화면을 켜 둔 동안만 보인다는 안내와 설정으로 가는 길이 있다",
+    sent("backgroundPermission.ask") === 1 &&
+      (await onlyWhileOn.isVisible()) &&
+      !(await reason.isVisible()) &&
+      Boolean(opened) &&
+      (await page.getByRole("button", { name: "공유 끄기" }).isVisible()),
+  )
+
+  await page.reload()
+  await page.getByRole("button", { name: "공유 끄기" }).waitFor()
+  await page.waitForTimeout(500)
+  await say(reading)
+  await page.waitForTimeout(500)
+  await permission("askable")
+  await onlyWhileOn.waitFor({ timeout: 5000 }).catch(() => {})
+  check(
+    "한 번 물었으면 앱을 다시 켜도 까닭을 되풀이해 띄우지 않는다",
+    (await onlyWhileOn.isVisible()) && !(await reason.isVisible()),
+  )
+
+  await permission("granted")
+  await onlyWhileOn.waitFor({ state: "hidden", timeout: 5000 }).catch(() => {})
+  check(
+    "설정에서 「항상 허용」으로 바꾸고 돌아오면 안내가 사라진다",
+    !(await onlyWhileOn.isVisible()) && !(await reason.isVisible()),
+  )
 }
 
 /** 앱이 그 종류의 말을 받을 때까지 기다린다. 끝내 안 오면 null. */
@@ -910,6 +975,12 @@ try {
     "앱에서 가는 중 화면을 열면 웹이 표를 받아 앱에 넘기고, 그 표로 위치가 올라간다",
     handed?.meetingId === meetingId && byHanded.status === 200,
     String(byHanded.status),
+  )
+  await checkBackgroundPermission(inApp, HALFWAY)
+  check(
+    "브라우저에서는 「항상 허용」에 대한 안내가 없다",
+    !(await traveler.getByText("폰을 주머니에 넣어도 돼요").isVisible()) &&
+      !(await traveler.getByText("화면을 켜 둔 동안만").isVisible()),
   )
   await inApp.page.close()
 

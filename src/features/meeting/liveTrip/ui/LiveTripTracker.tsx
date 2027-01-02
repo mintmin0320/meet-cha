@@ -10,6 +10,7 @@ import { formatDistance } from "../liveTrip"
 import { reportLocation } from "../liveTripActions"
 import { createLocationReporter } from "../locationReporter"
 
+import { BackgroundPermissionNotice } from "./BackgroundPermissionNotice"
 import { LiveTripMap } from "./LiveTripMap"
 
 type LiveTripTrackerProps = {
@@ -101,6 +102,8 @@ export function LiveTripTracker({ meetingId, spot }: LiveTripTrackerProps) {
           className="mt-[16px] h-[min(300px,38dvh)]"
         />
       )}
+      {/* 「앱을 쓰는 동안」을 허락받아야 「항상」을 물을 수 있다. */}
+      {location.permission === "granted" && <BackgroundPermissionNotice />}
     </>
   )
 }

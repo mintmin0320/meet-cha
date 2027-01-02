@@ -24,6 +24,12 @@ export type BridgeLocationReading =
   /** 기기가 위치를 주지 못한다 */
   | { kind: "unavailable" }
 
+/**
+ * 화면이 꺼진 동안에도 위치를 읽어도 되는가(기기의 「항상 허용」).
+ *   · `askable` — 아직 묻지 않았다. 단, 앱이 새로 뜨면 이미 물었던 것도 이렇게 온다(iOS 가 구분해 주지 않는다)
+ */
+export type BridgeBackgroundPermission = "granted" | "askable" | "denied"
+
 /** 웹이 앱에 보내는 것. */
 export type WebMessage =
   /** 위치를 쓰는 화면이 생겼다. 추적을 열고 소식을 보내 달라 */
@@ -34,12 +40,20 @@ export type WebMessage =
   | { type: "reportTicket.keep"; meetingId: string; ticket: string }
   /** 그 약속의 가는 중이 끝났다. 표를 지워 달라 */
   | { type: "reportTicket.drop"; meetingId: string }
+  /** 「항상 허용」인지 알려 달라. 묻지는 않는다 */
+  | { type: "backgroundPermission.check" }
+  /** 「항상 허용」을 물어 달라. 까닭을 알린 뒤에만 보낸다 */
+  | { type: "backgroundPermission.ask" }
+  /** 기기의 설정에서 이 앱의 자리를 열어 달라 */
+  | { type: "backgroundPermission.openSettings" }
 
 /** 앱이 웹에 보내는 것. */
-export type NativeMessage = {
-  type: "location.reading"
-  reading: BridgeLocationReading
-}
+export type NativeMessage =
+  | { type: "location.reading"; reading: BridgeLocationReading }
+  | {
+      type: "backgroundPermission.state"
+      permission: BridgeBackgroundPermission
+    }
 
 /**
  * 앱이 웹에 메시지를 건넬 때 웹의 창에 일으키는 사건의 이름.
@@ -75,6 +89,13 @@ export function readWebMessage(raw: unknown): WebMessage | null {
 
   if (value.type === "location.watch") return { type: "location.watch" }
   if (value.type === "location.unwatch") return { type: "location.unwatch" }
+
+  if (
+    value.type === "backgroundPermission.check" ||
+    value.type === "backgroundPermission.ask" ||
+    value.type === "backgroundPermission.openSettings"
+  )
+    return { type: value.type }
 
   const { meetingId, ticket } = value
   if (!isToken(meetingId)) return null
@@ -116,7 +137,17 @@ function readLocationReading(value: unknown): BridgeLocationReading | null {
 /** 앱이 보낸 글자를 메시지로 읽는다. 모르는 것이거나 모양이 틀리면 null. */
 export function readNativeMessage(raw: unknown): NativeMessage | null {
   const value = parse(raw)
-  if (!value || value.type !== "location.reading") return null
+  if (!value) return null
+
+  if (value.type === "backgroundPermission.state") {
+    const { permission } = value
+    return permission === "granted" ||
+      permission === "askable" ||
+      permission === "denied"
+      ? { type: "backgroundPermission.state", permission }
+      : null
+  }
+  if (value.type !== "location.reading") return null
 
   const reading = readLocationReading(value.reading)
   return reading ? { type: "location.reading", reading } : null
