@@ -1,0 +1,592 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <title>밋챠 기획서</title>
+    <!-- 고친 뒤: 크롬에서 열어 인쇄 → PDF 로 저장(배경 그래픽 켜기). 그림은 ../design/screens 를 쓴다. -->
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Jua&display=swap"
+    />
+    <style>
+      @page {
+        size: 1280px 720px;
+        margin: 0;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font:
+          20px/1.5 "IBM Plex Sans KR",
+          sans-serif;
+        color: #161b33;
+        word-break: keep-all;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      section {
+        position: relative;
+        width: 1280px;
+        height: 720px;
+        overflow: hidden;
+        padding: 64px 72px;
+        break-after: page;
+        background: #f3f5fa;
+      }
+      section:last-child {
+        break-after: auto;
+      }
+      .blue {
+        background: #2f4be0;
+        color: #fff;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h2 {
+        font-size: 42px;
+        line-height: 1.25;
+        letter-spacing: -0.02em;
+      }
+      h3 {
+        font-size: 24px;
+        line-height: 1.35;
+      }
+      .sub {
+        margin-top: 10px;
+        font-size: 21px;
+        color: #525b7a;
+      }
+      .blue .sub {
+        color: #dce3ff;
+      }
+      .no {
+        position: absolute;
+        right: 72px;
+        bottom: 32px;
+        font-size: 15px;
+        color: #525b7a;
+      }
+      .blue .no {
+        color: #dce3ff;
+      }
+      .row {
+        display: flex;
+        gap: 28px;
+      }
+      .card {
+        flex: 1;
+        background: #fff;
+        color: #161b33;
+        border-radius: 20px;
+        padding: 28px;
+      }
+      .card p {
+        margin-top: 8px;
+        color: #525b7a;
+        font-size: 18px;
+      }
+      .shots {
+        position: absolute;
+        left: 72px;
+        right: 72px;
+        top: 192px;
+        display: flex;
+        justify-content: space-between;
+      }
+      figure {
+        margin: 0;
+        text-align: center;
+      }
+      figure img {
+        display: block;
+        border-radius: 18px;
+        box-shadow: 0 10px 36px rgba(22, 27, 51, 0.14);
+      }
+      figcaption {
+        margin-top: 14px;
+        font-size: 17px;
+        font-weight: 600;
+        line-height: 1.35;
+      }
+      figcaption span {
+        display: block;
+        font-weight: 400;
+        font-size: 15px;
+        color: #525b7a;
+      }
+      .blue figcaption span {
+        color: #dce3ff;
+      }
+      .paper {
+        background: #fff;
+        color: #161b33;
+        border-radius: 12px 12px 0 0;
+        padding: 30px 32px 24px;
+        position: relative;
+      }
+      .paper::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: calc(100% - 1px);
+        height: 10px;
+        background: conic-gradient(from -45deg at bottom, #fff 90deg, #0000 0) 0
+          0/20px 10px round;
+      }
+      .line {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        padding: 6px 0;
+      }
+      .line b {
+        font-size: 24px;
+      }
+      hr {
+        border: 0;
+        border-top: 2px dashed #c9cfe2;
+        margin: 14px 0;
+      }
+      svg {
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="blue">
+      <div
+        style="position: absolute; right: 20px; top: 90px"
+        data-caps="600,560 y:190,190,170,-14 o:420,210,162,12 m:300,370,176,8"
+      ></div>
+      <h1
+        style="
+          margin-top: 170px;
+          font:
+            400 120px/1 Jua,
+            sans-serif;
+        "
+      >
+        밋챠
+      </h1>
+      <p
+        style="
+          margin-top: 26px;
+          font-size: 32px;
+          font-weight: 600;
+          line-height: 1.4;
+        "
+      >
+        멀리 가는 고생을 영수증으로 보내고,<br />친구가 뽑기로 갚는 약속 서비스
+      </p>
+      <p class="sub" style="margin-top: 40px">기획서 · 2027년 1월</p>
+    </section>
+
+    <section>
+      <h2>약속이 잡히면 누군가는 늘 더 멀리서 와요</h2>
+      <p class="sub">그런데 그 고생은 서로 말하기도, 알아주기도 어려워요.</p>
+      <div class="row" style="margin-top: 60px">
+        <div class="card" style="padding: 40px">
+          <div data-caps="96,96 o:48,48,46,12"></div>
+          <h3 style="margin-top: 22px">가는 사람</h3>
+          <p
+            style="
+              font-size: 26px;
+              color: #161b33;
+              font-weight: 600;
+              line-height: 1.4;
+            "
+          >
+            “나 멀리서 가는데…”라고<br />말하기 멋쩍어요.
+          </p>
+          <p>생색내는 것처럼 들릴까 봐 그냥 넘어가요.</p>
+        </div>
+        <div class="card" style="padding: 40px">
+          <div data-caps="96,96 m:48,48,46,8"></div>
+          <h3 style="margin-top: 22px">기다리는 친구</h3>
+          <p
+            style="
+              font-size: 26px;
+              color: #161b33;
+              font-weight: 600;
+              line-height: 1.4;
+            "
+          >
+            얼마나 멀리서 오는지<br />잘 몰라요.
+          </p>
+          <p>“1시간 걸려”라는 말만으로는 와닿지 않아요.</p>
+        </div>
+      </div>
+      <p
+        style="
+          position: absolute;
+          left: 72px;
+          bottom: 64px;
+          font-size: 24px;
+          font-weight: 600;
+        "
+      >
+        밋챠는 그 말을 대신 꺼내요. 따지는 말이 아니라 놀이로.
+      </p>
+      <div class="no">2</div>
+    </section>
+
+    <section class="blue">
+      <h2>고생은 영수증으로, 보답은 캡슐로</h2>
+      <p class="sub">밋챠가 하는 일은 이 세 걸음이 전부예요.</p>
+      <div
+        class="row"
+        style="margin-top: 44px; gap: 48px; align-items: flex-start"
+      >
+        <div style="flex: 1">
+          <div class="paper" style="height: 290px">
+            <h3 style="text-align: center">고생 영수증</h3>
+            <hr />
+            <div class="line">지하철<b>38분</b></div>
+            <div class="line">교통비<b>1,550원</b></div>
+            <hr />
+            <div class="line"><strong>합계</strong><b>간단한 간식 값</b></div>
+          </div>
+          <h3 style="margin-top: 38px">1. 고생을 보내요</h3>
+          <p class="sub" style="font-size: 18px">
+            시간과 교통비를 와닿는 말로 바꿔요.
+          </p>
+        </div>
+        <div style="flex: 1">
+          <div
+            style="
+              height: 290px;
+              background: #ffd45c;
+              border-radius: 20px;
+              overflow: hidden;
+            "
+            data-caps="346,290 y:80,110,88,-20 o:270,120,84,20 m:180,220,92,8"
+          ></div>
+          <h3 style="margin-top: 38px">2. 친구가 뽑아요</h3>
+          <p class="sub" style="font-size: 18px">
+            캡슐 셋 중 하나. 무엇이 나올지는 아무도 몰라요.
+          </p>
+        </div>
+        <div style="flex: 1">
+          <div
+            style="
+              height: 290px;
+              background: #ff9b7d;
+              border-radius: 20px;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+            "
+          >
+            <div
+              style="
+                background: #fff;
+                color: #2a2140;
+                border-radius: 16px;
+                padding: 26px 30px;
+                font:
+                  400 34px/1.2 Jua,
+                  sans-serif;
+                transform: rotate(-3deg);
+              "
+            >
+              영화 티켓 반띵
+            </div>
+          </div>
+          <h3 style="margin-top: 38px">3. 만나서 갚아요</h3>
+          <p class="sub" style="font-size: 18px">
+            뽑힌 것이 영수증의 ‘갚을 것’이 돼요.
+          </p>
+        </div>
+      </div>
+      <div class="no">3</div>
+    </section>
+
+    <section>
+      <h2>만들기: 가는 사람이 영수증을 보내요</h2>
+      <p class="sub">
+        주소 둘을 넣고 길을 고르면 영수증이 나와요. 갚을 것 하나와 한마디를 더해
+        링크로 보내요.
+      </p>
+      <div class="shots">
+        <figure>
+          <img src="../design/screens/02-start.png" width="178" />
+          <figcaption>어디서 어디로<span>지금 있는 곳도 돼요</span></figcaption>
+        </figure>
+        <figure>
+          <img src="../design/screens/03-route-choice.png" width="178" />
+          <figcaption>길 고르기<span>최대 다섯 가지</span></figcaption>
+        </figure>
+        <figure>
+          <img src="../design/screens/04-my-receipt.png" width="178" />
+          <figcaption>내 고생 영수증<span>시간, 교통비, 환승</span></figcaption>
+        </figure>
+        <figure>
+          <img src="../design/screens/05-prize.png" width="178" />
+          <figcaption>갚을 것 넣기<span>하나만 직접 적어요</span></figcaption>
+        </figure>
+        <figure>
+          <img src="../design/screens/06-note.png" width="178" />
+          <figcaption>한마디<span>고르거나 직접 적어요</span></figcaption>
+        </figure>
+        <figure>
+          <img src="../design/screens/07-share.png" width="178" />
+          <figcaption>보내기<span>링크 하나로 끝</span></figcaption>
+        </figure>
+      </div>
+      <div class="no">4</div>
+    </section>
+
+    <section class="blue">
+      <h2>받기: 친구는 링크만 열면 돼요</h2>
+      <p class="sub">
+        가입도 설치도 없어요. 여러 명이 같이 보고, 먼저 누른 한 사람이 뽑아요.
+      </p>
+      <div class="shots" style="left: 72px; right: auto; gap: 44px">
+        <figure>
+          <img src="../design/screens/08-receipt.png" width="196" />
+          <figcaption>영수증을 받아요</figcaption>
+        </figure>
+        <figure>
+          <img src="../design/screens/09-drawing.png" width="196" />
+          <figcaption>캡슐이 굴러요</figcaption>
+        </figure>
+        <figure>
+          <img src="../design/screens/10-result.png" width="196" />
+          <figcaption>갚을 것이 나와요</figcaption>
+        </figure>
+      </div>
+      <div
+        style="
+          position: absolute;
+          right: 72px;
+          top: 216px;
+          width: 390px;
+          display: flex;
+          flex-direction: column;
+          gap: 28px;
+        "
+      >
+        <div>
+          <h3>뽑기는 한 번뿐이에요</h3>
+          <p class="sub" style="font-size: 18px">
+            다시 뽑을 수 있으면 뽑기가 아니니까요.
+          </p>
+        </div>
+        <div>
+          <h3>결과는 모두에게 떠요</h3>
+          <p class="sub" style="font-size: 18px">
+            보고 있던 친구들 화면에도 저절로 나타나요.
+          </p>
+        </div>
+        <div>
+          <h3>가는 사람은 못 뽑아요</h3>
+          <p class="sub" style="font-size: 18px">
+            조건을 건 사람과 뽑는 사람을 나눴어요.
+          </p>
+        </div>
+      </div>
+      <div class="no">5</div>
+    </section>
+
+    <section>
+      <h2>만나는 날: 오는 길을 같이 지켜봐요</h2>
+      <p class="sub">
+        가는 사람이 ‘지금 출발해요’를 누르면 남은 거리가 보이고, 도착하면 도장이
+        찍혀요.
+      </p>
+      <div class="shots" style="right: auto; gap: 44px">
+        <figure>
+          <img src="../design/screens/11-on-the-way.png" width="196" />
+          <figcaption>가는 사람<span>남은 거리와 내 위치</span></figcaption>
+        </figure>
+        <figure>
+          <img src="../design/screens/12-coming.png" width="196" />
+          <figcaption>기다리는 친구<span>얼마나 남았는지</span></figcaption>
+        </figure>
+        <figure>
+          <img src="../design/screens/13-arrived.png" width="196" />
+          <figcaption>도착<span>걸린 시간과 갚을 것</span></figcaption>
+        </figure>
+      </div>
+      <div
+        style="position: absolute; right: 72px; top: 192px; width: 390px"
+        class="card"
+      >
+        <h3>위치는 이렇게 지켜요</h3>
+        <p>
+          <b style="color: #161b33">누르기 전에는 나가지 않아요.</b><br />출발을
+          눌러야 공유가 시작돼요.
+        </p>
+        <p>
+          <b style="color: #161b33">집은 보이지 않아요.</b><br />출발한 자리에서
+          300m 안에서는 점을 가려요.
+        </p>
+        <p>
+          <b style="color: #161b33">끝나면 지워요.</b><br />도착하거나 끄면
+          서버에 위치가 남지 않아요.
+        </p>
+        <p>
+          <b style="color: #161b33">링크를 가진 사람은 모두 봐요.</b
+          ><br />그래서 링크는 만날 친구에게만 보내요.
+        </p>
+      </div>
+      <div class="no">6</div>
+    </section>
+
+    <section>
+      <h2>화면은 세 가지 모습으로 말해요</h2>
+      <p class="sub">
+        하는 일에 따라 모습을 나눠서, 처음 봐도 지금이 어떤 순간인지 알 수
+        있어요.
+      </p>
+      <div class="row" style="margin-top: 44px">
+        <div style="flex: 1">
+          <div
+            style="
+              height: 300px;
+              background: #fff;
+              border-radius: 20px;
+              overflow: hidden;
+              padding: 28px 0 0 84px;
+            "
+          >
+            <img
+              src="../design/screens/03-route-choice.png"
+              width="190"
+              style="border-radius: 14px 14px 0 0"
+            />
+          </div>
+          <h3 style="margin-top: 20px">차분한 화면</h3>
+          <p class="sub" style="font-size: 18px">넣고 고르기. 빨리 끝나게.</p>
+        </div>
+        <div style="flex: 1">
+          <div
+            style="
+              height: 300px;
+              background: #2f4be0;
+              border-radius: 20px;
+              overflow: hidden;
+              padding: 0 0 0 84px;
+            "
+          >
+            <img src="../design/screens/08-receipt.png" width="190" />
+          </div>
+          <h3 style="margin-top: 20px">영수증</h3>
+          <p class="sub" style="font-size: 18px">
+            고생 보여 주기. 숫자가 크게.
+          </p>
+        </div>
+        <div style="flex: 1">
+          <div
+            style="
+              height: 300px;
+              background: #ff9b7d;
+              border-radius: 20px;
+              overflow: hidden;
+              padding: 0 0 0 84px;
+            "
+          >
+            <img
+              src="../design/screens/10-result.png"
+              width="190"
+              style="margin-top: -100px"
+            />
+          </div>
+          <h3 style="margin-top: 20px">캡슐</h3>
+          <p class="sub" style="font-size: 18px">터지는 순간. 색으로 가득.</p>
+        </div>
+      </div>
+      <div class="no">7</div>
+    </section>
+
+    <section>
+      <h2>하는 것과 하지 않는 것</h2>
+      <p class="sub">가볍게 쓰는 것이 이 제품이에요. 그래서 뺀 것이 많아요.</p>
+      <div class="row" style="margin-top: 44px">
+        <div
+          class="card"
+          style="background: #2f4be0; color: #fff; padding: 36px 40px"
+        >
+          <h3 style="font-size: 28px">해요</h3>
+          <div style="margin-top: 18px; line-height: 2.1; font-size: 21px">
+            가는 사람의 고생을 보여 주기<br />뽑기로 조건 걸기<br />링크 하나로
+            여러 명이 보기<br />약속 당일의 남은 거리 보여 주기
+          </div>
+        </div>
+        <div class="card" style="padding: 36px 40px">
+          <h3 style="font-size: 28px">하지 않아요</h3>
+          <div style="margin-top: 18px; line-height: 2.1; font-size: 21px">
+            만날 장소를 같이 정해 주기<br />가입과 로그인<br />지나온 길을
+            선으로 남기기<br />받는 사람의 위치 보여 주기
+          </div>
+        </div>
+      </div>
+      <div class="no">8</div>
+    </section>
+
+    <section class="blue">
+      <h2>지금 여기까지 왔어요</h2>
+      <p class="sub">2027년 1월 2일 기준. 웹에서는 처음부터 도착까지 돼요.</p>
+      <div class="paper" style="margin-top: 28px; padding: 20px 40px 12px">
+        <div class="line">
+          <span>친구에게 진짜로 보낼 수 있다</span><b>끝</b>
+        </div>
+        <div class="line">
+          <span>내 위치로 시작하고 지도에 보인다</span><b>끝</b>
+        </div>
+        <div class="line"><span>가는 중을 친구가 본다</span><b>끝</b></div>
+        <div class="line"><span>앱이 내 폰에서 돈다</span><b>끝</b></div>
+        <hr />
+        <div class="line">
+          <span><strong>주머니에 넣어도 위치가 이어진다</strong></span
+          ><b style="color: #2f4be0">만들었고, 걸으며 확인할 차례</b>
+        </div>
+        <div class="line">
+          <span><strong>새 화면으로 바꾼다</strong></span
+          ><b style="color: #2f4be0">시안이 나왔고, 여섯 단계로 만들 차례</b>
+        </div>
+        <hr />
+        <div class="line">
+          <span>App Store 에 올린다</span><b style="color: #525b7a">그다음</b>
+        </div>
+        <div class="line">
+          <span>모르는 사람이 쓴다</span><b style="color: #525b7a">그다음</b>
+        </div>
+      </div>
+      <div class="no">9</div>
+    </section>
+
+    <script>
+      {
+        const P = {
+          m: ["#D6F1EC", "#6FD8C8", "#4FBFAE"],
+          y: ["#FDF1CF", "#F9D56B", "#E0B43C"],
+          o: ["#FFE4D2", "#FF9B7D", "#F07F5E"],
+        }
+        let n = 0
+        const cap = (k, x, y, r, a) => {
+          const [t, b, l] = P[k],
+            i = "c" + n++
+          return `<g transform="rotate(${a} ${x} ${y})"><clipPath id="${i}"><circle cx="${x}" cy="${y}" r="${r}"/></clipPath><circle cx="${x}" cy="${y}" r="${r}" fill="${t}"/><g clip-path="url(#${i})"><rect x="${x - r}" y="${y + r * 0.12}" width="${2 * r}" height="${r}" fill="${b}"/><rect x="${x - r}" y="${y + r * 0.12}" width="${2 * r}" height="${r * 0.1}" fill="${l}" opacity=".55"/></g><ellipse cx="${x - r * 0.42}" cy="${y - r * 0.56}" rx="${r * 0.2}" ry="${r * 0.09}" fill="#fff" transform="rotate(-32 ${x - r * 0.42} ${y - r * 0.56})"/></g>`
+        }
+        for (const el of document.querySelectorAll("[data-caps]")) {
+          const [s, ...c] = el.dataset.caps.split(" ")
+          const [w, h] = s.split(",")
+          el.innerHTML = `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true">${c
+            .map((q) => {
+              const [k, v] = q.split(":")
+              return cap(k, ...v.split(",").map(Number))
+            })
+            .join("")}</svg>`
+        }
+      }
+    </script>
+  </body>
+</html>
