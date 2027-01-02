@@ -10,6 +10,7 @@ function setup(first: BridgeBackgroundPermission | "broken" = "askable") {
   let answer: ((value: BridgeBackgroundPermission) => void) | null = null
   const sent: BridgeBackgroundPermission[] = []
   let tick: (() => void) | null = null
+  let timers = 0
   const relay = createPermissionRelay({
     async read() {
       if (current === "broken") throw new Error("읽지 못했다")
@@ -28,7 +29,9 @@ function setup(first: BridgeBackgroundPermission | "broken" = "askable") {
     send: (message) => sent.push(message.permission),
     every(run) {
       tick = run
+      timers += 1
       return () => {
+        timers -= 1
         tick = null
       }
     },
@@ -47,6 +50,7 @@ function setup(first: BridgeBackgroundPermission | "broken" = "askable") {
       await new Promise((resolve) => setTimeout(resolve, 0))
     },
     rechecking: () => tick !== null,
+    timers: () => timers,
   }
 }
 
@@ -80,6 +84,26 @@ describe("「항상 허용」을 중계한다", () => {
     await recheck()
     expect(sent).toEqual(["denied", "granted"])
     expect(rechecking()).toBe(false)
+  })
+
+  it("쓰는 화면이 없다고 하면 더 읽지 않는다 — 여러 번 거절했어도 도는 것이 남지 않는다", async () => {
+    const { relay, timers } = setup("denied")
+    await relay.receive({ type: "backgroundPermission.check" })
+    await relay.receive({ type: "backgroundPermission.check" })
+    expect(timers()).toBe(1)
+    await relay.receive({ type: "backgroundPermission.unwatch" })
+    expect(timers()).toBe(0)
+  })
+
+  it("창이 떠 있는 동안 화면이 새로 떠서 물어봐도, 고른 답만 알린다", async () => {
+    const { relay, sent, answer } = setup("askable")
+    const done = relay.receive({ type: "backgroundPermission.ask" })
+    relay.stop()
+    await relay.receive({ type: "backgroundPermission.check" })
+    expect(sent).toEqual([])
+    answer("granted")
+    await done
+    expect(sent).toEqual(["granted"])
   })
 
   it("화면이 새로 떴으면 더 읽지 않는다", async () => {

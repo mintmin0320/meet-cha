@@ -74,8 +74,18 @@ export function createPermissionRelay({
     if (permission && permission !== last && !asking) tell(permission)
   }
 
+  function stop() {
+    wanted = false
+    last = null
+    rest()
+  }
+
   return {
     async receive(message) {
+      if (message.type === "backgroundPermission.unwatch") {
+        stop()
+        return
+      }
       if (message.type === "backgroundPermission.openSettings") {
         await openSettings().catch(() => {})
         return
@@ -94,10 +104,6 @@ export function createPermissionRelay({
       tell(answer)
     },
     resumed: recheck,
-    stop() {
-      wanted = false
-      last = null
-      rest()
-    },
+    stop,
   }
 }

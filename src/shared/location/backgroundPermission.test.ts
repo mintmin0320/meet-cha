@@ -69,6 +69,15 @@ describe("「항상 허용」의 상태", () => {
     expect(store.getSnapshot()).toBe("denied")
   })
 
+  it("한 번 물으면 그것을 적어 둔다 — 앱을 다시 켜서 「아직 묻지 않았다」가 와도 거절한 것이다", () => {
+    const { store, reply } = setup()
+    store.subscribe(() => {})
+    reply("askable")
+    store.ask()
+    reply("askable")
+    expect(store.getSnapshot()).toBe("denied")
+  })
+
   it("설정에서 허락하고 돌아오면 허락한 것이 된다", () => {
     const { store, reply } = setup({ asked: true })
     store.subscribe(() => {})
@@ -83,10 +92,12 @@ describe("「항상 허용」의 상태", () => {
     reply("granted")
     leave()
     expect(listening()).toBe(0)
+    expect(posted.at(-1)).toBe("backgroundPermission.unwatch")
     expect(store.getSnapshot()).toBe("unknown")
     store.subscribe(() => {})
     expect(posted).toEqual([
       "backgroundPermission.check",
+      "backgroundPermission.unwatch",
       "backgroundPermission.check",
     ])
   })

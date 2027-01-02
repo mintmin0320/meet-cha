@@ -60,6 +60,7 @@ export function createBackgroundPermissionStore(
         if (!listeners.delete(listener) || listeners.size > 0) return
         stopListening?.()
         stopListening = null
+        bridge?.post({ type: "backgroundPermission.unwatch" })
         // 떠나 있는 사이에 바뀔 수 있다. 돌아오면 다시 묻는다.
         state = "unknown"
       }

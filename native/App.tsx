@@ -121,6 +121,7 @@ export default function App() {
                   void ticketKeeper.receive(message)
                   break
                 case "backgroundPermission.check":
+                case "backgroundPermission.unwatch":
                 case "backgroundPermission.ask":
                 case "backgroundPermission.openSettings":
                   void permission.current?.receive(message)
