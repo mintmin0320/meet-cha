@@ -1,11 +1,15 @@
-import type { ButtonHTMLAttributes } from "react"
+import type { ButtonHTMLAttributes, ReactNode } from "react"
 
 import { cn } from "@/shared/lib/cn"
+
+import { Spinner } from "./Spinner"
 
 type ButtonTheme = "blue" | "mint" | "gradient"
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   theme: ButtonTheme
+  /** 누른 뒤 답을 기다리는 중. 스피너가 돌고 다시 눌리지 않는다. */
+  pending?: boolean
 }
 
 const themeStyle: Record<ButtonTheme, string> = {
@@ -17,7 +21,8 @@ const themeStyle: Record<ButtonTheme, string> = {
 /** 버튼 한 개가 차지하는 모양. 링크를 버튼처럼 보이게 할 때도 같은 값을 쓴다. */
 export function buttonStyle(theme: ButtonTheme, className?: string) {
   return cn(
-    "disabled:bg-[#DBDBDB] disabled:text-[#B8B8B8]",
+    // 기다리는 중에는 회색으로 죽이지 않는다 — 못 누르는 것이 아니라 눌린 것이다.
+    "[&:disabled:not([aria-busy=true])]:bg-[#DBDBDB] [&:disabled:not([aria-busy=true])]:text-[#B8B8B8]",
     themeStyle[theme],
     "flex h-[60px] w-[735px] items-center justify-center rounded-[10px] text-[18px] font-bold leading-l tracking-[0.09px] mo:w-full",
     className,
@@ -28,10 +33,40 @@ export function buttonStyle(theme: ButtonTheme, className?: string) {
 export const pinnedToBottom =
   "fixed bottom-0 left-1/2 z-10 mb-[10px] max-w-[calc(100%-32px)] -translate-x-1/2"
 
-export function Button({ theme, className, children, ...props }: ButtonProps) {
+/** 버튼 안의 글자. 기다리는 동안은 스피너로 바뀌고, 글자는 화면 읽기 도구에만 남는다. */
+export function ButtonLabel({
+  pending,
+  children,
+}: {
+  pending: boolean
+  children: ReactNode
+}) {
+  if (!pending) return children
+
   return (
-    <button className={buttonStyle(theme, className)} {...props}>
-      {children}
+    <>
+      <Spinner size={40} />
+      <span className="sr-only">{children}</span>
+    </>
+  )
+}
+
+export function Button({
+  theme,
+  className,
+  pending = false,
+  disabled,
+  children,
+  ...props
+}: ButtonProps) {
+  return (
+    <button
+      className={buttonStyle(theme, className)}
+      disabled={disabled || pending}
+      aria-busy={pending}
+      {...props}
+    >
+      <ButtonLabel pending={pending}>{children}</ButtonLabel>
     </button>
   )
 }

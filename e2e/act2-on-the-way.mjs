@@ -13,6 +13,7 @@ import { chromium } from "playwright-core"
 import {
   BASE,
   check,
+  checkPressedOnce,
   deleteMeeting,
   isNear,
   pickAddress,
@@ -671,7 +672,11 @@ async function checkArrival(made, otherTicket) {
   })
 
   // 도착 화면에서 뽑는다 — 결과가 두 도착 화면에 뜬다
-  await receiver.getByRole("button", { name: "RANDOM!" }).click()
+  await checkPressedOnce(
+    receiver,
+    receiver.getByRole("button", { name: "RANDOM!" }),
+    "RANDOM!",
+  )
   await receiver.getByText("뽑기 결과").waitFor({ timeout: 30000 })
   await onlooker
     .getByText("뽑기 결과")
@@ -847,7 +852,7 @@ try {
   traveler.on("request", (request) => {
     if (request.url().endsWith("/report-ticket")) browserTicketAsks += 1
   })
-  await departButton.click()
+  await checkPressedOnce(traveler, departButton, "지금 출발해요")
   await traveler.waitForURL(/\/on-the-way$/, { timeout: 20000 })
   check(
     "출발을 누르면 가는 사람은 가는 중 화면으로 간다",
@@ -1116,7 +1121,11 @@ try {
   const away = await openThenHide(traveler, `${inviteUrl}/on-the-way`)
   const awayOffline = await openThenHide(traveler, `${inviteUrl}/on-the-way`)
   await traveler.getByRole("button", { name: "공유 끄기" }).click()
-  await traveler.getByRole("button", { name: "끄기", exact: true }).click()
+  await checkPressedOnce(
+    traveler,
+    traveler.getByRole("button", { name: "끄기", exact: true }),
+    "끄기",
+  )
   await traveler.waitForURL(/\/share$/, { timeout: 20000 })
   check(
     "확인을 받은 뒤에 끝나고, 끝난 약속에는 출발 버튼이 다시 나오지 않는다",

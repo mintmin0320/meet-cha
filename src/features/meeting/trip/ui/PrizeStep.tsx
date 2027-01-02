@@ -8,6 +8,7 @@ import { cn } from "@/shared/lib/cn"
 import { truncate } from "@/shared/lib/truncate"
 import { Button, pinnedToBottom } from "@/shared/ui/Button"
 import { Modal } from "@/shared/ui/Modal"
+import { SubmitButton } from "@/shared/ui/SubmitButton"
 
 import { PRIZE_MAX_LENGTH } from "../../gacha/gacha"
 import type { TripStepResult } from "../trip"
@@ -31,10 +32,7 @@ const initialResult: TripStepResult = { error: null }
  * 민트 캡슐의 이름표를 눌러 적고, 아래 버튼으로 등록해야 저장된다.
  */
 export function PrizeStep({ meetingId }: PrizeStepProps) {
-  const [result, formAction, pending] = useActionState(
-    registerPrize,
-    initialResult,
-  )
+  const [result, formAction] = useActionState(registerPrize, initialResult)
   const [prize, setPrize] = useState("")
   const [writing, setWriting] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -76,24 +74,13 @@ export function PrizeStep({ meetingId }: PrizeStepProps) {
       <form action={formAction}>
         <input type="hidden" name="meetingId" value={meetingId} />
         <input type="hidden" name="prize" value={prize} />
-        <Button
-          type="submit"
+        <SubmitButton
           theme="blue"
           className={pinnedToBottom}
-          disabled={prize === "" || pending}
+          disabled={prize === ""}
         >
-          {pending ? (
-            <Image
-              src="/icons/spinner.svg"
-              alt="등록하는 중"
-              width={40}
-              height={40}
-              unoptimized
-            />
-          ) : (
-            "뽑기 등록하기"
-          )}
-        </Button>
+          뽑기 등록하기
+        </SubmitButton>
       </form>
 
       {writing && (

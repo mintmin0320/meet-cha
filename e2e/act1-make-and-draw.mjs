@@ -10,6 +10,7 @@ import { chromium } from "playwright-core"
 import {
   BASE,
   check,
+  checkPressedOnce,
   deleteMeeting,
   isNear,
   pickAddress,
@@ -115,25 +116,72 @@ try {
 
   // 가는 사람: 경로 → 조건 → 한마디 → 공유
   await routes.first().click()
-  await traveler.getByRole("button", { name: "여정 계산하기" }).click()
+  await checkPressedOnce(
+    traveler,
+    traveler.getByRole("button", { name: "여정 계산하기" }),
+    "여정 계산하기",
+  )
   await traveler.waitForURL(/route-result/, { timeout: 20000 })
-  await traveler.getByRole("link", { name: "뽑기 만들기" }).click()
+  await checkPressedOnce(
+    traveler,
+    traveler.getByRole("link", { name: "뽑기 만들기" }),
+    "뽑기 만들기",
+    (request) => /gacha-create(\?|$)/.test(request.url()),
+  )
   await traveler.waitForURL(/gacha-create$/, { timeout: 20000 })
   await traveler.getByRole("button", { name: "뽑기에 넣을 조건 적기" }).click()
   await traveler.getByLabel("뽑기에 넣을 조건", { exact: true }).fill(PRIZE)
   await traveler.getByRole("button", { name: "뽑기에 넣기" }).click()
-  await traveler.getByRole("button", { name: "뽑기 등록하기" }).click()
+  await checkPressedOnce(
+    traveler,
+    traveler.getByRole("button", { name: "뽑기 등록하기" }),
+    "뽑기 등록하기",
+  )
   await traveler.waitForURL(/message-choice/, { timeout: 30000 })
   const note = await traveler
     .locator("ul > li button[aria-pressed]")
     .first()
     .innerText()
   await traveler.getByRole("button", { name: note }).click()
-  await traveler.getByRole("button", { name: "메시지 선택" }).click()
+  await checkPressedOnce(
+    traveler,
+    traveler.getByRole("button", { name: "메시지 선택" }),
+    "메시지 선택",
+  )
   await traveler.waitForURL(/\/share$/, { timeout: 20000 })
   check(
     "가는 사람이 주소부터 공유 화면까지 막힘 없이 간다",
     await traveler.getByText("모두 끝났어요").isVisible(),
+  )
+
+  // 공유 창이 닫혔다고 알려 주지 않는 기기를 흉내 낸다
+  await traveler.evaluate(() => {
+    window.shareCalls = 0
+    navigator.share = () => {
+      window.shareCalls += 1
+      return new Promise(() => {})
+    }
+  })
+  const shareButton = traveler.getByRole("button", { name: "뽑기 공유하기" })
+  const shareBox = await shareButton.boundingBox()
+  const pressShare = () =>
+    traveler.mouse.click(
+      shareBox.x + shareBox.width / 2,
+      shareBox.y + shareBox.height / 2,
+    )
+  await pressShare()
+  const shareWaiting = await shareButton
+    .locator("[data-waiting]")
+    .waitFor({ timeout: 300 })
+    .then(() => true)
+    .catch(() => false)
+  await pressShare()
+  const shareCalls = await traveler.evaluate(() => window.shareCalls)
+  await traveler.waitForTimeout(3500)
+  check(
+    "「뽑기 공유하기」를 누르면 기다리는 표시가 보이고 공유 창은 한 번만 부른다. 답이 없어도 버튼은 다시 풀린다",
+    shareWaiting && shareCalls === 1 && (await shareButton.isEnabled()),
+    `표시: ${shareWaiting}, 부름: ${shareCalls}번`,
   )
 
   // 링크가 곧 자리다 스펙(docs/specs/link-seats.md) 1단계 — 화면에서 나갔다 와도 하던 약속으로 돌아간다
@@ -153,7 +201,12 @@ try {
       .innerText()
       .catch(() => "없음"),
   )
-  await ongoing.first().click()
+  await checkPressedOnce(
+    traveler,
+    ongoing.first(),
+    "진행 중인 약속",
+    (request) => request.isNavigationRequest(),
+  )
   await traveler.waitForURL(/\/share$/, { timeout: 20000 }).catch(() => {})
   check(
     "「진행 중인 약속」을 누르면 하던 걸음의 화면으로 간다",

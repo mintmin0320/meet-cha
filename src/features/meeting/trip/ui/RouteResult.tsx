@@ -1,8 +1,8 @@
 import Image from "next/image"
-import Link from "next/link"
 import { Fragment } from "react"
 
-import { buttonStyle, pinnedToBottom } from "@/shared/ui/Button"
+import { pinnedToBottom } from "@/shared/ui/Button"
+import { ButtonLink } from "@/shared/ui/ButtonLink"
 
 import type { Route } from "../trip"
 
@@ -70,9 +70,9 @@ export function RouteResult({ route, spotName, nextHref }: RouteResultProps) {
         </span>
         원이 소비돼요!
       </p>
-      <Link href={nextHref} className={buttonStyle("blue", pinnedToBottom)}>
+      <ButtonLink href={nextHref} theme="blue" className={pinnedToBottom}>
         뽑기 만들기
-      </Link>
+      </ButtonLink>
     </section>
   )
 }
