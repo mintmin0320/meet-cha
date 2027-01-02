@@ -1,3 +1,5 @@
+import { Bus, Plane, TrainFront, type LucideIcon } from "lucide-react"
+
 import type { OdsayRouteReading } from "../odsayRoute"
 import type { RouteEndsFailure } from "../routeFinder"
 import type { Transport } from "../trip"
@@ -25,12 +27,6 @@ const transportTone: Record<Transport, TransportTone> = {
   air: "yellow",
 }
 
-const badgeStyle: Record<TransportTone, string> = {
-  blue: "bg-blue02 text-blue01",
-  mint: "bg-mint02 text-mint01",
-  yellow: "bg-yellow02 text-yellow01",
-}
-
 const textStyle: Record<TransportTone, string> = {
   blue: "text-blue01",
   mint: "text-mint01",
@@ -46,8 +42,14 @@ export const transportLabel: Record<Transport, string> = {
   air: "항공",
 }
 
-export function transportBadgeStyle(transport: Transport): string {
-  return badgeStyle[transportTone[transport]]
+/** 줄 안에 작게 두는 교통수단 기호. */
+export const transportSymbol: Record<Transport, LucideIcon> = {
+  subway: TrainFront,
+  train: TrainFront,
+  cityBus: Bus,
+  intercityBus: Bus,
+  expressBus: Bus,
+  air: Plane,
 }
 
 export function transportTextStyle(transport: Transport): string {

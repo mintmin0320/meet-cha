@@ -1,5 +1,4 @@
 import { readTravelerSeat } from "@/features/meeting/trip/tripAccess"
-import { LocationField } from "@/features/meeting/trip/ui/LocationField"
 import { RouteChoice } from "@/features/meeting/trip/ui/RouteChoice"
 import { FlowTitle } from "@/shared/ui/FlowTitle"
 
@@ -13,16 +12,12 @@ export default async function RouteChoicePage({
   ])
 
   return (
-    <main className="h-full w-full bg-white px-[16px] pt-[28px]">
-      <FlowTitle>{`만날 곳까지 가는\n경로를 알아보았어요`}</FlowTitle>
-      <div className="mt-[24px] flex flex-col gap-[36px]">
-        <LocationField value={me.departure?.label ?? null}>
-          <span className="text-blue01">나</span>는 여기서 출발해요
-        </LocationField>
-        <LocationField value={spot.place.label}>
-          <span className="text-blue01">친구</span>를 만나는 곳은 여기예요
-        </LocationField>
-      </div>
+    <main className="min-h-dvh w-full bg-ground px-[16px] pt-[28px]">
+      <FlowTitle>어떤 길로 고생할까요?</FlowTitle>
+      <p className="mt-[4px] break-keep text-sm text-muted">
+        {me.departure && `${me.departure.label}에서 `}
+        {spot.place.label}까지
+      </p>
       <RouteChoice
         meetingId={meetingId}
         routes={trip.routes}

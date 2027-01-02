@@ -2,63 +2,47 @@ import { cn } from "@/shared/lib/cn"
 
 import type { Route } from "../trip"
 
-import { splitDuration, transportBadgeStyle, transportLabel } from "./routeCopy"
+import { splitDuration, transportLabel, transportSymbol } from "./routeCopy"
 
 type RouteCardProps = {
   route: Route
   isSelected: boolean
 }
 
-/** 경로 후보 한 장 — 걸리는 시간, 요금, 교통수단, 환승 횟수. */
+/** 경로 후보 한 줄 — 걸리는 시간을 가장 크게, 그 옆에 요금. */
 export function RouteCard({ route, isSelected }: RouteCardProps) {
   const { hours, minutes } = splitDuration(route.durationMinutes)
+  const Symbol = transportSymbol[route.transports[0]]
 
   return (
     <div
-      className={cn("rounded-lg border px-[20px] py-[24px]", {
-        "border-blue01 bg-ground": isSelected,
-        "border-line bg-white": !isSelected,
-      })}
-    >
-      {route.isBest && (
-        <span className="leading-l tracking-[-0.07px] text-blue01">최적</span>
+      className={cn(
+        "flex items-center gap-[14px] rounded-2xl border-2 bg-white p-[16px]",
+        isSelected ? "border-blue01" : "border-transparent",
       )}
-      <div className="mt-[12px] flex justify-between text-lg font-bold leading-l tracking-[-0.13px] text-ink">
-        <div className="flex items-baseline gap-[3px]">
+    >
+      <span className="flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-md bg-blue02 text-blue01">
+        <Symbol size={22} aria-hidden />
+      </span>
+      <div className="min-w-0 flex-1">
+        {route.isBest && (
+          <p className="text-sm font-semibold text-blue01">가장 빨라요</p>
+        )}
+        <p className="text-2xl font-bold text-ink">
           {hours !== 0 && (
-            <>
-              <span className="text-2xl">{hours}</span>
-              <span>시간</span>
-            </>
+            <span className="whitespace-nowrap">{hours}시간 </span>
           )}
-          <span className="text-2xl">{minutes}</span>분
-        </div>
-        <div>
-          <span className="text-2xl">
-            {route.fareWon.toLocaleString("ko-KR")}
-          </span>
-          원
-        </div>
+          <span className="whitespace-nowrap">{minutes}분</span>
+        </p>
+        <p className="break-keep text-sm text-muted">
+          {route.transports.map((each) => transportLabel[each]).join(", ")} ·
+          환승 {route.transferCount}회
+        </p>
       </div>
-      <div className="mt-[16px] flex justify-between leading-l tracking-[-0.07px]">
-        <div className="flex gap-[8px]">
-          {route.transports.map((transport) => (
-            <span
-              key={transport}
-              className={cn(
-                transportBadgeStyle(transport),
-                "rounded-lg px-[8px] py-[4px] text-sm font-bold",
-              )}
-            >
-              {transportLabel[transport]}
-            </span>
-          ))}
-        </div>
-        <div className="text-sm font-medium text-muted">
-          <span className="text-base">환승 </span>
-          {route.transferCount}회
-        </div>
-      </div>
+      <p className="shrink-0 text-lg font-semibold text-ink">
+        {route.fareWon.toLocaleString("ko-KR")}
+        <span className="text-sm">원</span>
+      </p>
     </div>
   )
 }

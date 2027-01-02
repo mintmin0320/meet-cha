@@ -36,7 +36,7 @@ export function RouteChoice({
       <input type="hidden" name="meetingId" value={meetingId} />
       <input type="hidden" name="routeId" value={routeId ?? ""} />
 
-      <ul className="mt-[28px] flex flex-col gap-[8px] pb-[96px]">
+      <ul className="mt-[20px] flex flex-col gap-[10px] pb-[96px]">
         {routes.map((route) => (
           <li key={route.id}>
             <button
@@ -56,7 +56,7 @@ export function RouteChoice({
         className={pinnedToBottom}
         disabled={routeId === null}
       >
-        여정 계산하기
+        이 길로 갈게요
       </SubmitButton>
     </form>
   )

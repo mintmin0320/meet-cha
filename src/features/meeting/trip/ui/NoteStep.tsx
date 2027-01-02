@@ -20,7 +20,7 @@ type NoteStepProps = {
 const initialResult: TripStepResult = { error: null }
 
 const rowStyle =
-  "flex w-full items-center rounded-lg px-[16px] py-[20px] tracking-[-0.08px]"
+  "flex min-h-[60px] w-full items-center gap-[10px] break-keep rounded-2xl border-2 bg-white px-[16px] py-[14px]"
 
 /** 링크를 받을 사람에게 남길 한마디. 미리 적어 둔 것에서 고르거나 직접 적는다 — 둘 중 하나만. */
 export function NoteStep({ meetingId }: NoteStepProps) {
@@ -53,46 +53,49 @@ export function NoteStep({ meetingId }: NoteStepProps) {
       <input type="hidden" name="meetingId" value={meetingId} />
       <input type="hidden" name="note" value={note} />
 
-      <ul className="mt-[28px] flex flex-col gap-[8px] pb-[96px]">
+      <ul className="mt-[20px] flex flex-col gap-[10px] pb-[96px]">
         {presetNotes.map((preset, index) => {
           const isSelected = presetIndex === index
           return (
-            <li key={preset} className="rounded-lg border border-line">
+            <li key={preset}>
               <button
                 type="button"
                 aria-pressed={isSelected}
                 onClick={() => choosePreset(index)}
-                className={cn(rowStyle, "text-left", {
-                  "border-[2px] border-blue01 bg-ground font-bold text-blue01":
-                    isSelected,
-                  "text-ink": !isSelected,
-                })}
+                className={cn(
+                  rowStyle,
+                  "text-left text-ink",
+                  isSelected
+                    ? "border-blue01 font-semibold"
+                    : "border-transparent",
+                )}
               >
                 {preset}
                 {isSelected && (
-                  <Check size={22} aria-hidden className="ml-auto shrink-0" />
+                  <Check
+                    size={22}
+                    aria-hidden
+                    className="ml-auto shrink-0 text-blue01"
+                  />
                 )}
               </button>
             </li>
           )
         })}
-        <li className="rounded-lg border border-line">
+        <li>
           <button
             type="button"
             aria-pressed={writing}
             onClick={startWriting}
-            className={cn(rowStyle, "gap-[8px] font-semibold", {
-              "font-bold text-blue01": writing,
-              "text-muted": !writing,
-            })}
+            className="flex min-h-[48px] items-center gap-[8px] px-[16px] font-semibold text-blue01"
           >
             <Pencil size={20} aria-hidden />
-            메시지 직접 작성하기
+            직접 적기
           </button>
         </li>
         {writing && (
-          <li className="rounded-lg border border-blue01">
-            <div className={rowStyle}>
+          <li>
+            <div className={cn(rowStyle, "border-blue01")}>
               <input
                 type="text"
                 value={custom}
@@ -100,8 +103,8 @@ export function NoteStep({ meetingId }: NoteStepProps) {
                 autoFocus
                 aria-label="직접 적는 한마디"
                 onChange={(event) => setCustom(event.target.value)}
-                className="w-full flex-grow font-semibold text-blue01 outline-none"
-                placeholder="메시지를 입력하세요"
+                className="w-full flex-grow bg-transparent font-semibold text-ink outline-none"
+                placeholder="하고 싶은 말을 적어 주세요"
               />
             </div>
           </li>

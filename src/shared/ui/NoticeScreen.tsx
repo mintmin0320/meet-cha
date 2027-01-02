@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
 
+import { EmptyCapsule } from "./EmptyCapsule"
 import { FlowTitle } from "./FlowTitle"
 
 type NoticeScreenProps = {
@@ -11,7 +12,7 @@ type NoticeScreenProps = {
 
 /**
  * 안내 한 장 — 하던 일을 이어갈 수 없을 때 무슨 일인지와 갈 곳을 알려 준다.
- * 제목과 설명은 위에, 할 수 있는 일은 아래에 둔다.
+ * 그림·제목·설명은 가운데, 할 수 있는 일은 아래에 둔다.
  */
 export function NoticeScreen({
   title,
@@ -19,17 +20,20 @@ export function NoticeScreen({
   children,
 }: NoticeScreenProps) {
   return (
-    <main className="flex h-dvh w-full flex-col bg-white px-[16px] pb-[10px] pt-[28px]">
-      <FlowTitle>{title}</FlowTitle>
-      {description && (
-        <p className="mt-[12px] whitespace-pre-line break-keep text-base leading-l text-muted">
-          {description}
-        </p>
-      )}
-      {children && (
-        <div className="mt-auto flex flex-col items-center gap-[4px]">
-          {children}
+    <main className="flex h-dvh w-full flex-col bg-ground px-[16px] pb-[10px]">
+      <div className="flex flex-1 flex-col items-center justify-center text-center">
+        <EmptyCapsule />
+        <div className="mt-[24px]">
+          <FlowTitle>{title}</FlowTitle>
         </div>
+        {description && (
+          <p className="mt-[4px] whitespace-pre-line break-keep text-base leading-l text-muted">
+            {description}
+          </p>
+        )}
+      </div>
+      {children && (
+        <div className="flex flex-col items-center gap-[4px]">{children}</div>
       )}
     </main>
   )

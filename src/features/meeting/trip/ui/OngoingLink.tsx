@@ -1,8 +1,8 @@
 "use client"
 
+import { ChevronRight, Clock } from "lucide-react"
 import { useEffect, useState, type MouseEvent } from "react"
 
-import { cn } from "@/shared/lib/cn"
 import { Spinner } from "@/shared/ui/Spinner"
 
 import type { OngoingStatus } from "../ongoingMeeting"
@@ -57,26 +57,21 @@ export function OngoingLink({ href, place, status }: OngoingLinkProps) {
   return (
     <a
       href={href}
-      className="flex items-center gap-[12px] rounded-lg border border-blue02 p-[12px]"
+      className="flex min-h-[72px] items-center gap-[12px] rounded-2xl bg-white px-[16px] py-[10px]"
       data-ongoing-status={status}
       aria-busy={opening}
       onClick={handleClick}
     >
+      <Clock size={22} aria-hidden className="shrink-0 text-blue01" />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-bold text-ink">{place}</p>
         <p className="text-sm text-muted">{statusCopy[status]}</p>
+        <p className="truncate font-semibold text-ink">{place}</p>
       </div>
-      <span
-        className={cn(
-          "relative shrink-0 rounded-md bg-blue02 px-[12px] py-[8px] text-sm font-bold text-blue01",
-          { "bg-blue01": opening },
-        )}
-      >
-        이어서 하기
-        {opening && (
-          <Spinner size={24} className="absolute inset-0 m-auto text-white" />
-        )}
-      </span>
+      {opening ? (
+        <Spinner size={24} className="shrink-0 text-blue01" />
+      ) : (
+        <ChevronRight size={22} aria-hidden className="shrink-0 text-muted" />
+      )}
     </a>
   )
 }
