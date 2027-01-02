@@ -8,6 +8,7 @@
 import { chromium } from "playwright-core"
 
 import {
+  agreeToAll,
   BASE,
   check,
   deleteMeeting,
@@ -85,7 +86,39 @@ try {
     await visitor.locator('a[href^="mailto:"]').isVisible(),
   )
   await visitor.getByRole("link", { name: "처음으로" }).click()
+  await visitor.getByRole("link", { name: "이용약관" }).click()
+  await visitor.waitForURL(/\/terms$/, { timeout: 20000 })
+  check(
+    "동의하기 전에 이용약관을 읽을 수 있다",
+    await visitor.getByRole("heading", { name: "이용약관" }).isVisible(),
+  )
+  await visitor.getByRole("link", { name: "처음으로" }).click()
+  await visitor.getByRole("checkbox", { name: /이용약관/ }).check()
   await agree.click()
+  await visitor.waitForTimeout(1500)
+  check(
+    "하나만 동의하면 넘어가지 않는다",
+    asked === 0 && (await departureField(visitor).count()) === 0,
+  )
+  // 브라우저의 필수 표시를 떼고 보내도 서버가 받지 않는다
+  await visitor.getByRole("checkbox", { name: /이용약관/ }).uncheck()
+  await visitor.getByRole("checkbox", { name: /개인정보/ }).check()
+  await visitor.evaluate(() => {
+    for (const box of document.querySelectorAll("input[required]"))
+      box.required = false
+  })
+  await agree.click()
+  await visitor.waitForTimeout(2000)
+  check(
+    "하나만 동의한 것을 서버에 보내도 받지 않는다",
+    asked === 1 &&
+      !(await visitor.context().cookies()).some(
+        (cookie) => cookie.name === "meetcha_privacy",
+      ),
+    `보낸 요청 ${asked}`,
+  )
+  await visitor.reload()
+  await agreeToAll(visitor)
   await departureField(visitor).waitFor({ timeout: 20000 })
   await visitor.reload()
   await departureField(visitor).waitFor({ timeout: 20000 })
@@ -143,7 +176,7 @@ try {
     "열어 둔 사이 동의가 사라졌으면 약속을 만들지 않고 다시 묻는다",
     refused && (await countMeetings()) === beforeRefusal,
   )
-  await askAgain.click()
+  await agreeToAll(traveler)
   await startHere(traveler).click()
   await pickAddress(traveler, "만날 곳 입력하기", "강남대로 396")
 

@@ -12,13 +12,19 @@ export function check(policy, passed, detail = "") {
 
 const AGREE = "만 14세 이상이고 동의해요"
 
+/** 동의 화면에서 둘 다 표시하고 넘어간다. */
+export async function agreeToAll(page) {
+  for (const box of await page.getByRole("checkbox").all()) await box.check()
+  await page.getByRole("button", { name: AGREE }).click()
+}
+
 /** 시작 화면을 연다. 동의하지 않은 브라우저면 동의하고 들어간다. */
 export async function openStart(page) {
   await page.goto(`${BASE}/address-search`)
   const agree = page.getByRole("button", { name: AGREE })
   const form = page.getByRole("button", { name: "경로 알아보기" })
   await agree.or(form).first().waitFor({ timeout: 20000 })
-  if (await agree.isVisible()) await agree.click()
+  if (await agree.isVisible()) await agreeToAll(page)
   await form.waitFor({ timeout: 20000 })
 }
 
