@@ -1,35 +1,11 @@
 import type { Metadata } from "next"
-import type { ReactNode } from "react"
 
-import { PRIVACY_EMAIL, PRIVACY_VERSION } from "@/shared/privacy/privacyVersion"
+import { CONTACT_EMAIL, PRIVACY_VERSION } from "@/shared/privacy/privacyVersion"
 import { FlowTitle } from "@/shared/ui/FlowTitle"
+import { PolicyList, PolicySection } from "@/shared/ui/PolicyText"
 import { StartLink } from "@/shared/ui/StartLink"
 
 export const metadata: Metadata = { title: "개인정보 처리방침 · 밋챠" }
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="mt-[28px]">
-      <h2 className="text-lg font-bold">{title}</h2>
-      <div className="mt-[8px] flex flex-col gap-[8px] break-keep leading-[1.6] [overflow-wrap:anywhere]">
-        {children}
-      </div>
-    </section>
-  )
-}
-
-function List({ items }: { items: [name: string, text: string][] }) {
-  return (
-    <dl className="flex flex-col gap-[12px]">
-      {items.map(([name, text]) => (
-        <div key={name}>
-          <dt className="font-bold">{name}</dt>
-          <dd className="text-muted">{text}</dd>
-        </div>
-      ))}
-    </dl>
-  )
-}
 
 /** 여기 적은 것은 코드가 실제로 하는 일이다. 어디서 확인하는지는 `docs/specs/privacy.md`. */
 export default function PrivacyPage() {
@@ -42,8 +18,8 @@ export default function PrivacyPage() {
         만들고 오는 길을 보여 주는 데 필요한 것만 다룹니다.
       </p>
 
-      <Section title="1. 모으는 것과 쓰는 곳">
-        <List
+      <PolicySection title="1. 모으는 것과 쓰는 곳">
+        <PolicyList
           items={[
             [
               "약속을 만들 때",
@@ -67,9 +43,9 @@ export default function PrivacyPage() {
             ],
           ]}
         />
-      </Section>
+      </PolicySection>
 
-      <Section title="2. 친구에게 보이는 것">
+      <PolicySection title="2. 친구에게 보이는 것">
         <p>
           약속 링크를 가진 사람은 누구나 걸리는 시간, 교통비, 타는 것과 갈아타는
           횟수, 한마디, 뽑은 결과를 볼 수 있습니다. 출발했는지, 도착했는지,
@@ -85,10 +61,10 @@ export default function PrivacyPage() {
           「내 링크」를 가진 사람은 가는 사람과 같은 화면을 봅니다. 친구에게
           보내지 마세요.
         </p>
-      </Section>
+      </PolicySection>
 
-      <Section title="3. 보관하는 기간">
-        <List
+      <PolicySection title="3. 보관하는 기간">
+        <PolicyList
           items={[
             [
               "가는 중의 위치와 출발한 자리",
@@ -105,15 +81,15 @@ export default function PrivacyPage() {
             ["접속 기록", "서버를 맡은 회사가 정한 기간이 지나면 지워집니다."],
           ]}
         />
-      </Section>
+      </PolicySection>
 
-      <Section title="4. 맡기는 곳과 국외 이전">
+      <PolicySection title="4. 맡기는 곳과 국외 이전">
         <p>
           서비스를 운영하려고 아래 회사의 서버를 씁니다. 약속을 만들거나 화면을
           열 때, 그리고 가는 중에 위치를 올릴 때(앱은 화면이 꺼져 있을 때도)
           암호화된 통신으로 전송됩니다.
         </p>
-        <List
+        <PolicyList
           items={[
             [
               "Supabase, Inc. (싱가포르에 저장)",
@@ -129,14 +105,14 @@ export default function PrivacyPage() {
           국외 이전을 원하지 않으면 동의하지 않을 수 있지만, 그러면 약속을 만들
           수 없습니다. 이미 만들었다면 메일로 삭제를 요청해 주세요.
         </p>
-      </Section>
+      </PolicySection>
 
-      <Section title="5. 바깥 서비스로 나가는 것">
+      <PolicySection title="5. 바깥 서비스로 나가는 것">
         <p>
           아래 서비스에는 누가 찾는지 적어 보내지 않습니다. 다만 브라우저가 직접
           부르는 곳은 접속한 IP 주소를 알 수 있습니다.
         </p>
-        <List
+        <PolicyList
           items={[
             [
               "카카오",
@@ -154,9 +130,9 @@ export default function PrivacyPage() {
           약속을 지워도 남을 수 있습니다.
         </p>
         <p>그 밖에는 법에 따른 요구가 없는 한 다른 곳에 주지 않습니다.</p>
-      </Section>
+      </PolicySection>
 
-      <Section title="6. 내 정보에 대한 권리">
+      <PolicySection title="6. 내 정보에 대한 권리">
         <p>
           언제든 내 정보를 보거나, 고치거나, 지우거나, 그만 쓰게 하거나, 동의를
           거둘 수 있습니다. 로그인이 없어서, 약속을 만든 사람이면 공유 화면의
@@ -169,24 +145,24 @@ export default function PrivacyPage() {
           바로 멈출 수 있습니다.
         </p>
         <p>만 14세가 안 된 어린이의 정보는 받지 않습니다.</p>
-      </Section>
+      </PolicySection>
 
-      <Section title="7. 안전하게 지키는 방법">
+      <PolicySection title="7. 안전하게 지키는 방법">
         <p>
           모든 통신을 암호화하고, 저장소는 서버에서만 엽니다. 약속의 주인을
           확인하는 값은 저장소에 원래 값을 알 수 없게 바꿔 저장합니다.
         </p>
-      </Section>
+      </PolicySection>
 
-      <Section title="8. 문의">
+      <PolicySection title="8. 문의">
         <p>
           개인정보 보호책임자: 밋챠 운영자
           <br />
           <a
-            href={`mailto:${PRIVACY_EMAIL}`}
+            href={`mailto:${CONTACT_EMAIL}`}
             className="inline-flex min-h-[44px] items-center font-bold text-blue01 underline underline-offset-4"
           >
-            {PRIVACY_EMAIL}
+            {CONTACT_EMAIL}
           </a>
         </p>
         <p className="text-muted">
@@ -194,14 +170,14 @@ export default function PrivacyPage() {
           privacy.kisa.or.kr)나 개인정보분쟁조정위원회(1833-6972,
           kopico.go.kr)에 물어볼 수 있습니다.
         </p>
-      </Section>
+      </PolicySection>
 
-      <Section title="9. 방침이 바뀌면">
+      <PolicySection title="9. 방침이 바뀌면">
         <p>
           바뀐 내용과 시행일을 이 페이지에 적습니다. 모으는 것이나 쓰는 곳이
           바뀌면 동의를 다시 받습니다.
         </p>
-      </Section>
+      </PolicySection>
 
       <StartLink className="mt-[28px] flex min-h-[44px] items-center text-muted" />
     </main>

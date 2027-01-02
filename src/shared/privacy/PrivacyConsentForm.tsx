@@ -1,7 +1,12 @@
 import { SubmitButton } from "@/shared/ui/SubmitButton"
 
-import { agreeToPrivacy } from "./privacyActions"
-import { PrivacyLink } from "./PrivacyLink"
+import { agreeToStart } from "./privacyActions"
+import { PolicyLinks } from "./PolicyLinks"
+
+const agreements = [
+  { name: "terms", text: "이용약관에 동의해요 (필수)" },
+  { name: "privacy", text: "개인정보 수집·이용에 동의해요 (필수)" },
+]
 
 const items = [
   {
@@ -25,7 +30,7 @@ const items = [
  */
 export function PrivacyConsentForm() {
   return (
-    <form action={agreeToPrivacy} className="pb-[10px] pt-[16px]">
+    <form action={agreeToStart} className="pb-[10px] pt-[16px]">
       <div className="rounded-2xl bg-white p-[20px]">
         <dl className="flex flex-col gap-[16px]">
           {items.map(({ name, text }) => (
@@ -44,9 +49,25 @@ export function PrivacyConsentForm() {
           동의하지 않아도 되지만, 그러면 약속을 만들 수 없어요. 만 14세부터 쓸
           수 있어요.
         </p>
-        <PrivacyLink />
+        <PolicyLinks />
       </div>
-      <SubmitButton theme="blue" className="mt-[16px] w-full">
+      <div className="mt-[8px] flex flex-col">
+        {agreements.map(({ name, text }) => (
+          <label
+            key={name}
+            className="flex min-h-[44px] items-center gap-[12px] break-keep"
+          >
+            <input
+              type="checkbox"
+              name={name}
+              required
+              className="size-[22px] shrink-0 accent-blue01"
+            />
+            {text}
+          </label>
+        ))}
+      </div>
+      <SubmitButton theme="blue" className="mt-[8px] w-full">
         만 14세 이상이고 동의해요
       </SubmitButton>
     </form>
