@@ -10,7 +10,7 @@ export default async function GachaCreateWaitPage({
 
   return (
     <GachaWait
-      text="뽑기를 등록하는 중이에요!"
+      text={"캡슐을\n섞고 있어요"}
       nextHref={tripStepPath(meetingId, "writeNote")}
     />
   )

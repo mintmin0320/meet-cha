@@ -1,8 +1,13 @@
 "use client"
 
-import Image from "next/image"
 import { useRouter } from "next/navigation"
 import { useEffect } from "react"
+
+import { CapsuleShape } from "@/shared/ui/CapsuleShape"
+
+import type { CapsuleColor } from "../gacha"
+
+import { capsuleLook } from "./capsuleLook"
 
 type GachaWaitProps = {
   text: string
@@ -12,7 +17,40 @@ type GachaWaitProps = {
 
 const WAIT_SECONDS = 3
 
-/** 캡슐이 구르는 걸 잠깐 보여 주고 다음 화면으로 넘긴다. */
+/** 구르는 캡슐들. 자리와 크기는 화면에 대한 비율이라 작은 화면에서도 가장자리에 걸친다. */
+const rolling: {
+  color: CapsuleColor
+  tilt: number
+  place: string
+  delay: string
+}[] = [
+  {
+    color: "orange",
+    tilt: -40,
+    place: "left-[-4%] top-[30%] w-[min(54%,26dvh)]",
+    delay: "0s",
+  },
+  {
+    color: "mint",
+    tilt: 27,
+    place: "right-[-10%] top-[37%] w-[min(61%,29dvh)]",
+    delay: "0.12s",
+  },
+  {
+    color: "yellow",
+    tilt: -17,
+    place: "left-[-3%] top-[56%] w-[min(66%,31dvh)]",
+    delay: "0.24s",
+  },
+  {
+    color: "orange",
+    tilt: 50,
+    place: "right-[-8%] top-[71%] w-[min(54%,26dvh)]",
+    delay: "0.36s",
+  },
+]
+
+/** 화면이 하늘 파랑으로 차고 캡슐이 구른다. 잠깐 보여 주고 다음 화면으로 넘긴다. */
 export function GachaWait({ text, nextHref }: GachaWaitProps) {
   const router = useRouter()
 
@@ -26,46 +64,32 @@ export function GachaWait({ text, nextHref }: GachaWaitProps) {
   }, [router, nextHref])
 
   return (
-    <main className="flex h-dvh w-full flex-col items-center bg-white">
-      <h1 className="mx-[60px] mt-[80px] text-lg font-bold tracking-[-0.4px] text-ink">
+    <main className="relative h-dvh w-full overflow-hidden bg-sky px-[24px] pt-[clamp(20px,7dvh,60px)]">
+      <h1 className="whitespace-pre-line font-display text-[40px] leading-[1.25] text-capsule">
         {text}
       </h1>
-      <div className="relative mt-[48px] h-[464px] w-[290px]">
-        <Image
-          src="/gacha/machine-mini.svg"
-          width={290}
-          height={464}
-          alt="뽑기 기계"
-          priority
-        />
-        <Image
-          src="/gacha/rolling-orange.svg"
-          width={120}
-          height={120}
-          alt=""
-          className="absolute left-[10%] top-[30%]"
-          priority
-          unoptimized
-        />
-        <Image
-          src="/gacha/rolling-mint.svg"
-          width={120}
-          height={120}
-          alt=""
-          className="absolute left-[50%] top-[30%]"
-          priority
-          unoptimized
-        />
-        <Image
-          src="/gacha/rolling-yellow.svg"
-          width={120}
-          height={120}
-          alt=""
-          className="absolute left-[28%] top-[13%]"
-          priority
-          unoptimized
-        />
-      </div>
+      {rolling.map(({ color, tilt, place, delay }) => (
+        <div
+          key={place}
+          aria-hidden
+          className={`absolute ${place} animate-roll-in motion-reduce:animate-none`}
+          style={{ animationDelay: delay }}
+        >
+          <svg
+            viewBox="0 0 200 200"
+            className="w-full animate-roll-sway motion-reduce:animate-none"
+            style={{ animationDelay: delay }}
+          >
+            <CapsuleShape
+              x={100}
+              y={100}
+              r={100}
+              tilt={tilt}
+              {...capsuleLook[color]}
+            />
+          </svg>
+        </div>
+      ))}
     </main>
   )
 }

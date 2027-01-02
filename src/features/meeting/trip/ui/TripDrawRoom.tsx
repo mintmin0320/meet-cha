@@ -14,7 +14,7 @@ import type { Transport } from "../trip"
 import { BurdenTotal } from "./BurdenTotal"
 import { aboveCapsules, CapsulePile } from "./CapsuleRow"
 import { DrawForm } from "./DrawForm"
-import { CapsuleCardModal } from "../../gacha/ui/CapsuleCardModal"
+import { CapsuleResult } from "../../gacha/ui/CapsuleResult"
 import {
   BurdenRows,
   Receipt,
@@ -175,10 +175,9 @@ export function TripDrawRoom({
       )}
 
       {showsResult && draw && (
-        <CapsuleCardModal
-          tone={draw.capsule}
-          heading="뽑기 결과"
-          text={draw.prize}
+        <CapsuleResult
+          capsule={draw.capsule}
+          prize={draw.prize}
           onClose={() => setShowsResult(false)}
         />
       )}

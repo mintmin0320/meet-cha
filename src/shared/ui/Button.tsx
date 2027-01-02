@@ -4,7 +4,7 @@ import { cn } from "@/shared/lib/cn"
 
 import { Spinner } from "./Spinner"
 
-type ButtonTheme = "blue" | "mint" | "yellow" | "lift"
+type ButtonTheme = "blue" | "yellow" | "lift" | "capsule"
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   theme: ButtonTheme
@@ -14,10 +14,11 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 
 const themeStyle: Record<ButtonTheme, string> = {
   blue: "bg-blue01 text-white",
-  mint: "bg-mint01 text-capsule",
   // 파란 바탕 위 — 주된 버튼은 노랑, 둘째 버튼은 옅은 파랑
   yellow: "bg-yellow01 text-ink",
   lift: "bg-lift text-white",
+  // 캡슐 화면
+  capsule: "rounded-full bg-capsule font-display font-normal text-white",
 }
 
 /** 버튼 한 개가 차지하는 모양. 링크를 버튼처럼 보이게 할 때도 같은 값을 쓴다. */
@@ -25,10 +26,11 @@ export function buttonStyle(theme: ButtonTheme, className?: string) {
   return cn(
     // 기다리는 중에는 회색으로 죽이지 않는다 — 못 누르는 것이 아니라 눌린 것이다.
     "[&:disabled:not([aria-busy=true])]:bg-[#E1E5EF] [&:disabled:not([aria-busy=true])]:text-muted",
-    themeStyle[theme],
     // 누르는 순간 바로 답한다. 못 누르는 버튼은 움직이지 않는다.
     "transition-transform duration-100 active:scale-[0.97] disabled:active:scale-100 motion-reduce:active:scale-100",
     "flex h-[56px] w-[735px] items-center justify-center rounded-lg text-lg font-bold leading-l tracking-[0.09px] mo:w-full",
+    // 모양도 바꾸는 주제가 있어 기본 모양 뒤에 둔다.
+    themeStyle[theme],
     className,
   )
 }

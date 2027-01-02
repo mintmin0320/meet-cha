@@ -34,10 +34,10 @@ export type Gacha = {
 
 /**
  * 나머지 두 캡슐에 기본으로 들어 있는 것.
- * **캡슐 그림에 같은 글자가 박혀 있다** (`public/gacha/capsule-{orange,yellow}.svg`) —
+ * 조건을 적는 화면이 그대로 보여 준다. **캡슐 그림에도 같은 글자가 박혀 있다** (`public/gacha/capsule-{orange,yellow}.svg`) —
  * 여기를 바꾸면 그림과 결과가 서로 다른 말을 하게 되니 그림도 같이 바꿔야 한다.
  */
-const housePrize: Record<Exclude<CapsuleColor, "mint">, string> = {
+export const housePrize: Record<Exclude<CapsuleColor, "mint">, string> = {
   orange: "영화 티켓 반띵",
   yellow: "카페 음료 사주기",
 }
