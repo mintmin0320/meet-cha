@@ -13,6 +13,7 @@ import { readTravelerSeat } from "@/features/meeting/trip/tripAccess"
 import { MyLinkButton } from "@/features/meeting/trip/ui/MyLinkButton"
 import { ShareButton } from "@/features/meeting/trip/ui/ShareButton"
 import { AutoRefresh } from "@/shared/ui/AutoRefresh"
+import { StartLink } from "@/shared/ui/StartLink"
 
 export default async function SharePage({
   params,
@@ -63,6 +64,7 @@ export default async function SharePage({
         </>
       )}
       {token && <MyLinkButton myLink={myLinkUrl(meetingId, token)} />}
+      <StartLink />
       <ShareButton inviteUrl={meetingInviteUrl(meetingId)} />
     </main>
   )

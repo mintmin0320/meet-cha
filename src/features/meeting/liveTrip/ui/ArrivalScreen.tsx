@@ -15,6 +15,8 @@ type ArrivalScreenProps = {
   draw: { capsule: CapsuleColor; prize: string } | null
   /** 아직 안 뽑혔을 때 결과 대신 보여 줄 것. 받는 사람에게는 뽑기를 권하고, 가는 사람에게는 안 뽑혔다고 알린다 */
   children?: ReactNode
+  /** 뽑혔든 아니든 화면 맨 아래에 놓을 것 */
+  footer?: ReactNode
 }
 
 /**
@@ -26,6 +28,7 @@ export function ArrivalScreen({
   elapsedMinutes,
   draw,
   children,
+  footer,
 }: ArrivalScreenProps) {
   const tone = draw && capsuleCardTone[draw.capsule]
 
@@ -65,6 +68,7 @@ export function ArrivalScreen({
       ) : (
         children
       )}
+      {footer}
     </main>
   )
 }

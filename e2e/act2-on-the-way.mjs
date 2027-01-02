@@ -622,6 +622,11 @@ async function checkArrival(made, otherTicket) {
       !(await traveler.getByRole("button", { name: "공유 끄기" }).isVisible()),
   )
 
+  check(
+    "가는 사람의 도착 화면에는 시작 화면으로 가는 길이 있다",
+    (await traveler.getByRole("link", { name: "처음으로" }).isVisible()) &&
+      (await receiver.getByRole("link", { name: "처음으로" }).count()) === 0,
+  )
   const arrivedSaved = await savedLiveTrip(meetingId)
   check(
     "도착한 뒤에는 서버에 위치가 남아 있지 않다 — 끝난 때와 어떻게 끝났는지만 남는다",
@@ -699,6 +704,13 @@ async function checkArrival(made, otherTicket) {
       travelerResult.includes("걸린 시간"),
     drawn,
   )
+  const drawnInApp = await openInApp(traveler, `${inviteUrl}/on-the-way`)
+  const droppedAfterDraw = await waitPosted(drawnInApp, "reportTicket.drop")
+  check(
+    "뽑은 뒤의 도착 화면도 앱에 표를 지우라고 한다",
+    droppedAfterDraw?.meetingId === meetingId,
+  )
+  await drawnInApp.page.close()
 
   await traveler.context().close()
   await receiver.context().close()
@@ -1090,6 +1102,12 @@ try {
     "확인을 받은 뒤에 끝나고, 끝난 약속에는 출발 버튼이 다시 나오지 않는다",
     (await traveler.getByText("공유가 끝났어요").isVisible()) &&
       !(await departButton.isVisible()),
+  )
+  await traveler.getByRole("link", { name: "처음으로" }).click()
+  await traveler.waitForURL(new URL("/", BASE).href, { timeout: 10000 })
+  check(
+    "공유 화면에서 「처음으로」를 누르면 시작 화면으로 간다",
+    new URL(traveler.url()).pathname === "/",
   )
   await checkComingBack(traveler, away, awayOffline)
   await traveler.goto(`${inviteUrl}/on-the-way`)
