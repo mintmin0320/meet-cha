@@ -13,7 +13,6 @@ export default async function GachaCreatePage({
   return (
     <main className="h-full w-full bg-white pb-[96px] pt-[28px]">
       <BurdenAnalogy
-        whose="내"
         durationMinutes={route.durationMinutes}
         fareWon={route.fareWon}
       />

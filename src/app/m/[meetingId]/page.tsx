@@ -70,9 +70,8 @@ export default async function MeetingPage({
     redirect(tripStepPath(meetingId, tripStep(trip, spot.gacha)))
   }
 
-  const view = tripDrawView(meeting, new Date())
-  if (!view) notFound()
-  const { ready, ...shown } = view
+  const shown = tripDrawView(meeting, new Date())
+  if (!shown) notFound()
 
   // 가는 사람이 도착했다 — 걸린 시간과 뽑기 결과. 아직 안 뽑았으면 결과 대신 뽑기를 권하고,
   // 다른 사람이 뽑으면 보이도록 뽑힐 때까지 다시 받는다.
@@ -88,7 +87,7 @@ export default async function MeetingPage({
           <p className="mt-[32px] break-keep text-base leading-l text-ink">
             아직 뽑지 않았어요. 친구가 도착했으니 이제 뽑아 볼까요?
           </p>
-          <DrawForm meetingId={meetingId} />
+          <DrawForm meetingId={meetingId} place="arrival" />
         </ArrivalScreen>
       </>
     )
@@ -101,10 +100,9 @@ export default async function MeetingPage({
       {(!shown.draw ||
         shown.live === "before" ||
         shown.live === "onTheWay") && <AutoRefresh intervalSeconds={5} />}
-      {/* 준비가 끝나는 순간과 뽑힌 순간에 새로 띄운다 — 먼저 들어와 기다리던 사람에게도 한마디가 먼저 뜨고,
-          다른 사람이 뽑았을 때 보고 있던 모두에게 결과가 저절로 뜨게. */}
+      {/* 준비가 끝나는 순간과 뽑힌 순간에 새로 띄운다 — 다른 사람이 뽑았을 때 보고 있던 모두에게 결과가 저절로 뜨게. */}
       <TripDrawRoom
-        key={shown.draw ? "drawn" : ready ? "ready" : "waiting"}
+        key={shown.draw ? "drawn" : shown.ready ? "ready" : "waiting"}
         meetingId={meetingId}
         {...shown}
       />

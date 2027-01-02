@@ -4,7 +4,7 @@ import { useState } from "react"
 import toast from "react-hot-toast"
 
 import { shareLink } from "@/shared/lib/shareLink"
-import { Button, pinnedToBottom } from "@/shared/ui/Button"
+import { Button } from "@/shared/ui/Button"
 
 type ShareButtonProps = {
   inviteUrl: string
@@ -40,12 +40,12 @@ export function ShareButton({ inviteUrl, message }: ShareButtonProps) {
   return (
     <Button
       type="button"
-      theme="blue"
-      className={pinnedToBottom}
+      theme="yellow"
+      className="w-full"
       pending={sharing}
       onClick={handleShare}
     >
-      뽑기 공유하기
+      친구에게 영수증 보내기
     </Button>
   )
 }

@@ -116,7 +116,7 @@ export function NoteStep({ meetingId }: NoteStepProps) {
         className={pinnedToBottom}
         disabled={note.trim() === ""}
       >
-        메시지 선택
+        영수증에 적기
       </SubmitButton>
     </form>
   )

@@ -26,11 +26,11 @@ export function MyLinkButton({ myLink }: MyLinkButtonProps) {
   return (
     <button
       type="button"
-      className="text-sm text-muted underline underline-offset-4"
+      className="min-h-[44px] text-sm text-mist underline underline-offset-4"
       data-my-link={myLink}
       onClick={handleCopy}
     >
-      다른 기기에서 열 내 링크 복사
+      다른 기기에서 열 내 링크
     </button>
   )
 }

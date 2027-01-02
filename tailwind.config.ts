@@ -23,6 +23,11 @@ const config: Config = {
         capsule: "#2A2140",
         ground: "#F3F5FA",
         line: "#DDE2EE",
+        // 영수증 화면 — 종이가 나오는 틈, 파랑 위의 둘째 버튼, 파랑 위의 흐린 글, 종이의 점선
+        deep: "#1E33AE",
+        lift: "#5068E6",
+        mist: "#DCE3FF",
+        crease: "#C9D0E4",
       },
       // 캡슐 색은 글자와 바탕이 다르다 — 글자는 훨씬 짙어야 읽힌다.
       textColor: {
@@ -75,6 +80,11 @@ const config: Config = {
           "78%": { transform: "translateY(-70px)" },
           "100%": { transform: "translateY(0)" },
         },
+        // 영수증이 틈에서 밀려 나온다.
+        receiptOut: {
+          "0%": { transform: "translateY(-100%)" },
+          "100%": { transform: "translateY(0)" },
+        },
         letterBounce: {
           "0%": { transform: "translateY(24px) scale(0.6)", opacity: "0" },
           "45%": { transform: "translateY(-14px) scale(1.12)", opacity: "1" },
@@ -100,6 +110,7 @@ const config: Config = {
         "map-ripple": "mapRipple 1.8s ease-out infinite",
         "pulse-grow": "pulseGrow 2s ease-in-out infinite",
         "capsule-drop": "capsuleDrop 0.6s ease-in both",
+        "receipt-out": "receiptOut 0.7s ease-out both",
         "letter-bounce": "letterBounce 0.5s ease-out both",
         "split-apart":
           "splitApart 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) 1.3s both",

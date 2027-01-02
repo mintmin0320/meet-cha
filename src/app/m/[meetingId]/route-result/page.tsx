@@ -1,7 +1,6 @@
 import { selectedRoute, tripStepPath } from "@/features/meeting/trip/trip"
 import { readTravelerSeat } from "@/features/meeting/trip/tripAccess"
 import { RouteResult } from "@/features/meeting/trip/ui/RouteResult"
-import { FlowTitle } from "@/shared/ui/FlowTitle"
 
 /** 주소 끝의 괄호 안(동·건물명)이 있으면 그걸 짧은 이름으로 쓴다. */
 function shortPlaceName(label: string): string {
@@ -16,8 +15,7 @@ export default async function RouteResultPage({
   const route = selectedRoute(trip)!
 
   return (
-    <main className="h-full w-full bg-white px-[16px] pb-[42px] pt-[28px]">
-      <FlowTitle>{`내 여정을\n계산해 보았어요!`}</FlowTitle>
+    <main className="flex min-h-dvh w-full flex-col bg-blue01 px-[20px] pb-[10px] pt-[clamp(28px,8dvh,64px)]">
       <RouteResult
         route={route}
         spotName={shortPlaceName(spot.place.label)}

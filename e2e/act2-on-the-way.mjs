@@ -385,7 +385,7 @@ async function checkRemote() {
   check(
     "리모컨의 「친구가 도착했어요」는 받는 사람으로 들어가 도착 화면을 본다",
     (await remote.locator('[data-live="arrived"]').count()) === 1 &&
-      (await remote.getByRole("button", { name: "RANDOM!" }).isVisible()),
+      (await remote.getByRole("button", { name: "뽑아서 갚기" }).isVisible()),
   )
   await deleteMeeting(seededFriendArrived)
 
@@ -412,7 +412,7 @@ async function prepareMeeting(traveler, made) {
   await traveler.locator("ul > li button[aria-pressed]").first().click()
   await traveler.getByRole("button", { name: "이 길로 갈게요" }).click()
   await traveler.waitForURL(/route-result/, { timeout: 20000 })
-  await traveler.getByRole("link", { name: "뽑기 만들기" }).click()
+  await traveler.getByRole("link", { name: "갚을 것 정하기" }).click()
   await traveler.waitForURL(/gacha-create$/, { timeout: 20000 })
   await traveler.getByRole("button", { name: "뽑기에 넣을 조건 적기" }).click()
   await traveler.getByLabel("뽑기에 넣을 조건", { exact: true }).fill(PRIZE)
@@ -424,7 +424,7 @@ async function prepareMeeting(traveler, made) {
     .first()
     .innerText()
   await traveler.getByRole("button", { name: note }).click()
-  await traveler.getByRole("button", { name: "메시지 선택" }).click()
+  await traveler.getByRole("button", { name: "영수증에 적기" }).click()
   await traveler.waitForURL(/\/share$/, { timeout: 20000 })
 
   return { meetingId, note }
@@ -551,7 +551,7 @@ async function checkArrival(made, otherTicket) {
 
   // 받는 사람은 열어 보기만 하고 뽑지 않는다
   await receiver.goto(inviteUrl)
-  await receiver.getByRole("button", { name: "RANDOM!" }).waitFor({
+  await receiver.getByRole("button", { name: "뽑아서 갚기" }).waitFor({
     timeout: 15000,
   })
 
@@ -609,7 +609,9 @@ async function checkArrival(made, otherTicket) {
   check(
     "뽑기 전에 출발해 도착하면 받는 사람의 도착 화면이 결과 대신 뽑기를 권한다",
     (await receiver.getByText("이제 뽑아 볼까요?").isVisible()) &&
-      (await receiver.getByRole("button", { name: "RANDOM!" }).isVisible()) &&
+      (await receiver
+        .getByRole("button", { name: "뽑아서 갚기" })
+        .isVisible()) &&
       !(await receiver.getByText("뽑기 결과").isVisible()),
   )
   check(
@@ -667,15 +669,15 @@ async function checkArrival(made, otherTicket) {
   // 링크를 가진 또 한 사람이 도착 화면을 보고 있다
   const onlooker = await openPerson()
   await onlooker.goto(inviteUrl)
-  await onlooker.getByRole("button", { name: "RANDOM!" }).waitFor({
+  await onlooker.getByRole("button", { name: "뽑아서 갚기" }).waitFor({
     timeout: 15000,
   })
 
   // 도착 화면에서 뽑는다 — 결과가 두 도착 화면에 뜬다
   await checkPressedOnce(
     receiver,
-    receiver.getByRole("button", { name: "RANDOM!" }),
-    "RANDOM!",
+    receiver.getByRole("button", { name: "뽑아서 갚기" }),
+    "뽑아서 갚기",
   )
   await receiver.getByText("뽑기 결과").waitFor({ timeout: 30000 })
   await onlooker
@@ -685,7 +687,9 @@ async function checkArrival(made, otherTicket) {
   check(
     "도착한 뒤에 누가 뽑으면, 도착 화면을 보고 있던 다른 사람에게도 결과가 저절로 뜬다",
     (await onlooker.getByText("뽑기 결과").isVisible()) &&
-      !(await onlooker.getByRole("button", { name: "RANDOM!" }).isVisible()),
+      !(await onlooker
+        .getByRole("button", { name: "뽑아서 갚기" })
+        .isVisible()),
   )
   await onlooker.context().close()
   await receiver.goto(inviteUrl)
@@ -735,11 +739,13 @@ try {
 
   // 받는 사람이 링크를 연다 — 문이 없다
   await receiver.goto(inviteUrl)
-  const drawButton = receiver.getByRole("button", { name: "RANDOM!" })
+  const drawButton = receiver.getByRole("button", { name: "뽑아서 갚기" })
   await drawButton.waitFor({ timeout: 15000 })
 
   // 자리 기간 — 가는 사람의 자리로 본다. 받는 쪽은 뽑기 전에는 자리가 없다.
-  const shareButton = traveler.getByRole("button", { name: "뽑기 공유하기" })
+  const shareButton = traveler.getByRole("button", {
+    name: "친구에게 영수증 보내기",
+  })
   const firstExpiry = await seatExpiry(traveler, meetingId)
   const now = Date.now() / 1000
   check(
@@ -763,16 +769,38 @@ try {
   await outsider.goto(inviteUrl)
   check(
     "링크를 가진 다른 사람도 아직 안 뽑힌 약속을 본다 — 여는 것만으로 자리는 생기지 않는다",
-    (await outsider.getByRole("button", { name: "RANDOM!" }).isVisible()) &&
+    (await outsider.getByRole("button", { name: "뽑아서 갚기" }).isVisible()) &&
       (await seatExpiry(outsider, meetingId)) === null &&
       (await seatExpiry(receiver, meetingId)) === null,
   )
 
+  // 짧은 화면에 가장 긴 한마디 — 내리지 않아도, 끝까지 내려도 버튼이 영수증을 가리지 않는다
+  const receiverSize = receiver.viewportSize()
+  await receiver.setViewportSize({ width: 320, height: 600 })
+  const room = await receiver.evaluate((longNote) => {
+    const all = [...document.querySelectorAll("main p, main button")]
+    const label = all.find((each) => each.textContent === "친구가 남긴 한마디")
+    const button = all.find((each) => each.textContent.includes("뽑아서 갚기"))
+    const note = label.nextElementSibling
+    const before = note.textContent
+    note.textContent = longNote
+    const between = () =>
+      button.getBoundingClientRect().top - note.getBoundingClientRect().bottom
+    window.scrollTo(0, 0)
+    const atTop = between()
+    window.scrollTo(0, document.documentElement.scrollHeight)
+    const atEnd = between()
+    note.textContent = before
+    return Math.min(atTop, atEnd)
+  }, "가".repeat(50))
+  check(
+    "짧은 화면에서도 「뽑아서 갚기」가 가장 긴 한마디를 덮지 않는다",
+    room >= 0,
+    `사이 ${Math.round(room)}px`,
+  )
+  if (receiverSize) await receiver.setViewportSize(receiverSize)
+
   // 받는 사람이 뽑는다
-  await receiver.keyboard.press("Escape")
-  if (await receiver.getByText("친구가 남긴 한마디").isVisible()) {
-    await receiver.mouse.click(5, 5)
-  }
   await drawButton.click({ force: true })
   await receiver.getByText("뽑기 결과").waitFor({ timeout: 30000 })
   const receiverText = await receiver.locator("body").innerText()
@@ -791,7 +819,8 @@ try {
   )
   check(
     "뽑힌 뒤에는 다시 뽑을 것이 없고, 보는 것으로 자리가 생기지 않는다 — 뽑은 사람만 자리를 가진다",
-    (await outsider.getByRole("button", { name: "RANDOM!" }).count()) === 0 &&
+    (await outsider.getByRole("button", { name: "뽑아서 갚기" }).count()) ===
+      0 &&
       (await seatExpiry(outsider, meetingId)) === null &&
       (await seatExpiry(receiver, meetingId)) !== null,
   )
@@ -808,7 +837,7 @@ try {
   const size = traveler.viewportSize()
   await traveler.setViewportSize({ width: 375, height: 600 })
   const gap = await traveler.evaluate((prize) => {
-    document.querySelector("main p span").textContent = prize
+    document.querySelector("[data-drawn-prize]").textContent = prize
     const find = (selector, text) =>
       [...document.querySelectorAll(selector)].find(
         (each) => each.textContent.trim() === text,

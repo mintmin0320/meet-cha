@@ -10,7 +10,7 @@ export default async function MessageChoicePage({
 
   return (
     <main className="min-h-dvh w-full bg-ground px-[16px] pt-[28px]">
-      <FlowTitle>친구에게 한마디 남길까요?</FlowTitle>
+      <FlowTitle>영수증에 한마디 적을까요?</FlowTitle>
       <NoteStep meetingId={meetingId} />
     </main>
   )

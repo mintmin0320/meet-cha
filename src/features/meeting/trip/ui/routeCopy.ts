@@ -16,23 +16,6 @@ export const routeSearchError: Record<RouteSearchFailure, string> = {
   unavailable: "지금은 경로를 알아볼 수 없어요. 잠시 뒤 다시 해 주세요.",
 }
 
-type TransportTone = "blue" | "mint" | "yellow"
-
-const transportTone: Record<Transport, TransportTone> = {
-  subway: "blue",
-  train: "blue",
-  intercityBus: "mint",
-  expressBus: "mint",
-  cityBus: "yellow",
-  air: "yellow",
-}
-
-const textStyle: Record<TransportTone, string> = {
-  blue: "text-blue01",
-  mint: "text-mint01",
-  yellow: "text-yellow01",
-}
-
 export const transportLabel: Record<Transport, string> = {
   subway: "지하철",
   cityBus: "시내버스",
@@ -50,18 +33,6 @@ export const transportSymbol: Record<Transport, LucideIcon> = {
   intercityBus: Bus,
   expressBus: Bus,
   air: Plane,
-}
-
-export function transportTextStyle(transport: Transport): string {
-  return textStyle[transportTone[transport]]
-}
-
-/** 교통수단을 대표하는 그림. 그림이 셋뿐이라 가까운 것으로 묶는다. */
-export function transportIcon(transport: Transport): string {
-  if (transport === "subway" || transport === "train")
-    return "/route/subway.svg"
-  if (transport === "cityBus") return "/route/city-bus.svg"
-  return "/route/intercity-bus.svg"
 }
 
 /** 분을 「n시간 m분」의 두 조각으로 가른다. */
