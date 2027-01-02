@@ -299,9 +299,14 @@ export function visibleLocation(liveTrip: LiveTrip | null): Coordinates | null {
 }
 
 /** 거리를 화면에 적는 모양. 1km 안쪽은 10m 단위, 그 밖은 0.1km 단위. */
-export function formatDistance(meters: number): string {
+export function splitDistance(meters: number): {
+  value: string
+  unit: "m" | "km"
+} {
   const rounded = Math.round(meters / 10) * 10
-  return rounded < 1000 ? `${rounded}m` : `${(meters / 1000).toFixed(1)}km`
+  return rounded < 1000
+    ? { value: String(rounded), unit: "m" }
+    : { value: (meters / 1000).toFixed(1), unit: "km" }
 }
 
 /** 이만큼 넘게 위치가 안 오면 「마지막으로 확인된 때」를 알린다. */

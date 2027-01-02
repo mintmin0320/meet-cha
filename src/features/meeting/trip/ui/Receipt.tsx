@@ -150,3 +150,24 @@ export function BurdenRows({ burden }: { burden: Burden }) {
     </dl>
   )
 }
+
+/** 영수증의 「갚을 것」. 아직 안 뽑혔으면 비어 있다고 적는다. */
+export function PrizeRow({ prize }: { prize: string | null }) {
+  return (
+    <div className="flex items-baseline justify-between gap-[16px]">
+      <p className="shrink-0 font-bold">갚을 것</p>
+      {prize === null ? (
+        <p className="break-keep text-right text-lg font-bold text-muted">
+          아직 비어 있어요
+        </p>
+      ) : (
+        <p
+          data-drawn-prize
+          className="break-keep text-right text-lg font-bold [overflow-wrap:anywhere]"
+        >
+          {prize}
+        </p>
+      )}
+    </div>
+  )
+}

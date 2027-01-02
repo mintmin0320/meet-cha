@@ -29,6 +29,8 @@ const config: Config = {
         lift: "#5068E6",
         mist: "#DCE3FF",
         crease: "#C9D0E4",
+        // 도착 도장. 다른 데 쓰지 않는다
+        stamp: "#C93A27",
         // 캡슐 화면의 바탕 — 뽑는 중, 조건 적기
         sky: "#95ACFF",
         mint03: "#B4EAE1",
@@ -38,12 +40,14 @@ const config: Config = {
         mint01: "#0F6B5F",
         orange01: "#A63A1C",
         yellow01: "#7A5600",
+        // 파랑 바탕 위의 노란 글
+        glow: "#FFD45C",
       },
       backgroundColor: {
         mint01: "#6FD8C8",
         yellow01: "#FFD45C",
       },
-      // 글자 크기는 14 · 16 · 18 · 26 넷을 쓴다. 캡슐 화면만 제목 40, 적는 칸 22 를 따로 쓴다.
+      // 글자 크기는 14 · 16 · 18 · 26 넷을 쓴다. 따로 쓰는 것은 남은 거리 84(단위 38), 캡슐 화면의 제목 40 과 적는 칸 22.
       fontSize: {
         "2xl": ["26px", "1.35"],
       },
@@ -107,6 +111,17 @@ const config: Config = {
           "0%": { transform: "translateY(60px) scale(0.5)", opacity: "0" },
           "100%": { transform: "rotate(-3deg)", opacity: "1" },
         },
+        // 도장이 한 번 찍힌다.
+        stampDown: {
+          "0%": { transform: "scale(1.8)", opacity: "0" },
+          "60%": { transform: "scale(0.94)", opacity: "1" },
+          "100%": { transform: "scale(1)" },
+        },
+        // 캡슐이 언덕을 조금 오르다 미끄러진다.
+        climb: {
+          "0%": { transform: "translate(-12px, 8px) rotate(-30deg)" },
+          "100%": { transform: "translate(12px, -8px) rotate(30deg)" },
+        },
         letterBounce: {
           "0%": { transform: "translateY(24px) scale(0.6)", opacity: "0" },
           "45%": { transform: "translateY(-14px) scale(1.12)", opacity: "1" },
@@ -138,6 +153,8 @@ const config: Config = {
         "lid-open": "lidOpen 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 0.25s both",
         "paper-out":
           "paperOut 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) 0.4s both",
+        stamp: "stampDown 0.35s ease-in 0.4s both",
+        climb: "climb 1.6s ease-in-out infinite alternate",
         "letter-bounce": "letterBounce 0.5s ease-out both",
         "split-apart":
           "splitApart 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) 1.3s both",
