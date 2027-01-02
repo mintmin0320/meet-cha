@@ -30,7 +30,7 @@ export function LocationField({
         <span className="block text-sm text-muted">{name}</span>
         <span
           className={cn(
-            "block break-keep",
+            "block break-keep [overflow-wrap:anywhere]",
             value ? "font-semibold text-ink" : "text-muted",
           )}
         >
