@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import {
   applyLocation,
+  capMeasuredAt,
   checkDepart,
   elapsedMinutes,
   expireIfOverdue,
@@ -605,5 +606,24 @@ describe("걸린 시간", () => {
     expect(formatElapsed(42)).toBe("42분")
     expect(formatElapsed(60)).toBe("1시간")
     expect(formatElapsed(83)).toBe("1시간 23분")
+  })
+})
+
+describe("기기 시계가 앞선 위치", () => {
+  const now = new Date("2027-01-02T01:00:00.000Z")
+  const at = (measuredAt: string): LocationReport => ({
+    coordinates: { longitude: 127, latitude: 37.5 },
+    accuracyMeters: 20,
+    measuredAt,
+  })
+
+  it("1분까지 앞선 시각은 그대로 받는다", () => {
+    const report = at("2027-01-02T01:00:30.000Z")
+    expect(capMeasuredAt(report, now)).toEqual(report)
+  })
+
+  it("먼 앞날의 시각은 당겨서, 그 뒤의 진짜 위치를 막지 못하게 한다", () => {
+    const capped = capMeasuredAt(at("9999-12-31T00:00:00.000Z"), now)
+    expect(capped.measuredAt).toBe("2027-01-02T01:01:00.000Z")
   })
 })
