@@ -6,6 +6,7 @@
 // 약속을 둘 만든다(끄고 끝나는 약속, 도착해서 끝나는 약속 — 한 약속에서 가는 중은 한 번뿐이다).
 // 그래서 한 번 돌릴 때마다 경로 조회 하루 한도를 2회 쓴다 — 커밋마다 돌리지 않는다.
 // 6단계(두 사람의 지도, 출발한 자리 가리기)까지 본다.
+// 올리기 표(docs/specs/background-location.md)도 여기서 같이 본다 — 가는 중인 약속이 있어야 해서, 한도를 더 쓰지 않으려는 것이다.
 // 리모컨은 로컬에만 있다 — 배포 주소에서는 그 조건들을 건너뛴다.
 import { chromium } from "playwright-core"
 
@@ -30,6 +31,8 @@ const NEAR_START = { longitude: 126.9779, latitude: 37.5664 }
 const STILL_HIDDEN = { longitude: 126.9779, latitude: 37.5682 }
 /** 만날 곳(강남대로 396)까지 가는 길의 가운데쯤 */
 const HALFWAY = { longitude: 127.003, latitude: 37.532 }
+/** 가운데를 지나 만날 곳에 더 가까운 곳. 화면 없이 올리기 표로만 올린다 */
+const NEARER = { longitude: 127.015, latitude: 37.515 }
 
 const browser = await chromium.launch({ channel: "chrome", headless: true })
 /** 사람(화면)마다 기기 위치를 물은 횟수 */
@@ -279,6 +282,86 @@ async function savedLiveTrip(meetingId) {
     `meeting_id=eq.${meetingId}&select=location,located_at,location_received_at,origin,ended_at,end_reason`,
   )
   return rows ? (rows[0] ?? {}) : null
+}
+
+/** 이 사람의 자리 쿠키로 올리기 표를 달라고 한다. */
+async function askTicket(person, meetingId) {
+  const response = await person
+    .context()
+    .request.post(`${BASE}/m/${meetingId}/report-ticket`)
+  const body = await response.json().catch(() => null)
+  return { status: response.status(), ticket: body?.ticket ?? null }
+}
+
+/** 앱처럼 쿠키 없이 표만 내고 위치를 올린다. */
+async function reportByTicket(meetingId, ticket, coordinates) {
+  const response = await fetch(`${BASE}/m/${meetingId}/location`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...(ticket ? { Authorization: `Bearer ${ticket}` } : {}),
+    },
+    body: JSON.stringify({
+      coordinates,
+      accuracyMeters: 20,
+      measuredAt: new Date().toISOString(),
+    }),
+  })
+  const body = await response.json().catch(() => null)
+  return { status: response.status, phase: body?.phase ?? null }
+}
+
+/**
+ * 올리기 표(docs/specs/background-location.md 1단계) — 가는 중인 약속에서 본다.
+ * 마지막에 받은 표를 돌려준다. 끝난 뒤에 그 표로 다시 올려 본다.
+ */
+async function checkReportTicket({ traveler, receiver, outsider, meetingId }) {
+  const forReceiver = await askTicket(receiver, meetingId)
+  const forOutsider = await askTicket(outsider, meetingId)
+  check(
+    "가는 사람이 아닌 자리로는, 자리가 없이도 올리기 표를 받지 못한다",
+    forReceiver.status === 403 &&
+      forOutsider.status === 403 &&
+      !forReceiver.ticket &&
+      !forOutsider.ticket,
+    `${forReceiver.status} · ${forOutsider.status}`,
+  )
+
+  const first = await askTicket(traveler, meetingId)
+  const { ticket } = await askTicket(traveler, meetingId)
+  const byOld = await reportByTicket(meetingId, first.ticket, NEARER)
+  const byNone = await reportByTicket(meetingId, null, NEARER)
+  const byForged = await reportByTicket(meetingId, `${ticket}x`, NEARER)
+  check(
+    "다시 받기 전의 옛 표, 고쳐 쓴 표, 표 없는 요청은 받지 않는다",
+    Boolean(first.ticket) &&
+      Boolean(ticket) &&
+      [byOld, byNone, byForged].every(({ status }) => status === 401),
+    [byOld, byNone, byForged].map(({ status }) => status).join(" · "),
+  )
+
+  const before = await remainingOn(receiver)
+  const reported = await reportByTicket(meetingId, ticket, NEARER)
+  const after = await waitRemaining(
+    receiver,
+    (meters) => before !== null && meters < before - 1000,
+  )
+  check(
+    "올리기 표로 위치를 올리면 받는 쪽의 남은 거리가 준다",
+    reported.status === 200 &&
+      reported.phase === "onTheWay" &&
+      before !== null &&
+      after !== null &&
+      after < before - 1000,
+    `${before}m → ${after}m`,
+  )
+
+  await outsider.context().request.get(`${BASE}/m/${meetingId}/mine/${ticket}`)
+  check(
+    "올리기 표로는 자리에 앉지 못한다 — 내 링크에 넣어도 자리가 생기지 않는다",
+    (await seatExpiry(outsider, meetingId)) === null,
+  )
+  return ticket
 }
 
 function hasNoLocation(saved) {
@@ -547,6 +630,12 @@ try {
     console.log("건너뜀  출발 전 서버에 남은 것 확인 (저장소 키가 없다)")
   }
   await traveler.context().setGeolocation({ ...NEAR_START, accuracy: 20 })
+  const early = await askTicket(traveler, meetingId)
+  check(
+    "출발하지 않았으면 가는 사람도 올리기 표를 받지 못한다",
+    early.status === 409 && !early.ticket,
+    String(early.status),
+  )
 
   await departButton.click()
   await traveler.waitForURL(/\/on-the-way$/, { timeout: 20000 })
@@ -754,6 +843,13 @@ try {
   )
   await travelerAgain.close()
 
+  const ticket = await checkReportTicket({
+    traveler,
+    receiver,
+    outsider,
+    meetingId,
+  })
+
   // 끄기 — 확인을 받는다
   await traveler.getByRole("button", { name: "공유 끄기" }).click()
   await traveler.getByText("공유를 끌까요?").waitFor({ timeout: 5000 })
@@ -785,6 +881,13 @@ try {
     "가는 사람이 끄면 받는 사람 화면이 「공유가 끝났어요」로 바뀐다",
     (await receiver.getByText("공유가 끝났어요").isVisible()) &&
       !(await receiver.getByText("오고 있어요").isVisible()),
+  )
+  const late = await reportByTicket(meetingId, ticket, NEARER)
+  const again = await askTicket(traveler, meetingId)
+  check(
+    "끝난 뒤에 올리기 표로 올리면 끝났다고 답하고, 새 표도 주지 않는다",
+    late.status === 200 && late.phase === "ended" && again.status === 409,
+    `${late.phase} · ${again.status}`,
   )
   const stoppedSaved = await savedLiveTrip(meetingId)
   if (stoppedSaved) {

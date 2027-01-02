@@ -13,12 +13,10 @@ import {
 import {
   checkDepart,
   liveTripPath,
-  liveTripPhase,
-  reachesSpot,
-  readLocationReport,
   spotLookup,
   type LiveTripPhase,
 } from "./liveTrip"
+import { receiveLocation } from "./locationReceiver"
 
 const spotUnknownError = "만날 곳의 위치를 찾지 못해서 출발할 수 없어요."
 
@@ -95,17 +93,5 @@ export async function reportLocation(
   const { meeting, me } = await readMeetingAndSeat(meetingId)
   if (!meeting?.trip || !me || meeting.trip.travelerId !== me.id) return null
 
-  const phase = liveTripPhase(meeting.liveTrip)
-  const report = readLocationReport(input)
-  const spot = meeting.proposals.find(
-    (proposal) => proposal.id === meeting.trip?.proposalId,
-  )
-  if (phase !== "onTheWay" || !report || !spot) return { phase }
-
-  // 받을지 말지는 저장소가 쓰는 순간에 판정한다(끝났는지, 더 나중에 잰 것인지).
-  // 만날 곳에 닿았으면 그 쓰기가 도착으로 끝낸다 — 기기는 돌려받은 상태를 보고 올리기를 그만둔다.
-  const recorded = await meetingStore.recordLocation(meetingId, report, {
-    reachesSpot: reachesSpot(report, spot.place),
-  })
-  return { phase: recorded ? liveTripPhase(recorded) : phase }
+  return { phase: await receiveLocation(meeting, input) }
 }

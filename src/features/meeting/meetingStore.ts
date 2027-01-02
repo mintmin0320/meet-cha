@@ -1,6 +1,6 @@
 import "server-only"
 
-import { createHash, randomBytes } from "node:crypto"
+import { randomBytes } from "node:crypto"
 
 import { supabaseServer } from "@/shared/lib/supabaseServer"
 
@@ -42,6 +42,7 @@ import {
   type ProposalRow,
   type TripRow,
 } from "./meetingRows"
+import { createSecretToken, hashToken } from "./secretToken"
 import type { Trip } from "./trip/trip"
 
 /**
@@ -84,11 +85,6 @@ function createMeetingId(): string {
     randomBytes(10),
     (byte) => alphabet[byte % alphabet.length],
   ).join("")
-}
-
-/** 자리 토큰은 원문을 저장하지 않는다. 저장소가 새도 남의 자리에 앉을 수 없게. */
-function hashToken(token: string): string {
-  return createHash("sha256").update(token).digest("hex")
 }
 
 /** 저장소에 넘기는 제안. id·시각은 저장소가 매긴다. */
@@ -179,7 +175,7 @@ export const meetingStore = {
    * 자리 토큰의 원문은 여기서 한 번만 돌려준다. 부르는 쪽이 쿠키에 심는다.
    */
   async claimSeat(meetingId: string): Promise<SeatClaim> {
-    const token = randomBytes(32).toString("base64url")
+    const token = createSecretToken()
 
     for (let seat = 0; seat < MEETING_CAPACITY; seat += 1) {
       const { data, error } = await supabaseServer()
@@ -482,6 +478,36 @@ export const meetingStore = {
     if (error) fail("위치 저장", error)
 
     return data && toLiveTrip(data)
+  },
+
+  /**
+   * 올리기 표를 새로 만든다. **「아직 안 끝난」 행만 고친다** — 출발하지 않았거나 끝났으면 null.
+   * 먼저 준 표는 덮어써서 그때부터 쓸 수 없다. 원문은 여기서 한 번만 돌려준다.
+   */
+  async issueReportTicket(meetingId: string): Promise<string | null> {
+    const ticket = createSecretToken()
+    const { data, error } = await supabaseServer()
+      .from("live_trips")
+      .update({ report_ticket_hash: hashToken(ticket) })
+      .eq("meeting_id", meetingId)
+      .is("ended_at", null)
+      .select("meeting_id")
+      .maybeSingle<{ meeting_id: string }>()
+    if (error) fail("올리기 표 만들기", error)
+
+    return data && ticket
+  },
+
+  /** 그 약속에 저장된 올리기 표의 해시. 표를 준 적이 없으면 null. 약속을 읽을 때는 딸려 나오지 않는다. */
+  async findReportTicketHash(meetingId: string): Promise<string | null> {
+    const { data, error } = await supabaseServer()
+      .from("live_trips")
+      .select("report_ticket_hash")
+      .eq("meeting_id", meetingId)
+      .maybeSingle<{ report_ticket_hash: string | null }>()
+    if (error) fail("올리기 표 확인", error)
+
+    return data?.report_ticket_hash ?? null
   },
 
   async findParticipantByToken(
