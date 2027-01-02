@@ -75,6 +75,21 @@ const config: Config = {
           "78%": { transform: "translateY(-70px)" },
           "100%": { transform: "translateY(0)" },
         },
+        letterBounce: {
+          "0%": { transform: "translateY(24px) scale(0.6)", opacity: "0" },
+          "45%": { transform: "translateY(-14px) scale(1.12)", opacity: "1" },
+          "70%": { transform: "translateY(4px) scale(0.96)" },
+          "100%": { transform: "translateY(0) scale(1)" },
+        },
+        // 가운데로 모여 있다가(--from) 제자리로 벌어진다.
+        splitApart: {
+          "0%": { transform: "translateX(var(--from))" },
+          "100%": { transform: "translateX(0)" },
+        },
+        popIn: {
+          "0%": { transform: "scale(0)", opacity: "0" },
+          "100%": { transform: "scale(1)", opacity: "1" },
+        },
         riseIn: {
           "0%": { transform: "translateY(12px)", opacity: "0" },
           "100%": { transform: "translateY(0)", opacity: "1" },
@@ -85,6 +100,10 @@ const config: Config = {
         "map-ripple": "mapRipple 1.8s ease-out infinite",
         "pulse-grow": "pulseGrow 2s ease-in-out infinite",
         "capsule-drop": "capsuleDrop 0.6s ease-in both",
+        "letter-bounce": "letterBounce 0.5s ease-out both",
+        "split-apart":
+          "splitApart 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) 1.3s both",
+        "pop-in": "popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) 1.4s both",
         "rise-in": "riseIn 0.35s ease-out both",
       },
     },
