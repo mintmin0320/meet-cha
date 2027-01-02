@@ -16,6 +16,7 @@ import {
   checkPressedOnce,
   deleteMeeting,
   isNear,
+  openStart,
   pickAddress,
   readSaved,
   report,
@@ -297,7 +298,7 @@ async function checkRemote() {
 
   // 위치 권한을 주지 않은 브라우저다. 가짜 위치가 없으면 점이 없다.
   const screen = await context.newPage()
-  await screen.goto(`${BASE}/address-search`)
+  await openStart(screen)
   const dot = screen.locator('[data-map-mark="dot"]')
   const dotAt = async () => readAt(await dot.getAttribute("data-at"))
   await screen.locator('[data-map="ready"]').waitFor({ timeout: 20000 })
@@ -401,7 +402,7 @@ async function seatExpiry(page, meetingId) {
 
 /** 가는 사람이 약속을 만들고 링크를 보낼 준비까지 마친다. 경로 조회를 1회 쓴다. */
 async function prepareMeeting(traveler, made) {
-  await traveler.goto(`${BASE}/address-search`)
+  await openStart(traveler)
   await pickAddress(traveler, "출발지 입력하기", "세종대로 110")
   await pickAddress(traveler, "만날 곳 입력하기", "강남대로 396")
   await traveler.getByRole("button", { name: "경로 알아보기" }).click()
@@ -553,6 +554,12 @@ async function checkArrival(made, otherTicket) {
     timeout: 15000,
   })
 
+  check(
+    "출발을 누르기 전에 누구에게 무엇이 보이는지 적혀 있다",
+    await traveler
+      .getByText("출발하면 링크를 가진 친구에게 내 위치와 남은 거리가 보여요")
+      .isVisible(),
+  )
   await traveler.getByRole("button", { name: "지금 출발해요" }).click()
   await traveler.waitForURL(/\/on-the-way$/, { timeout: 20000 })
   await waitRemaining(receiver, (meters) => meters > 0)

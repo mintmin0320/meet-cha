@@ -9,6 +9,7 @@ import type { Coordinates } from "@/shared/location/coordinates"
 import { AddressSearch, type PickedAddress } from "@/shared/ui/AddressSearch"
 import { Button, pinnedToBottom } from "@/shared/ui/Button"
 import { Modal } from "@/shared/ui/Modal"
+import { PrivacyLink } from "@/shared/privacy/PrivacyLink"
 
 import { searchOdsay } from "../odsaySearch"
 import type { MapSubject } from "../mapSubject"
@@ -135,6 +136,10 @@ export function TripStartForm() {
               onSearch={() => setSearching("spot")}
             />
           </div>
+          {/* 고른 것은 이 화면에만 있어 나갔다 오면 사라진다. 고르기 전에만 길을 낸다. */}
+          {!places.departure && !places.spot && (
+            <PrivacyLink className="mt-[8px]" />
+          )}
         </div>
 
         <input

@@ -10,6 +10,18 @@ export function check(policy, passed, detail = "") {
   )
 }
 
+const AGREE = "만 14세 이상이고 동의해요"
+
+/** 시작 화면을 연다. 동의하지 않은 브라우저면 동의하고 들어간다. */
+export async function openStart(page) {
+  await page.goto(`${BASE}/address-search`)
+  const agree = page.getByRole("button", { name: AGREE })
+  const form = page.getByRole("button", { name: "경로 알아보기" })
+  await agree.or(form).first().waitFor({ timeout: 20000 })
+  if (await agree.isVisible()) await agree.click()
+  await form.waitFor({ timeout: 20000 })
+}
+
 /** 주소 검색 창은 페이지 안의 다른 출처 프레임이다. 입력 칸이 뜰 때까지 프레임을 뒤진다. */
 export async function pickAddress(page, fieldText, query) {
   await page.getByRole("button", { name: new RegExp(fieldText) }).click()

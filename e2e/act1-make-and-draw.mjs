@@ -13,6 +13,7 @@ import {
   checkPressedOnce,
   deleteMeeting,
   isNear,
+  openStart,
   pickAddress,
   readSaved,
   report,
@@ -46,7 +47,7 @@ try {
   const latecomer = await openPerson()
 
   // 가는 사람: 주소 → 경로 후보
-  await traveler.goto(`${BASE}/address-search`)
+  await openStart(traveler)
   await pickAddress(traveler, "출발지 입력하기", "세종대로 110")
   await pickAddress(traveler, "만날 곳 입력하기", "강남대로 396")
   await traveler.getByRole("button", { name: "경로 알아보기" }).click()
@@ -238,7 +239,7 @@ try {
   )
 
   // 링크가 곧 자리다 스펙(docs/specs/link-seats.md) 1단계 — 화면에서 나갔다 와도 하던 약속으로 돌아간다
-  await traveler.goto(`${BASE}/address-search`)
+  await openStart(traveler)
   const ongoing = traveler.locator("[data-ongoing] a")
   await ongoing
     .first()
@@ -291,7 +292,7 @@ try {
     stranger.url(),
   )
 
-  await latecomer.goto(`${BASE}/address-search`)
+  await openStart(latecomer)
   await latecomer
     .getByText("이번 고생은 어디까지인가요?")
     .waitFor({ timeout: 15000 })
