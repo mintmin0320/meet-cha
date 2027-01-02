@@ -91,6 +91,56 @@ async function openInApp(person, url) {
   return { page, posted, say }
 }
 
+/** 가는 중 화면을 열어 두고 폰을 주머니에 넣는다 — 화면이 가려진다. */
+async function openThenHide(person, url) {
+  const page = await person.context().newPage()
+  await page.goto(url)
+  await page.getByRole("button", { name: "공유 끄기" }).waitFor()
+  // 위치를 올리는 첫 한 번이 지나가게 둔다. 뒤의 변화를 그것이 알아채면 안 된다.
+  await page.waitForTimeout(2000)
+  const show = (state) =>
+    page.evaluate((value) => {
+      Object.defineProperty(document, "visibilityState", {
+        value,
+        configurable: true,
+      })
+      document.dispatchEvent(new Event("visibilitychange"))
+    }, state)
+  await show("hidden")
+  return { page, comeBack: () => show("visible") }
+}
+
+/** 화면을 꺼 둔 사이 공유가 끝났다. 돌아오면 기다리지 않고 끝난 화면이 된다. */
+async function checkComingBack(person, away, awayOffline) {
+  const isOnTheWay = (page) => /\/on-the-way$/.test(page.url())
+  const leaves = (page) =>
+    page.waitForURL(/\/share$/, { timeout: 8000 }).then(
+      () => true,
+      () => false,
+    )
+
+  const stayedWhileHidden = isOnTheWay(away.page)
+  await away.comeBack()
+  check(
+    "화면을 꺼 둔 사이 끝났으면, 돌아오자마자 지금 화면이 뜬다",
+    stayedWhileHidden && (await leaves(away.page)),
+  )
+
+  await person.context().setOffline(true)
+  await awayOffline.comeBack()
+  await awayOffline.page.waitForTimeout(1500)
+  const keptOffline =
+    isOnTheWay(awayOffline.page) &&
+    (await awayOffline.page.getByRole("button", { name: "공유 끄기" }).count())
+  await person.context().setOffline(false)
+  check(
+    "인터넷이 끊긴 채 돌아오면 보던 화면이 그대로 있고, 이어지면 지금 화면이 뜬다",
+    keptOffline === 1 && (await leaves(awayOffline.page)),
+  )
+  await away.page.close()
+  await awayOffline.page.close()
+}
+
 /** 「항상 허용」 — 까닭을 먼저 알리고 묻는다. 기기의 창은 앱 쪽 일이라 답만 흉내 낸다. */
 async function checkBackgroundPermission(inApp, at) {
   const { page, posted, say } = inApp
@@ -1022,6 +1072,8 @@ try {
     /\/on-the-way$/.test(traveler.url()) &&
       !(await traveler.getByText("공유를 끌까요?").isVisible()),
   )
+  const away = await openThenHide(traveler, `${inviteUrl}/on-the-way`)
+  const awayOffline = await openThenHide(traveler, `${inviteUrl}/on-the-way`)
   await traveler.getByRole("button", { name: "공유 끄기" }).click()
   await traveler.getByRole("button", { name: "끄기", exact: true }).click()
   await traveler.waitForURL(/\/share$/, { timeout: 20000 })
@@ -1030,6 +1082,7 @@ try {
     (await traveler.getByText("공유가 끝났어요").isVisible()) &&
       !(await departButton.isVisible()),
   )
+  await checkComingBack(traveler, away, awayOffline)
   await traveler.goto(`${inviteUrl}/on-the-way`)
   check(
     "끝난 뒤에는 가는 중 화면에 들어가지 못한다",

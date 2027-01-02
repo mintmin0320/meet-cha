@@ -62,3 +62,11 @@ export function staysOnPage(next: string, current: string | null): boolean {
   if (current === null || next === current) return false
   return withoutFragment(next) === withoutFragment(current)
 }
+
+/**
+ * 웹뷰를 새로 띄울 때 열 주소. 보던 화면(`shown`)이 있으면 거기로 돌아간다 —
+ * 가는 중에 인터넷이 잠깐 끊겼다고 시작 화면부터 다시 찾아가게 하지 않는다.
+ */
+export function whereToReopen(shown: string | null, webUrl: string): string {
+  return shown !== null && isOurWeb(shown, webUrl) ? shown : webUrl
+}

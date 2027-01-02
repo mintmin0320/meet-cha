@@ -5,7 +5,7 @@ import {
   writeMessage,
   type NativeMessage,
 } from "@meet-cha/bridge"
-import { useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { AppState, Linking, StyleSheet } from "react-native"
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context"
 import { WebView } from "react-native-webview"
@@ -27,7 +27,13 @@ import {
   createPermissionRelay,
   type PermissionRelay,
 } from "./src/permissionRelay"
-import { isOurWeb, staysOnPage, WEB_URL, whereToOpen } from "./src/webAddress"
+import {
+  isOurWeb,
+  staysOnPage,
+  WEB_URL,
+  whereToOpen,
+  whereToReopen,
+} from "./src/webAddress"
 
 /**
  * 앱 전체가 웹뷰 하나다. 앱이 직접 하는 일은 여덟뿐이다:
@@ -38,7 +44,7 @@ import { isOurWeb, staysOnPage, WEB_URL, whereToOpen } from "./src/webAddress"
  */
 export default function App() {
   // 못 받았을 때 「다시 시도」는 웹뷰를 새로 띄운다 — 실패한 웹뷰에는 다시 읽을 화면이 없다.
-  const [attempt, setAttempt] = useState(0)
+  const [attempt, setAttempt] = useState({ count: 0, address: WEB_URL })
   const [failed, setFailed] = useState(false)
 
   // 웹뷰에서 쓰는 것은 「웹에 스크립트를 건넨다」 하나다.
@@ -47,6 +53,8 @@ export default function App() {
   )
   /** 지금 떠 있는 웹 화면의 주소 */
   const shown = useRef<string | null>(null)
+  /** 뒤에 있는 동안 iOS 가 웹 화면을 내렸다. 앞으로 오면 다시 띄운다 */
+  const unloaded = useRef(false)
   const relay = useRef<LocationRelay | null>(null)
   relay.current ??= createLocationRelay({
     ask: askLocation,
@@ -69,6 +77,16 @@ export default function App() {
     },
   })
 
+  /** 웹뷰를 새로 띄워 보던 화면을 다시 연다 */
+  const reopen = useCallback(() => {
+    unloaded.current = false
+    setFailed(false)
+    setAttempt((before) => ({
+      count: before.count + 1,
+      address: whereToReopen(shown.current, WEB_URL),
+    }))
+  }, [])
+
   useEffect(() => {
     const stopListening = onTicketMissing(() =>
       webView.current?.injectJavaScript(
@@ -82,6 +100,7 @@ export default function App() {
     const subscription = AppState.addEventListener("change", (state) => {
       if (state === "background") void backgroundReporter.wentBack()
       if (state !== "active") return
+      if (unloaded.current) reopen()
       void permission.current?.resumed()
       void backgroundReporter.cameToFront()
     })
@@ -89,26 +108,21 @@ export default function App() {
       stopListening()
       subscription.remove()
     }
-  }, [])
+  }, [reopen])
 
   return (
     <SafeAreaProvider>
       <SafeAreaView style={styles.screen}>
         <StatusBar style="dark" />
         {failed ? (
-          <LoadFailed
-            onRetry={() => {
-              setFailed(false)
-              setAttempt((before) => before + 1)
-            }}
-          />
+          <LoadFailed onRetry={reopen} />
         ) : (
           <WebView
-            key={attempt}
+            key={attempt.count}
             ref={(instance) => {
               webView.current = instance
             }}
-            source={{ uri: WEB_URL }}
+            source={{ uri: attempt.address }}
             style={styles.web}
             allowsBackForwardNavigationGestures
             onShouldStartLoadWithRequest={(request) => {
@@ -150,6 +164,13 @@ export default function App() {
                 default:
                   relay.current?.receive(message)
               }
+            }}
+            // 메모리가 모자라면 iOS 가 웹 화면만 내린다. 그대로 두면 하얀 화면이 남는다.
+            onContentProcessDidTerminate={() => {
+              relay.current?.stop()
+              permission.current?.stop()
+              if (AppState.currentState === "active") reopen()
+              else unloaded.current = true
             }}
             onError={() => {
               // 화면이 사라진다. 위치를 받을 쪽이 없으니 추적도 닫는다.

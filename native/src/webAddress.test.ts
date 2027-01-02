@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { isOurWeb, staysOnPage, whereToOpen } from "./webAddress"
+import { isOurWeb, staysOnPage, whereToOpen, whereToReopen } from "./webAddress"
 
 const WEB = "https://meet-cha.example"
 const whole = (url: string) => ({ url, isTopFrame: true })
@@ -85,5 +85,19 @@ describe("화면 전체가 옮겨 갈 때 지금 문서가 남는가", () => {
 
   it("처음 뜰 때는 남을 문서가 없다", () => {
     expect(staysOnPage(`${WEB}/`, null)).toBe(false)
+  })
+})
+
+describe("웹뷰를 새로 띄울 때 어디를 열까", () => {
+  it("보던 화면으로 돌아간다", () => {
+    expect(whereToReopen(`${WEB}/m/abc/on-the-way`, WEB)).toBe(
+      `${WEB}/m/abc/on-the-way`,
+    )
+  })
+
+  it("본 화면이 없거나 우리 것이 아니면 처음 화면을 연다", () => {
+    expect(whereToReopen(null, WEB)).toBe(WEB)
+    expect(whereToReopen("about:blank", WEB)).toBe(WEB)
+    expect(whereToReopen("https://evil.example/", WEB)).toBe(WEB)
   })
 })

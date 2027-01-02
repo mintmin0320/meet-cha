@@ -45,7 +45,8 @@ export default async function OnTheWayPage({
 
   return (
     <main className="flex h-dvh w-full flex-col bg-white px-[16px] pb-[10px] pt-[28px]">
-      {/* 위치가 안 올라가는 동안(제자리, 권한 거절)에도 시간이 지나 끝난 것을 알아챈다. */}
+      {/* 위치가 안 올라가는 동안(제자리, 권한 거절)에도 시간이 지나 끝난 것을 알아챈다.
+          화면을 꺼 둔 사이 앱이 도착으로 끝냈으면, 돌아오자마자 도착 화면이 된다. */}
       <AutoRefresh intervalSeconds={60} />
       <ReportTicketHandover meetingId={meetingId} onTheWay />
       <FlowTitle>
