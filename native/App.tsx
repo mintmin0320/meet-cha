@@ -11,6 +11,11 @@ import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context"
 import { WebView } from "react-native-webview"
 
 import {
+  backgroundReporter,
+  onTicketMissing,
+  ticketKeeper,
+} from "./src/backgroundTracking"
+import {
   askBackgroundPermission,
   askLocation,
   readBackgroundPermission,
@@ -22,18 +27,14 @@ import {
   createPermissionRelay,
   type PermissionRelay,
 } from "./src/permissionRelay"
-import { createReportTicketKeeper } from "./src/reportTicketKeeper"
-import { ticketStorage } from "./src/ticketStorage"
 import { isOurWeb, staysOnPage, WEB_URL, whereToOpen } from "./src/webAddress"
 
-const ticketKeeper = createReportTicketKeeper(ticketStorage)
-
 /**
- * 앱 전체가 웹뷰 하나다. 앱이 직접 하는 일은 일곱뿐이다:
+ * 앱 전체가 웹뷰 하나다. 앱이 직접 하는 일은 여덟뿐이다:
  * 화면을 기기의 안전한 영역 안에 두고, 뒤로 쓸면 웹의 앞 화면으로 가고,
  * 우리 것이 아닌 주소는 밖으로 넘기고, 화면을 못 받으면 알리고,
  * 웹이 위치를 달라고 하면 기기의 위치를 읽어 넘기고, 웹이 준 올리기 표를 가지고 있고,
- * 웹이 까닭을 알린 뒤 물어 달라고 하면 「항상 허용」을 묻는다.
+ * 웹이 까닭을 알린 뒤 물어 달라고 하면 「항상 허용」을 묻고, 화면이 꺼진 동안 그 표로 위치를 올린다.
  */
 export default function App() {
   // 못 받았을 때 「다시 시도」는 웹뷰를 새로 띄운다 — 실패한 웹뷰에는 다시 읽을 화면이 없다.
@@ -57,19 +58,36 @@ export default function App() {
     read: readBackgroundPermission,
     ask: askBackgroundPermission,
     openSettings: () => Linking.openSettings(),
-    send: (message) => webView.current?.injectJavaScript(deliver(message)),
+    send(message) {
+      webView.current?.injectJavaScript(deliver(message))
+      // 방금 허락받았으면 여기서부터 화면을 꺼도 된다.
+      void backgroundReporter.match()
+    },
     every(run, intervalMs) {
       const timer = setInterval(run, intervalMs)
       return () => clearInterval(timer)
     },
   })
 
-  // 설정에서 권한을 바꾸고 돌아왔을 수 있다.
   useEffect(() => {
+    const stopListening = onTicketMissing(() =>
+      webView.current?.injectJavaScript(
+        deliver({ type: "reportTicket.missing" }),
+      ),
+    )
+    // 지난번에 켜 둔 추적이 남아 있을 수 있다. 지금 표와 권한에 맞춘다.
+    void backgroundReporter.match()
+
+    // 설정에서 권한을 바꾸고 돌아왔거나, 꺼진 사이에 표가 막혔을 수 있다.
     const subscription = AppState.addEventListener("change", (state) => {
-      if (state === "active") void permission.current?.resumed()
+      if (state !== "active") return
+      void permission.current?.resumed()
+      void backgroundReporter.cameToFront()
     })
-    return () => subscription.remove()
+    return () => {
+      stopListening()
+      subscription.remove()
+    }
   }, [])
 
   return (
@@ -118,7 +136,9 @@ export default function App() {
               switch (message.type) {
                 case "reportTicket.keep":
                 case "reportTicket.drop":
-                  void ticketKeeper.receive(message)
+                  void ticketKeeper
+                    .receive(message)
+                    .then(() => backgroundReporter.match())
                   break
                 case "backgroundPermission.check":
                 case "backgroundPermission.unwatch":

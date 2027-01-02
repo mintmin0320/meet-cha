@@ -19,6 +19,7 @@ function setup() {
     },
   })
   return {
+    keeper,
     keep: (meetingId: string, ticket: string) =>
       keeper.receive({ type: "reportTicket.keep", meetingId, ticket }),
     drop: (meetingId: string) =>
@@ -55,6 +56,19 @@ describe("앱이 올리기 표를 가지고 있는다", () => {
     await keep("today", "one")
     await drop("yesterday")
     expect(kept()).toEqual({ meetingId: "today", ticket: "one" })
+  })
+
+  it("막힌 표를 버리는 사이 새 표로 바뀌었으면 새 표는 남는다", async () => {
+    const { keeper, keep, kept } = setup()
+    await keep("today", "one")
+    await Promise.all([
+      keep("today", "two"),
+      keeper.discard({ meetingId: "today", ticket: "one" }),
+    ])
+    expect(kept()).toEqual({ meetingId: "today", ticket: "two" })
+
+    await keeper.discard({ meetingId: "today", ticket: "two" })
+    expect(await keeper.current()).toBeNull()
   })
 
   it("저장에 한 번 실패해도 다음 표는 받는다", async () => {

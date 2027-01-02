@@ -56,6 +56,8 @@ export type NativeMessage =
       type: "backgroundPermission.state"
       permission: BridgeBackgroundPermission
     }
+  /** 올리기 표가 없다(막혀서 버렸다). 가는 중이면 새로 달라 */
+  | { type: "reportTicket.missing" }
 
 /**
  * 앱이 웹에 메시지를 건넬 때 웹의 창에 일으키는 사건의 이름.
@@ -150,6 +152,8 @@ export function readNativeMessage(raw: unknown): NativeMessage | null {
       ? { type: "backgroundPermission.state", permission }
       : null
   }
+  if (value.type === "reportTicket.missing")
+    return { type: "reportTicket.missing" }
   if (value.type !== "location.reading") return null
 
   const reading = readLocationReading(value.reading)

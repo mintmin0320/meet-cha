@@ -22,6 +22,10 @@ const handover = createTicketHandover({
     const body: { ticket: string } = await response.json()
     return body.ticket
   },
+  onMissing: (listener) =>
+    nativeBridge?.subscribe((message) => {
+      if (message.type === "reportTicket.missing") listener()
+    }) ?? (() => {}),
   setTimer: (run, delayMs) => window.setTimeout(run, delayMs),
   clearTimer: (timer) => window.clearTimeout(timer as number),
 })

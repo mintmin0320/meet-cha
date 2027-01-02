@@ -13,6 +13,7 @@ function setup({ inApp = true } = {}) {
     fail(): void
   }[] = []
   let retry: (() => void) | null = null
+  const missing = new Set<() => void>()
 
   const handover = createTicketHandover({
     post: inApp ? (message) => posted.push(message) : null,
@@ -20,6 +21,10 @@ function setup({ inApp = true } = {}) {
       new Promise((resolve, reject) => {
         asks.push({ answer: resolve, fail: () => reject(new Error("끊겼다")) })
       }),
+    onMissing(listener) {
+      missing.add(listener)
+      return () => missing.delete(listener)
+    },
     setTimer(run) {
       retry = run
       return 1
@@ -28,7 +33,16 @@ function setup({ inApp = true } = {}) {
       retry = null
     },
   })
-  return { handover, posted, asks, retry: () => retry }
+  return {
+    handover,
+    posted,
+    asks,
+    retry: () => retry,
+    /** 앱이 표가 없다고 한다 */
+    saysMissing() {
+      for (const listener of [...missing]) listener()
+    },
+  }
 }
 
 const keep = (ticket: string): WebMessage => ({
@@ -106,6 +120,34 @@ describe("올리기 표를 앱에 넘긴다", () => {
     asks[1].answer("one")
     await settle()
     expect(posted).toEqual([keep("one")])
+  })
+
+  it("앱이 표가 없다고 하면 새로 받아 넘긴다 — 이미 받는 중이면 겹쳐 받지 않는다", async () => {
+    const { handover, posted, asks, saysMissing } = setup()
+    handover.handOver("today")
+    await settle()
+    saysMissing()
+    asks[0].answer("one")
+    await settle()
+    expect(asks).toHaveLength(1)
+
+    saysMissing()
+    await settle()
+    asks[1].answer("two")
+    await settle()
+    expect(posted).toEqual([keep("one"), keep("two")])
+  })
+
+  it("가는 중 화면을 떠났으면 앱이 표가 없다고 해도 받지 않는다", async () => {
+    const { handover, asks, saysMissing } = setup()
+    const leave = handover.handOver("today")
+    await settle()
+    asks[0].answer("one")
+    await settle()
+    leave()
+    saysMissing()
+    await settle()
+    expect(asks).toHaveLength(1)
   })
 
   it("서버가 줄 수 없다고 하거나 화면을 떠났으면 다시 시도하지 않는다", async () => {
