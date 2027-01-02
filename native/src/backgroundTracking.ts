@@ -18,9 +18,6 @@ import { WEB_ORIGIN } from "./webAddress"
  */
 const TASK = "meetcha.background-location"
 
-/** 이만큼 움직일 때마다 읽는다. 걸어 보고 정한다(스펙 6단계). */
-const DISTANCE_METERS = 20
-
 export const ticketKeeper = createReportTicketKeeper(ticketStorage)
 
 /** 화면이 떠 있으면 웹에 말을 건네는 길. 화면 없이 깨어났으면 없다 */
@@ -41,7 +38,7 @@ export const backgroundReporter = createBackgroundReporter({
     start: () =>
       Location.startLocationUpdatesAsync(TASK, {
         accuracy: Location.Accuracy.High,
-        distanceInterval: DISTANCE_METERS,
+        // 거리로 솎아 달라고 하지 않는다. 멈춰 선 동안 iOS 가 앱을 재울 수 있다(`backgroundReporter` 가 솎는다).
         activityType: Location.ActivityType.OtherNavigation,
         // 멈춰 서 있다고 기기가 추적을 끄면 다시 움직여도 모른다.
         pausesUpdatesAutomatically: false,
@@ -51,6 +48,7 @@ export const backgroundReporter = createBackgroundReporter({
   },
   upload: (kept, location) => uploadLocation(WEB_ORIGIN, kept, location),
   askForTicket: () => tellWeb?.(),
+  now: () => Date.now(),
   setTimer: (run, delayMs) => setTimeout(run, delayMs),
   clearTimer: (timer) => clearTimeout(timer as ReturnType<typeof setTimeout>),
 })
