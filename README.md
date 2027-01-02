@@ -1,4 +1,6 @@
-# 밋챠
+# 밋챠 (meet-cha)
+
+**meet**(만나다) + 가**챠**(뽑기) = **밋챠**
 
 <img src="docs/plan/01.png" alt="밋챠: 멀리 가는 고생을 영수증으로 보내고, 친구가 뽑기로 갚는 약속 서비스" width="100%">
 
@@ -28,14 +30,6 @@
 | 지도 · 경로 | 카카오 지도 · 카카오 로컬 API · ODsay             |
 | 테스트      | Vitest · Playwright                               |
 | 배포 · CI   | Vercel · GitHub Actions                           |
-
-## 실행
-
-```bash
-pnpm install
-cp .env.example .env.local
-pnpm dev
-```
 
 ## 문서
 
