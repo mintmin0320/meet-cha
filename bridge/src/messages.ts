@@ -42,6 +42,8 @@ export type WebMessage =
   | { type: "reportTicket.drop"; meetingId: string }
   /** 「항상 허용」인지 알려 달라. 묻지는 않는다 */
   | { type: "backgroundPermission.check" }
+  /** 이 상태를 쓰는 화면이 하나도 없다. 더 알리지 않아도 된다 */
+  | { type: "backgroundPermission.unwatch" }
   /** 「항상 허용」을 물어 달라. 까닭을 알린 뒤에만 보낸다 */
   | { type: "backgroundPermission.ask" }
   /** 기기의 설정에서 이 앱의 자리를 열어 달라 */
@@ -92,6 +94,7 @@ export function readWebMessage(raw: unknown): WebMessage | null {
 
   if (
     value.type === "backgroundPermission.check" ||
+    value.type === "backgroundPermission.unwatch" ||
     value.type === "backgroundPermission.ask" ||
     value.type === "backgroundPermission.openSettings"
   )

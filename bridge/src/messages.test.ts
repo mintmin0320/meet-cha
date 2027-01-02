@@ -141,6 +141,7 @@ describe("「항상 허용」에 대한 말", () => {
   it("알려 달라, 물어 달라, 설정을 열어 달라는 말은 건너가서 그대로 읽힌다", () => {
     for (const message of [
       { type: "backgroundPermission.check" },
+      { type: "backgroundPermission.unwatch" },
       { type: "backgroundPermission.ask" },
       { type: "backgroundPermission.openSettings" },
     ] as const)
