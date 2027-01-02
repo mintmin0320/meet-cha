@@ -977,10 +977,16 @@ try {
     String(byHanded.status),
   )
   await inApp.say({ type: "reportTicket.missing" })
-  await traveler.waitForTimeout(2000)
-  const handedAgain = inApp.posted
-    .filter((message) => message.type === "reportTicket.keep")
-    .at(-1)
+  // 새 표가 올 때까지 기다린다. 그 전에 올리면 이미 막힌 옛 표로 올리게 된다.
+  let handedAgain = null
+  for (let tries = 0; tries < 50 && !handedAgain; tries += 1) {
+    await traveler.waitForTimeout(200)
+    handedAgain = inApp.posted.find(
+      (message) =>
+        message.type === "reportTicket.keep" &&
+        message.ticket !== handed?.ticket,
+    )
+  }
   const byHandedAgain = await reportByTicket(
     meetingId,
     handedAgain?.ticket,
@@ -988,7 +994,7 @@ try {
   )
   check(
     "앱이 표가 없다고 하면 웹이 새 표를 받아 넘긴다",
-    handedAgain?.ticket !== handed?.ticket && byHandedAgain.status === 200,
+    Boolean(handedAgain) && byHandedAgain.status === 200,
     String(byHandedAgain.status),
   )
   await checkBackgroundPermission(inApp, HALFWAY)
