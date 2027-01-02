@@ -52,7 +52,7 @@ export function TripStartMap({ spot, ask, onAsk }: TripStartMapProps) {
         className="h-full w-full"
       />
       {onMap && (
-        <p className="pointer-events-none absolute left-[10px] top-[10px] z-10 rounded-md bg-white px-[10px] py-[6px] text-xs font-bold text-ink shadow-[0_2px_6px_rgba(32,32,32,0.16)]">
+        <p className="pointer-events-none absolute left-[10px] top-[10px] z-10 rounded-md bg-white px-[10px] py-[6px] text-sm font-bold text-ink shadow-[0_2px_6px_rgba(32,32,32,0.16)]">
           {subjectCopy[shown].question}
         </p>
       )}
@@ -64,7 +64,7 @@ export function TripStartMap({ spot, ask, onAsk }: TripStartMapProps) {
               type="button"
               aria-pressed={shown === subject}
               className={cn(
-                "px-[10px] py-[6px] text-xs font-bold",
+                "px-[10px] py-[6px] text-sm font-bold",
                 shown === subject ? "bg-blue01 text-white" : "text-muted",
               )}
               onClick={() => onAsk(subject)}

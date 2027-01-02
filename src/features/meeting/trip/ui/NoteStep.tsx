@@ -1,6 +1,6 @@
 "use client"
 
-import Image from "next/image"
+import { Check, Pencil } from "lucide-react"
 import { useActionState, useState } from "react"
 
 import { cn } from "@/shared/lib/cn"
@@ -20,7 +20,7 @@ type NoteStepProps = {
 const initialResult: TripStepResult = { error: null }
 
 const rowStyle =
-  "flex w-full items-center rounded-[10px] px-[16px] py-[20px] tracking-[-0.08px]"
+  "flex w-full items-center rounded-lg px-[16px] py-[20px] tracking-[-0.08px]"
 
 /** 링크를 받을 사람에게 남길 한마디. 미리 적어 둔 것에서 고르거나 직접 적는다 — 둘 중 하나만. */
 export function NoteStep({ meetingId }: NoteStepProps) {
@@ -57,23 +57,26 @@ export function NoteStep({ meetingId }: NoteStepProps) {
         {presetNotes.map((preset, index) => {
           const isSelected = presetIndex === index
           return (
-            <li key={preset} className="rounded-[10px] border border-[#E8E8E8]">
+            <li key={preset} className="rounded-lg border border-line">
               <button
                 type="button"
                 aria-pressed={isSelected}
                 onClick={() => choosePreset(index)}
                 className={cn(rowStyle, "text-left", {
-                  "border-[2px] border-[#D0DAFE] bg-[#F5F7FF] font-bold text-blue01":
+                  "border-[2px] border-blue01 bg-ground font-bold text-blue01":
                     isSelected,
                   "text-ink": !isSelected,
                 })}
               >
                 {preset}
+                {isSelected && (
+                  <Check size={22} aria-hidden className="ml-auto shrink-0" />
+                )}
               </button>
             </li>
           )
         })}
-        <li className="rounded-[10px] border border-[#E8E8E8]">
+        <li className="rounded-lg border border-line">
           <button
             type="button"
             aria-pressed={writing}
@@ -83,17 +86,12 @@ export function NoteStep({ meetingId }: NoteStepProps) {
               "text-muted": !writing,
             })}
           >
-            <Image
-              src={writing ? "/icons/plus-blue.svg" : "/icons/plus-gray.svg"}
-              width={20}
-              height={20}
-              alt=""
-            />
+            <Pencil size={20} aria-hidden />
             메시지 직접 작성하기
           </button>
         </li>
         {writing && (
-          <li className="rounded-[10px] border border-[#D0DAFE]">
+          <li className="rounded-lg border border-blue01">
             <div className={rowStyle}>
               <input
                 type="text"

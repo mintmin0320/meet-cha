@@ -19,7 +19,7 @@ export const mintLabelPosition =
   "absolute left-[51%] top-[40%] -translate-x-1/2 -translate-y-[20px] rotate-[6.1deg]"
 
 export const mintLabelStyle =
-  "flex h-[42px] w-[114px] items-center justify-center rounded-[10px] bg-white text-center text-sm font-bold tracking-[-0.28px] text-mint01"
+  "flex h-[42px] w-[114px] items-center justify-center rounded-lg bg-white text-center text-sm font-bold tracking-[-0.28px] text-mint01"
 
 /** 뽑기 기계와 캡슐 셋. 조건이 걸리면 민트 캡슐에 그 글자가 붙는다. */
 export function GachaMachine({

@@ -62,6 +62,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // 앱 껍데기는 따로 검사한다 — 웹의 규칙(Next, 이펙트)이 맞지 않는다.
     "native/**",
+    // 도구가 깔아 둔 스크립트는 우리 코드가 아니다.
+    ".claude/**",
   ]),
 ])
 

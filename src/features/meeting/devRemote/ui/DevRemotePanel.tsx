@@ -19,7 +19,7 @@ type DevRemotePanelProps = {
 }
 
 const fieldStyle =
-  "w-full rounded-lg bg-[#F4F4F4] p-[16px] text-sm text-ink outline-none"
+  "w-full rounded-lg bg-ground p-[16px] text-sm text-ink outline-none"
 const sectionTitle = "font-bold leading-[22.4px] tracking-[0.08px]"
 
 /** 리모컨 화면. 로컬에서만 뜬다. */
@@ -44,7 +44,7 @@ export function DevRemotePanel({
           <span className="text-blue01">더미 약속</span>을 만들어 바로 가기
         </h2>
         <form action={seedMeeting} className="flex flex-col gap-[12px]">
-          <label className="flex flex-col gap-[6px] text-xs text-muted">
+          <label className="flex flex-col gap-[6px] text-sm text-muted">
             출발 지점 (진짜로 좌표를 조회해요)
             <input
               name="departure"
@@ -52,7 +52,7 @@ export function DevRemotePanel({
               className={fieldStyle}
             />
           </label>
-          <label className="flex flex-col gap-[6px] text-xs text-muted">
+          <label className="flex flex-col gap-[6px] text-sm text-muted">
             만날 곳
             <input
               name="spot"
@@ -67,7 +67,7 @@ export function DevRemotePanel({
                 type="submit"
                 name="target"
                 value={target}
-                className="rounded-lg bg-[#E5EBFF] px-[12px] py-[14px] text-sm font-bold text-blue01"
+                className="rounded-lg bg-blue02 px-[12px] py-[14px] text-sm font-bold text-blue01"
               >
                 {remotePlans[target].name}
               </button>
@@ -115,7 +115,7 @@ export function DevRemotePanel({
                 <li key={id}>
                   <Link
                     href={`/m/${id}`}
-                    className="block truncate rounded-lg bg-[#F5F7FF] p-[12px] text-sm text-ink"
+                    className="block truncate rounded-lg bg-ground p-[12px] text-sm text-ink"
                   >
                     /m/{id}
                   </Link>
@@ -125,7 +125,7 @@ export function DevRemotePanel({
             <form action={clearSeeded}>
               <button
                 type="submit"
-                className="w-full rounded-lg bg-[#F4F4F4] px-[12px] py-[14px] text-sm font-bold text-ink"
+                className="w-full rounded-lg bg-ground px-[12px] py-[14px] text-sm font-bold text-ink"
               >
                 더미 약속 모두 지우기
               </button>
@@ -137,13 +137,13 @@ export function DevRemotePanel({
       <section className="mt-[36px] flex gap-[8px]">
         <Link
           href="/address-search"
-          className="flex-1 rounded-lg bg-[#F4F4F4] px-[12px] py-[14px] text-center text-sm font-bold text-ink"
+          className="flex-1 rounded-lg bg-ground px-[12px] py-[14px] text-center text-sm font-bold text-ink"
         >
           시작 화면
         </Link>
         <Link
           href="/"
-          className="flex-1 rounded-lg bg-[#F4F4F4] px-[12px] py-[14px] text-center text-sm font-bold text-ink"
+          className="flex-1 rounded-lg bg-ground px-[12px] py-[14px] text-center text-sm font-bold text-ink"
         >
           첫 화면
         </Link>

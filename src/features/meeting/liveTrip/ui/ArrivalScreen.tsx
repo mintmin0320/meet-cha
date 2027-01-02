@@ -39,11 +39,11 @@ export function ArrivalScreen({
     >
       <FlowTitle>{title}</FlowTitle>
       {elapsedMinutes !== null && (
-        <p className="mt-[12px] text-[16px] leading-l text-ink">
+        <p className="mt-[12px] text-base leading-l text-ink">
           걸린 시간{" "}
           <span
             data-elapsed-minutes={elapsedMinutes}
-            className="font-title text-[32px] font-bold text-blue01"
+            className="text-[32px] font-bold text-blue01"
           >
             {formatElapsed(elapsedMinutes)}
           </span>
@@ -52,15 +52,15 @@ export function ArrivalScreen({
       {draw && tone ? (
         <section
           className={cn(
-            "mt-[32px] flex min-h-[214px] w-full flex-col items-center gap-[16px] rounded-[20px] px-[32px] py-[24px]",
+            "mt-[32px] flex min-h-[214px] w-full flex-col items-center gap-[16px] rounded-2xl px-[32px] py-[24px]",
             tone.card,
           )}
         >
           <p className={cn("font-bold tracking-[-0.32px]", tone.accent)}>
-            🎊 뽑기 결과 🎊
+            뽑기 결과
           </p>
           <div className="flex flex-1 items-center justify-center">
-            <p className="break-words text-center font-title text-2xl font-bold leading-xl tracking-[-0.48px] text-ink">
+            <p className="break-words text-center text-2xl font-bold leading-xl tracking-[-0.48px] text-ink">
               {draw.prize}
             </p>
           </div>

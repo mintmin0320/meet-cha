@@ -15,7 +15,7 @@ export async function OngoingMeetings() {
 
   return (
     <section className="mt-[20px]" data-ongoing={meetings.length}>
-      <h2 className="text-xs text-muted">진행 중인 약속</h2>
+      <h2 className="text-sm text-muted">진행 중인 약속</h2>
       <ul className="mt-[8px] flex flex-col gap-[8px]">
         {meetings.map(({ meetingId, place, status, token }) => (
           <li key={meetingId}>

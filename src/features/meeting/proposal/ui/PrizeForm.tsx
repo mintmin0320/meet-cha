@@ -37,7 +37,7 @@ export function PrizeForm({ meetingId, proposalId }: PrizeFormProps) {
       >
         뽑기에 넣기
       </button>
-      <p aria-live="polite" className="min-h-4 text-xs text-red-600">
+      <p aria-live="polite" className="min-h-4 text-sm text-red-600">
         {result.error}
       </p>
     </form>

@@ -57,18 +57,18 @@ export function OngoingLink({ href, place, status }: OngoingLinkProps) {
   return (
     <a
       href={href}
-      className="flex items-center gap-[12px] rounded-lg border border-[#E5EBFF] p-[12px]"
+      className="flex items-center gap-[12px] rounded-lg border border-blue02 p-[12px]"
       data-ongoing-status={status}
       aria-busy={opening}
       onClick={handleClick}
     >
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-bold text-ink">{place}</p>
-        <p className="text-xs text-muted">{statusCopy[status]}</p>
+        <p className="text-sm text-muted">{statusCopy[status]}</p>
       </div>
       <span
         className={cn(
-          "relative shrink-0 rounded-md bg-[#E5EBFF] px-[12px] py-[8px] text-sm font-bold text-blue01",
+          "relative shrink-0 rounded-md bg-blue02 px-[12px] py-[8px] text-sm font-bold text-blue01",
           { "bg-blue01": opening },
         )}
       >

@@ -15,7 +15,7 @@ export function JoinGate({ meetingId }: JoinGateProps) {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 p-6">
       <div className="flex flex-col gap-2">
-        <h1 className="font-title text-2xl">약속에 초대받았어요</h1>
+        <h1 className="text-2xl font-bold">약속에 초대받았어요</h1>
         <p className="text-sm text-neutral-500">
           들어가면 상대와 만날 곳을 주고받을 수 있어요.
         </p>

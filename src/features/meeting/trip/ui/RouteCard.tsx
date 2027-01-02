@@ -15,23 +15,23 @@ export function RouteCard({ route, isSelected }: RouteCardProps) {
 
   return (
     <div
-      className={cn("rounded-[10px] border px-[20px] py-[24px]", {
-        "border-[#D0DAFE] bg-[#F5F7FF]": isSelected,
-        "border-[#E8E8E8] bg-white": !isSelected,
+      className={cn("rounded-lg border px-[20px] py-[24px]", {
+        "border-blue01 bg-ground": isSelected,
+        "border-line bg-white": !isSelected,
       })}
     >
       {route.isBest && (
-        <span className="leading-l tracking-[-0.07px] text-blue01">최적👍</span>
+        <span className="leading-l tracking-[-0.07px] text-blue01">최적</span>
       )}
-      <div className="mt-[12px] flex justify-between text-lg font-bold leading-l tracking-[-0.13px] text-black">
-        <div className="flex gap-[3px]">
+      <div className="mt-[12px] flex justify-between text-lg font-bold leading-l tracking-[-0.13px] text-ink">
+        <div className="flex items-baseline gap-[3px]">
           {hours !== 0 && (
             <>
-              <span className="text-[26px]">{hours}</span>
+              <span className="text-2xl">{hours}</span>
               <span>시간</span>
             </>
           )}
-          <span className="text-[26px]">{minutes}</span>분
+          <span className="text-2xl">{minutes}</span>분
         </div>
         <div>
           <span className="text-2xl">

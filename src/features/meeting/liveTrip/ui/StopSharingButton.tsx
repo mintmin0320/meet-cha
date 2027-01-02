@@ -40,12 +40,12 @@ export function StopSharingButton({ meetingId }: StopSharingButtonProps) {
       {asking && (
         <Modal
           onClose={keepSharing}
-          className="flex w-[343px] max-w-[calc(100%-32px)] flex-col gap-[8px] rounded-[20px] px-[24px] py-[24px]"
+          className="flex w-[343px] max-w-[calc(100%-32px)] flex-col gap-[8px] rounded-2xl px-[24px] py-[24px]"
         >
-          <p className="text-center font-title text-xl font-bold leading-xl text-ink">
+          <p className="text-center text-lg font-bold leading-xl text-ink">
             공유를 끌까요?
           </p>
-          <p className="mb-[12px] break-keep text-center text-[16px] leading-l text-muted">
+          <p className="mb-[12px] break-keep text-center text-base leading-l text-muted">
             끄면 이 약속에서는 다시 출발할 수 없어요.
           </p>
           <form action={stopLiveTrip} onSubmit={() => setStopping(true)}>
@@ -56,7 +56,7 @@ export function StopSharingButton({ meetingId }: StopSharingButtonProps) {
           </form>
           <button
             type="button"
-            className="flex h-[48px] w-full items-center justify-center text-[16px] text-muted underline underline-offset-4 disabled:opacity-40"
+            className="flex h-[48px] w-full items-center justify-center text-base text-muted underline underline-offset-4 disabled:opacity-40"
             disabled={stopping}
             onClick={keepSharing}
           >

@@ -43,13 +43,13 @@ export default async function SharePage({
         priority
       />
       {draw ? (
-        <p className="text-center text-xl font-bold leading-xl tracking-[-0.04px] text-ink">
+        <p className="text-center text-lg font-bold leading-xl tracking-[-0.04px] text-ink">
           친구가 뽑았어요!
           <br />
           <span className="text-blue01">{draw.prize}</span>
         </p>
       ) : (
-        <p className="text-center text-xl font-bold leading-xl tracking-[-0.04px] text-ink">
+        <p className="text-center text-lg font-bold leading-xl tracking-[-0.04px] text-ink">
           뽑기를 공유할 준비가
           <br /> 모두 끝났어요!
         </p>
@@ -59,7 +59,7 @@ export default async function SharePage({
       ) : (
         <>
           <ReportTicketHandover meetingId={meetingId} onTheWay={false} />
-          <p role="status" className="text-[16px] leading-l text-muted">
+          <p role="status" className="text-base leading-l text-muted">
             공유가 끝났어요
           </p>
         </>

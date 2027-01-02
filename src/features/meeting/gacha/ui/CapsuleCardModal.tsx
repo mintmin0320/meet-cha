@@ -26,9 +26,9 @@ export function CapsuleCardModal({
   return (
     <Modal
       onClose={onClose}
-      backdropClassName="bg-[#202020]/90"
+      backdropClassName="bg-ink/90"
       className={cn(
-        "flex min-h-[214px] w-[343px] max-w-[calc(100%-32px)] flex-col items-center gap-[16px] rounded-[20px] px-[32px] py-[24px]",
+        "flex min-h-[214px] w-[343px] max-w-[calc(100%-32px)] flex-col items-center gap-[16px] rounded-2xl px-[32px] py-[24px]",
         style.card,
       )}
     >
@@ -36,7 +36,7 @@ export function CapsuleCardModal({
         {heading}
       </p>
       <div className="flex flex-1 items-center justify-center">
-        <p className="break-words text-center font-title text-2xl font-bold leading-xl tracking-[-0.48px] text-ink">
+        <p className="break-words text-center text-2xl font-bold leading-xl tracking-[-0.48px] text-ink">
           {text}
         </p>
       </div>
