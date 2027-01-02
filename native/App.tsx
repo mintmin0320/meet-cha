@@ -80,6 +80,7 @@ export default function App() {
 
     // 설정에서 권한을 바꾸고 돌아왔거나, 꺼진 사이에 표가 막혔을 수 있다.
     const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "background") void backgroundReporter.wentBack()
       if (state !== "active") return
       void permission.current?.resumed()
       void backgroundReporter.cameToFront()
