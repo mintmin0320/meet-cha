@@ -59,6 +59,7 @@
 | 기능 하나의 동작과 완료 조건       | `docs/specs/`                                                                      | 여기                                             |
 | 색·글자·말투·부품의 기준           | `docs/design.md`, 그림은 `docs/design/`                                            | 여기                                             |
 | 처음 보는 사람을 위한 소개         | `docs/intro.md`                                                                    | `docs/product.md` — 소개는 그것을 풀어 쓴 것이다 |
+| 실행 · 구조 · 이름 · 검증 · 브랜치 | `docs/development.md`                                                              | 여기                                             |
 | 넘겨 보는 기획서                   | `docs/plan/meet-cha-plan.pdf` (쪽마다 PNG, 원본은 `plan.html`, 뽑기는 `pnpm plan`) | `docs/product.md` — 2027-01-02 의 모습이다       |
 | 마일스톤과 진행 상태               | GitHub 마일스톤·이슈                                                               | **GitHub** — 문서에 옮겨 적지 않는다             |
 | 옛 기획                            | `docs/archive/` (저장소에 없다)                                                    | 명세가 아니다                                    |

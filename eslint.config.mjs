@@ -8,7 +8,7 @@ const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
 
-  // 이펙트는 바깥 시스템과 맞출 때만 쓴다 (README 「이펙트」).
+  // 이펙트는 바깥 시스템과 맞출 때만 쓴다 (docs/development.md 「이펙트」).
   // 파생 상태·이펙트 연쇄·이펙트로 이벤트 처리 같은 쓰임을 에러로 막는다.
   effectRules.configs.strict,
 
