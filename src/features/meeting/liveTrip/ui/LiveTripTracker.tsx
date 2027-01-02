@@ -27,7 +27,7 @@ const waitingCopy = {
 
 /**
  * 가는 중인 사람의 화면에 떠 있는 동안 내 위치를 서버로 올리고, 지도 위 내 위치와 만날 곳, 남은 거리를 보여 준다.
- * 화면을 끄거나 다른 앱으로 가면 올리기가 멈춘다(웹의 한계). 돌아오면 이어서 올린다.
+ * 화면을 끄거나 다른 앱으로 가면 여기서는 멈춘다(웹의 한계) — 앱이면 그동안 앱이 올린다. 돌아오면 이어서 올린다.
  */
 export function LiveTripTracker({ meetingId, spot }: LiveTripTrackerProps) {
   const location = useLocation()
