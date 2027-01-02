@@ -7,18 +7,20 @@ import {
   previewSize,
 } from "@/shared/ui/previewImage"
 
-export const alt = "친구가 오는 데 걸리는 시간"
+export const alt = "밋챠 초대"
 export const size = previewSize
 export const contentType = "image/png"
 
-/** 초대 링크의 미리보기 그림. 보낼 준비를 마치지 않은 약속은 기본 그림이다. */
+/** 초대 링크의 미리보기 그림. 보낼 준비를 마치지 않았거나 약속을 못 읽으면 기본 그림이다. */
 export default async function InvitePreviewImage({
   params,
 }: {
   params: Promise<{ meetingId: string }>
 }) {
   const { meetingId } = await params
-  const invite = readInvite(await meetingStore.find(meetingId))
+  const invite = readInvite(
+    await meetingStore.find(meetingId).catch(() => null),
+  )
   if (!invite) return drawDefaultPreview()
 
   return drawInvitePreview({
