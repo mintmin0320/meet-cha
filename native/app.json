@@ -15,7 +15,9 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "지금 있는 곳을 출발 지점으로 삼고, 가는 중에 친구에게 남은 거리를 보여 주는 데 씁니다."
+          "locationWhenInUsePermission": "지금 있는 곳을 출발 지점으로 삼고, 가는 중에 친구에게 남은 거리를 보여 주는 데 씁니다.",
+          "locationAlwaysAndWhenInUsePermission": "화면을 꺼도 친구에게 남은 거리를 보여 주는 데 씁니다. 도착하거나 공유를 끄면 더 읽지 않습니다.",
+          "locationAlwaysPermission": "화면을 꺼도 친구에게 남은 거리를 보여 주는 데 씁니다. 도착하거나 공유를 끄면 더 읽지 않습니다."
         }
       ],
       "expo-secure-store"

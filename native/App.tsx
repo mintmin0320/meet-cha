@@ -5,14 +5,23 @@ import {
   writeMessage,
   type NativeMessage,
 } from "@meet-cha/bridge"
-import { useRef, useState } from "react"
-import { Linking, StyleSheet } from "react-native"
+import { useEffect, useRef, useState } from "react"
+import { AppState, Linking, StyleSheet } from "react-native"
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context"
 import { WebView } from "react-native-webview"
 
-import { askLocation, watchLocation } from "./src/deviceLocation"
+import {
+  askBackgroundPermission,
+  askLocation,
+  readBackgroundPermission,
+  watchLocation,
+} from "./src/deviceLocation"
 import { LoadFailed } from "./src/LoadFailed"
 import { createLocationRelay, type LocationRelay } from "./src/locationRelay"
+import {
+  createPermissionRelay,
+  type PermissionRelay,
+} from "./src/permissionRelay"
 import { createReportTicketKeeper } from "./src/reportTicketKeeper"
 import { ticketStorage } from "./src/ticketStorage"
 import { isOurWeb, staysOnPage, WEB_URL, whereToOpen } from "./src/webAddress"
@@ -20,10 +29,11 @@ import { isOurWeb, staysOnPage, WEB_URL, whereToOpen } from "./src/webAddress"
 const ticketKeeper = createReportTicketKeeper(ticketStorage)
 
 /**
- * 앱 전체가 웹뷰 하나다. 앱이 직접 하는 일은 여섯뿐이다:
+ * 앱 전체가 웹뷰 하나다. 앱이 직접 하는 일은 일곱뿐이다:
  * 화면을 기기의 안전한 영역 안에 두고, 뒤로 쓸면 웹의 앞 화면으로 가고,
  * 우리 것이 아닌 주소는 밖으로 넘기고, 화면을 못 받으면 알리고,
- * 웹이 위치를 달라고 하면 기기의 위치를 읽어 넘기고, 웹이 준 올리기 표를 가지고 있는다.
+ * 웹이 위치를 달라고 하면 기기의 위치를 읽어 넘기고, 웹이 준 올리기 표를 가지고 있고,
+ * 웹이 까닭을 알린 뒤 물어 달라고 하면 「항상 허용」을 묻는다.
  */
 export default function App() {
   // 못 받았을 때 「다시 시도」는 웹뷰를 새로 띄운다 — 실패한 웹뷰에는 다시 읽을 화면이 없다.
@@ -42,6 +52,25 @@ export default function App() {
     watch: watchLocation,
     send: (message) => webView.current?.injectJavaScript(deliver(message)),
   })
+  const permission = useRef<PermissionRelay | null>(null)
+  permission.current ??= createPermissionRelay({
+    read: readBackgroundPermission,
+    ask: askBackgroundPermission,
+    openSettings: () => Linking.openSettings(),
+    send: (message) => webView.current?.injectJavaScript(deliver(message)),
+    every(run, intervalMs) {
+      const timer = setInterval(run, intervalMs)
+      return () => clearInterval(timer)
+    },
+  })
+
+  // 설정에서 권한을 바꾸고 돌아왔을 수 있다.
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") void permission.current?.resumed()
+    })
+    return () => subscription.remove()
+  }, [])
 
   return (
     <SafeAreaProvider>
@@ -75,6 +104,7 @@ export default function App() {
             onLoadStart={({ nativeEvent }) => {
               if (staysOnPage(nativeEvent.url, shown.current)) return
               relay.current?.stop()
+              permission.current?.stop()
             }}
             onNavigationStateChange={({ url }) => {
               shown.current = url
@@ -85,16 +115,24 @@ export default function App() {
               if (!isOurWeb(event.nativeEvent.url, WEB_URL)) return
               const message = readWebMessage(event.nativeEvent.data)
               if (!message) return
-              if (
-                message.type === "reportTicket.keep" ||
-                message.type === "reportTicket.drop"
-              )
-                void ticketKeeper.receive(message)
-              else relay.current?.receive(message)
+              switch (message.type) {
+                case "reportTicket.keep":
+                case "reportTicket.drop":
+                  void ticketKeeper.receive(message)
+                  break
+                case "backgroundPermission.check":
+                case "backgroundPermission.ask":
+                case "backgroundPermission.openSettings":
+                  void permission.current?.receive(message)
+                  break
+                default:
+                  relay.current?.receive(message)
+              }
             }}
             onError={() => {
               // 화면이 사라진다. 위치를 받을 쪽이 없으니 추적도 닫는다.
               relay.current?.stop()
+              permission.current?.stop()
               setFailed(true)
             }}
           />

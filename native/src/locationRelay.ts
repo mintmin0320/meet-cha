@@ -19,6 +19,12 @@ export type LocationRequest = Extract<
   { type: "location.watch" | "location.unwatch" }
 >
 
+/** 앱이 웹에 보내는 것 가운데 위치에 대한 것 */
+export type LocationAnswer = Extract<
+  NativeMessage,
+  { type: "location.reading" }
+>
+
 type RelayPort = {
   /** 권한을 묻는다. 이미 답했으면 창 없이 그 답이 온다 */
   ask(): Promise<"granted" | "denied">
@@ -26,7 +32,7 @@ type RelayPort = {
   watch(
     onReading: (reading: BridgeLocationReading) => void,
   ): Promise<() => void>
-  send(message: NativeMessage): void
+  send(message: LocationAnswer): void
 }
 
 export type LocationRelay = {

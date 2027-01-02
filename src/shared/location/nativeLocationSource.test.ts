@@ -21,7 +21,9 @@ function fakeBridge() {
   return {
     bridge,
     posted,
-    fromNative(reading: NativeMessage["reading"]) {
+    fromNative(
+      reading: Extract<NativeMessage, { type: "location.reading" }>["reading"],
+    ) {
       for (const listener of [...listeners])
         listener({ type: "location.reading", reading })
     },
