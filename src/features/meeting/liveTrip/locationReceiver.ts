@@ -4,6 +4,7 @@ import type { Meeting } from "../meeting"
 import { meetingStore } from "../meetingStore"
 
 import {
+  capMeasuredAt,
   liveTripPhase,
   reachesSpot,
   readLocationReport,
@@ -21,16 +22,21 @@ export async function receiveLocation(
   input: unknown,
 ): Promise<LiveTripPhase> {
   const phase = liveTripPhase(meeting.liveTrip)
-  const report = readLocationReport(input)
+  const sent = readLocationReport(input)
   const spot = meeting.proposals.find(
     (proposal) => proposal.id === meeting.trip?.proposalId,
   )
-  if (phase !== "onTheWay" || !report || !spot) return phase
+  if (phase !== "onTheWay" || !sent || !spot) return phase
+
+  const report = capMeasuredAt(sent, new Date())
 
   // 받을지 말지는 저장소가 쓰는 순간에 판정한다(끝났는지, 더 나중에 잰 것인지).
   // 만날 곳에 닿았으면 그 쓰기가 도착으로 끝낸다 — 기기는 돌려받은 상태를 보고 올리기를 그만둔다.
   const recorded = await meetingStore.recordLocation(meeting.id, report, {
     reachesSpot: reachesSpot(report, spot.place),
   })
-  return recorded ? liveTripPhase(recorded) : phase
+  if (recorded) return liveTripPhase(recorded)
+
+  // 받지 않았다. 더 나중 것이 있거나, 약속을 읽은 뒤에 다른 데서 끝났다 — 끝난 것을 가는 중이라 답하지 않게 다시 읽는다.
+  return liveTripPhase(await meetingStore.findLiveTrip(meeting.id))
 }

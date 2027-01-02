@@ -129,6 +129,21 @@ export function readLocationReport(value: unknown): LocationReport | null {
   return { coordinates, accuracyMeters, measuredAt: measured.toISOString() }
 }
 
+/** 기기 시계가 서버보다 이만큼 앞선 것까지는 그대로 받는다. */
+const CLOCK_AHEAD_MS = 60_000
+
+/**
+ * 앞선 시각으로 잰 위치를 서버 시각 가까이로 당긴다. 더 나중에 잰 것만 받으므로, 먼 앞날의 시각이
+ * 한 번 들어오면 그 뒤의 진짜 위치와 도착까지 모두 버려진다. 시계가 빠른 폰도 있어 물리치지 않고 당긴다.
+ */
+export function capMeasuredAt(
+  report: LocationReport,
+  now: Date,
+): LocationReport {
+  const latest = new Date(now.getTime() + CLOCK_AHEAD_MS).toISOString()
+  return report.measuredAt > latest ? { ...report, measuredAt: latest } : report
+}
+
 /** 만날 곳에서 이 안에 들어오면 도착이다. */
 export const ARRIVAL_RADIUS_METERS = 100
 

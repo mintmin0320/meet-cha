@@ -377,7 +377,7 @@ function hasNoLocation(saved) {
  * 도착 — 뽑기 전에 출발해 만날 곳에 닿는다. 만날 곳의 좌표는 저장소에서 읽는다(주소가 가리키는 점은
  * 조회마다 조금씩 달라 100m 안을 어림으로 맞출 수 없다). 저장소 키가 없으면 건너뛴다.
  */
-async function checkArrival(made) {
+async function checkArrival(made, otherTicket) {
   if (!(await readSaved("live_trips", "select=meeting_id&limit=1"))) {
     console.log("건너뜀  도착 (저장소 키가 없어 만날 곳의 좌표를 모른다)")
     return
@@ -403,6 +403,15 @@ async function checkArrival(made) {
   await traveler.getByRole("button", { name: "지금 출발해요" }).click()
   await traveler.waitForURL(/\/on-the-way$/, { timeout: 20000 })
   await waitRemaining(receiver, (meters) => meters > 0)
+
+  // 이 약속에도 표가 있어야 「표가 없어서」가 아니라 「다른 약속의 표라서」 막힌 것이 된다
+  const own = await askTicket(traveler, meetingId)
+  const byOther = await reportByTicket(meetingId, otherTicket, NEARER)
+  check(
+    "다른 약속의 올리기 표로는 이 약속의 위치를 올리지 못한다",
+    Boolean(own.ticket) && Boolean(otherTicket) && byOther.status === 401,
+    String(byOther.status),
+  )
 
   // 만날 곳 근처이되 오차가 큰 값 — 도착이 아니다. 거리만 준다.
   await traveler.context().setGeolocation({ ...spot, accuracy: 500 })
@@ -913,7 +922,7 @@ try {
       !outsiderAfter.includes(String(HALFWAY.latitude)),
   )
 
-  await checkArrival(made)
+  await checkArrival(made, ticket)
   await checkRemote()
 } catch (error) {
   stopped(error)
