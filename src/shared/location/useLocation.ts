@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react"
 
-import { findNativeBridge } from "../bridge/nativeBridge"
+import { nativeBridge } from "../bridge/nativeBridge"
 
 import { createBrowserLocationSource } from "./browserLocationSource"
 import { isFakeLocationBuilt, pickLocationSource } from "./fakeLocation"
@@ -12,11 +12,6 @@ import {
 } from "./fakeLocationBrowser"
 import { createLocationStore, type LocationState } from "./locationStore"
 import { createNativeLocationSource } from "./nativeLocationSource"
-
-/** 앱 껍데기 안이면 다리가 있다. 브라우저와 서버에서는 없다. */
-const nativeBridge = findNativeBridge(
-  typeof window === "undefined" ? undefined : window,
-)
 
 /**
  * 앱 전체에 하나다. 위치가 어디서 오는지는 여기서만 정한다 — 화면은 모른다.

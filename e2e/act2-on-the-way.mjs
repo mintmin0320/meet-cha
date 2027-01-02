@@ -67,6 +67,36 @@ async function openPerson({ at = null } = {}) {
   return page
 }
 
+/**
+ * 같은 브라우저(같은 자리)에서 앱 안인 척하는 화면을 연다 — 웹뷰가 심어 주는 것을 흉내 내고,
+ * 웹이 앱에 보낸 말을 모은다. 앱 쪽이 그 말을 어떻게 하는지는 여기서 보지 않는다.
+ */
+async function openInApp(person, url) {
+  const page = await person.context().newPage()
+  const posted = []
+  await page.exposeFunction("__toApp", (raw) => {
+    posted.push(JSON.parse(raw))
+  })
+  await page.addInitScript(() => {
+    window.ReactNativeWebView = {
+      postMessage: (message) => window.__toApp(message),
+    }
+  })
+  await page.goto(url)
+  return { page, posted }
+}
+
+/** 앱이 그 종류의 말을 받을 때까지 기다린다. 끝내 안 오면 null. */
+async function waitPosted({ page, posted }, type, timeoutMs = 15000) {
+  const until = Date.now() + timeoutMs
+  while (Date.now() < until) {
+    const message = posted.find((each) => each.type === type)
+    if (message) return message
+    await page.waitForTimeout(200)
+  }
+  return null
+}
+
 /** 지도 스크립트를 막은 화면을 같은 브라우저(같은 자리)에서 하나 더 연다. */
 async function openWithoutMap(person, url) {
   const page = await person.context().newPage()
@@ -484,6 +514,17 @@ async function checkArrival(made, otherTicket) {
       (await traveler.getByText("도착했어요").isVisible()),
   )
 
+  const arrivedInApp = await openInApp(traveler, inviteUrl)
+  const droppedAfterArrival = await waitPosted(
+    arrivedInApp,
+    "reportTicket.drop",
+  )
+  check(
+    "도착하면 웹이 앱에 표를 지우라고 한다",
+    droppedAfterArrival?.meetingId === meetingId,
+  )
+  await arrivedInApp.page.close()
+
   const travelerAgain = await traveler.context().newPage()
   await travelerAgain.goto(inviteUrl)
   check(
@@ -646,6 +687,10 @@ try {
     String(early.status),
   )
 
+  let browserTicketAsks = 0
+  traveler.on("request", (request) => {
+    if (request.url().endsWith("/report-ticket")) browserTicketAsks += 1
+  })
   await departButton.click()
   await traveler.waitForURL(/\/on-the-way$/, { timeout: 20000 })
   check(
@@ -852,6 +897,22 @@ try {
   )
   await travelerAgain.close()
 
+  // 앱 안이면 표가 앱으로 넘어간다. 브라우저는 표를 달라고 하지도 않는다.
+  check(
+    "브라우저에서 가는 중이면 올리기 표를 달라고 하지 않는다",
+    browserTicketAsks === 0,
+    `${browserTicketAsks}번`,
+  )
+  const inApp = await openInApp(traveler, `${inviteUrl}/on-the-way`)
+  const handed = await waitPosted(inApp, "reportTicket.keep")
+  const byHanded = await reportByTicket(meetingId, handed?.ticket, HALFWAY)
+  check(
+    "앱에서 가는 중 화면을 열면 웹이 표를 받아 앱에 넘기고, 그 표로 위치가 올라간다",
+    handed?.meetingId === meetingId && byHanded.status === 200,
+    String(byHanded.status),
+  )
+  await inApp.page.close()
+
   const ticket = await checkReportTicket({
     traveler,
     receiver,
@@ -891,6 +952,13 @@ try {
     (await receiver.getByText("공유가 끝났어요").isVisible()) &&
       !(await receiver.getByText("오고 있어요").isVisible()),
   )
+  const stoppedInApp = await openInApp(traveler, `${inviteUrl}/share`)
+  const droppedAfterStop = await waitPosted(stoppedInApp, "reportTicket.drop")
+  check(
+    "공유를 끄면 웹이 앱에 표를 지우라고 한다",
+    droppedAfterStop?.meetingId === meetingId,
+  )
+  await stoppedInApp.page.close()
   const late = await reportByTicket(meetingId, ticket, NEARER)
   const again = await askTicket(traveler, meetingId)
   check(

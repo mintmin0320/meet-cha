@@ -6,6 +6,7 @@ import {
   liveTripPhase,
 } from "@/features/meeting/liveTrip/liveTrip"
 import { DepartButton } from "@/features/meeting/liveTrip/ui/DepartButton"
+import { ReportTicketHandover } from "@/features/meeting/liveTrip/ui/ReportTicketHandover"
 import { meetingInviteUrl, myLinkUrl } from "@/features/meeting/meeting"
 import { readSeatToken } from "@/features/meeting/participantSession"
 import { readTravelerSeat } from "@/features/meeting/trip/tripAccess"
@@ -54,9 +55,12 @@ export default async function SharePage({
       {phase === "before" ? (
         <DepartButton meetingId={meetingId} />
       ) : (
-        <p role="status" className="text-[16px] leading-l text-muted">
-          공유가 끝났어요
-        </p>
+        <>
+          <ReportTicketHandover meetingId={meetingId} onTheWay={false} />
+          <p role="status" className="text-[16px] leading-l text-muted">
+            공유가 끝났어요
+          </p>
+        </>
       )}
       {token && <MyLinkButton myLink={myLinkUrl(meetingId, token)} />}
       <ShareButton inviteUrl={meetingInviteUrl(meetingId)} />
