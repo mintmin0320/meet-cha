@@ -14,7 +14,7 @@ Node 는 24 를 쓴다(`.nvmrc`). nvm 을 쓰면 저장소에서 `nvm use` 한 �
 
 `.env.local` 에 채울 값과 받는 곳은 `.env.example` 에 적혀 있다.
 
-- **Supabase 주소와 secret 키** — 없으면 약속을 만들거나 읽는 순간 오류가 난다. 테이블은 `supabase/migrations/` 의 SQL 을 프로젝트의 SQL Editor 에서 실행해 만든다(두 번 실행해도 안전하게 쓴다).
+- **Supabase 주소와 secret 키** — 없으면 약속을 만들거나 읽는 순간 오류가 난다. 테이블은 `supabase/migrations/` 의 SQL 로 만든다(두 번 실행해도 안전하게 쓴다). Supabase CLI 로 넣는다 — `npx supabase login` → `npx supabase link --project-ref <프로젝트>` → `npx supabase db push --remote --dry-run` 으로 넣을 것을 보고 `--dry-run` 을 뗀다.
 - **카카오 로컬 API · ODsay 키** — 없으면 주소 화면에서 「지금은 경로를 알아볼 수 없어요」로 멈춘다.
 
 ## 스택

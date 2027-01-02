@@ -36,6 +36,9 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
+# Supabase CLI 가 이 머신의 연결을 적어 두는 곳
+/supabase/.temp/
+
 # env files (can opt-in for committing if needed)
 .env*
 
