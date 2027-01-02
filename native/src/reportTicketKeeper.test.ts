@@ -39,15 +39,14 @@ describe("앱이 올리기 표를 가지고 있는다", () => {
 
   it("새로 받으면 먼저 것은 버린다 — 먼저 쓰기가 더 늦게 끝나도 새 표가 남는다", async () => {
     const { keep, kept } = setup()
-    void keep("today", "slow")
-    await keep("today", "two")
+    // 둘 다 끝난 뒤에 본다. 늦게 끝난 옛 쓰기가 덮었으면 여기서 드러난다
+    await Promise.all([keep("today", "slow"), keep("today", "two")])
     expect(kept()).toEqual({ meetingId: "today", ticket: "two" })
   })
 
   it("그 약속이 끝나면 지운다", async () => {
     const { keep, drop, kept } = setup()
-    void keep("today", "slow")
-    await drop("today")
+    await Promise.all([keep("today", "slow"), drop("today")])
     expect(kept()).toBeNull()
   })
 

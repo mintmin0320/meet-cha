@@ -6,6 +6,7 @@ import type { WebMessage } from "@meet-cha/bridge"
  *   · 표는 받을 때마다 새것이고 옛것은 막힌다. 그래서 **받은 표는 화면을 떠났어도 반드시 넘긴다** —
  *     안 넘기면 앱이 막힌 표를 들고 있게 된다
  *   · 같은 까닭으로 한 번에 하나씩 한다. 둘이 엇갈리면 먼저 받은(막힌) 표가 나중에 넘어간다
+ *   · 서버가 준 답이 오다가 끊긴 채 화면을 떠나면 앱에는 막힌 표가 남는다. 가는 중 화면을 다시 열면 새로 받는다
  *   · 못 받으면(잠깐 끊겼다) 잠시 뒤 다시 받는다. 서버가 안 된다고 하면 그만둔다
  */
 
@@ -62,7 +63,10 @@ export function createTicketHandover({
     },
     drop(meetingId) {
       if (!post) return
-      last = last.then(() => post({ type: "reportTicket.drop", meetingId }))
+      // 한 번 실패해도 뒤의 것은 한다.
+      last = last
+        .then(() => post({ type: "reportTicket.drop", meetingId }))
+        .catch(() => {})
     },
   }
 }
