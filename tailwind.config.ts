@@ -10,6 +10,7 @@ const config: Config = {
     extend: {
       fontFamily: {
         sans: ["var(--font-body)"],
+        display: ["var(--font-display)", "var(--font-body)"],
       },
       // 값과 쓰는 곳은 docs/design.md 가 정한다. 01 은 짙은 것, 02 는 옅은 바탕.
       colors: {
@@ -28,6 +29,9 @@ const config: Config = {
         lift: "#5068E6",
         mist: "#DCE3FF",
         crease: "#C9D0E4",
+        // 캡슐 화면의 바탕 — 뽑는 중, 조건 적기
+        sky: "#95ACFF",
+        mint03: "#B4EAE1",
       },
       // 캡슐 색은 글자와 바탕이 다르다 — 글자는 훨씬 짙어야 읽힌다.
       textColor: {
@@ -39,7 +43,7 @@ const config: Config = {
         mint01: "#6FD8C8",
         yellow01: "#FFD45C",
       },
-      // 글자 크기는 14 · 16 · 18 · 26 넷을 쓴다.
+      // 글자 크기는 14 · 16 · 18 · 26 넷을 쓴다. 캡슐 화면만 제목 40, 적는 칸 22 를 따로 쓴다.
       fontSize: {
         "2xl": ["26px", "1.35"],
       },
@@ -85,6 +89,24 @@ const config: Config = {
           "0%": { transform: "translateY(-100%)" },
           "100%": { transform: "translateY(0)" },
         },
+        // 캡슐이 굴러 들어온 뒤 제자리에서 이리저리 구른다.
+        rollIn: {
+          "0%": { transform: "translateX(-120vw) rotate(-400deg)" },
+          "100%": { transform: "translateX(0) rotate(0)" },
+        },
+        rollSway: {
+          "0%": { transform: "translateX(-10px) rotate(-16deg)" },
+          "100%": { transform: "translateX(10px) rotate(16deg)" },
+        },
+        // 뚜껑이 들리고 종이가 올라온다. 멈춘 모습은 각 요소의 마지막 값과 같다.
+        lidOpen: {
+          "0%": { transform: "translateY(90px) rotate(0)" },
+          "100%": { transform: "translateY(0) rotate(-10deg)" },
+        },
+        paperOut: {
+          "0%": { transform: "translateY(60px) scale(0.5)", opacity: "0" },
+          "100%": { transform: "rotate(-3deg)", opacity: "1" },
+        },
         letterBounce: {
           "0%": { transform: "translateY(24px) scale(0.6)", opacity: "0" },
           "45%": { transform: "translateY(-14px) scale(1.12)", opacity: "1" },
@@ -111,6 +133,11 @@ const config: Config = {
         "pulse-grow": "pulseGrow 2s ease-in-out infinite",
         "capsule-drop": "capsuleDrop 0.6s ease-in both",
         "receipt-out": "receiptOut 0.7s ease-out both",
+        "roll-in": "rollIn 0.9s ease-out both",
+        "roll-sway": "rollSway 0.7s ease-in-out infinite alternate",
+        "lid-open": "lidOpen 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 0.25s both",
+        "paper-out":
+          "paperOut 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) 0.4s both",
         "letter-bounce": "letterBounce 0.5s ease-out both",
         "split-apart":
           "splitApart 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) 1.3s both",

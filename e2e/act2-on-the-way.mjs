@@ -414,10 +414,8 @@ async function prepareMeeting(traveler, made) {
   await traveler.waitForURL(/route-result/, { timeout: 20000 })
   await traveler.getByRole("link", { name: "갚을 것 정하기" }).click()
   await traveler.waitForURL(/gacha-create$/, { timeout: 20000 })
-  await traveler.getByRole("button", { name: "뽑기에 넣을 조건 적기" }).click()
-  await traveler.getByLabel("뽑기에 넣을 조건", { exact: true }).fill(PRIZE)
-  await traveler.getByRole("button", { name: "뽑기에 넣기" }).click()
-  await traveler.getByRole("button", { name: "뽑기 등록하기" }).click()
+  await traveler.getByLabel("캡슐에 넣을 조건").fill(PRIZE)
+  await traveler.getByRole("button", { name: "캡슐에 넣기" }).click()
   await traveler.waitForURL(/message-choice/, { timeout: 30000 })
   const note = await traveler
     .locator("ul > li button[aria-pressed]")
@@ -802,11 +800,11 @@ try {
 
   // 받는 사람이 뽑는다
   await drawButton.click({ force: true })
-  await receiver.getByText("뽑기 결과").waitFor({ timeout: 30000 })
+  await receiver.getByText("갚으면 돼요").waitFor({ timeout: 30000 })
   const receiverText = await receiver.locator("body").innerText()
   const drawn = [PRIZE, ...FIXED_PRIZES].find(
     (prize) =>
-      receiverText.lastIndexOf(prize) > receiverText.indexOf("뽑기 결과"),
+      receiverText.lastIndexOf(prize) > receiverText.indexOf("갚으면 돼요"),
   )
 
   // 자리가 없는 브라우저 — 뽑은 뒤
@@ -814,7 +812,7 @@ try {
   const shown = await outsider.locator("body").innerText()
   check(
     "뽑지 않은 사람도 뽑힌 약속의 결과를 본다",
-    Boolean(drawn) && shown.includes("뽑기 결과") && shown.includes(drawn),
+    Boolean(drawn) && shown.includes("갚으면 돼요") && shown.includes(drawn),
     drawn,
   )
   check(

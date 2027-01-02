@@ -32,6 +32,19 @@ export async function pickAddress(page, fieldText, query) {
   const firstResult = frame.locator(".link_post").first()
   await firstResult.waitFor({ timeout: 15000 })
   await firstResult.click()
+
+  // 여럿을 같이 돌리면 드물게 고른 것이 먹지 않고 창이 남는다(원인 모름). 숨기지 않고 알린 뒤 한 번 더 누른다.
+  // 창이 닫히면 그 안의 틀이 통째로 사라진다.
+  const closed = async () => {
+    for (let tries = 0; tries < 50 && !frame.isDetached(); tries += 1)
+      await page.waitForTimeout(100)
+    return frame.isDetached()
+  }
+  if (!(await closed())) {
+    console.log(`알림  주소 창이 안 닫혀 한 번 더 눌렀다 (${query})`)
+    await firstResult.click({ timeout: 5000 })
+    if (!(await closed())) throw new Error("주소를 골라도 창이 닫히지 않는다")
+  }
   await page.waitForTimeout(800)
 }
 
@@ -191,4 +204,34 @@ export function report() {
   } else {
     console.log("\n모두 통과")
   }
+}
+
+/**
+ * 320×600 화면에서 버튼과 그 위의 글 사이가 얼마나 남는지(px). 덮으면 음수다.
+ * `text` 를 주면 잠깐 그 글로 바꿔 재고 되돌린다.
+ */
+export async function roomAboveButton(page, buttonText, above, text) {
+  const size = page.viewportSize()
+  await page.setViewportSize({ width: 320, height: 600 })
+  await page.waitForTimeout(300)
+  const room = await page.evaluate(
+    ([buttonText, above, text]) => {
+      const button = [...document.querySelectorAll("button")].find(
+        (each) => each.textContent.trim() === buttonText,
+      )
+      const targets = [...document.querySelectorAll(above)]
+      const before = targets.map((each) => each.textContent)
+      if (text) for (const each of targets) each.textContent = text
+      const lowest = Math.max(
+        ...targets.map((each) => each.getBoundingClientRect().bottom),
+      )
+      const gap = button.getBoundingClientRect().top - lowest
+      if (text)
+        targets.forEach((each, index) => (each.textContent = before[index]))
+      return gap
+    },
+    [buttonText, above, text],
+  )
+  if (size) await page.setViewportSize(size)
+  return room
 }

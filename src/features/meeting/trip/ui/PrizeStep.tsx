@@ -1,26 +1,15 @@
 "use client"
 
-import { Plus, X } from "lucide-react"
-import Image from "next/image"
-import { useActionState, useRef, useState } from "react"
-import toast from "react-hot-toast"
+import { useActionState, useState, type KeyboardEvent } from "react"
 
-import { cn } from "@/shared/lib/cn"
-import { truncate } from "@/shared/lib/truncate"
-import { Button, pinnedToBottom } from "@/shared/ui/Button"
-import { Modal } from "@/shared/ui/Modal"
+import { CapsuleShape } from "@/shared/ui/CapsuleShape"
 import { SubmitButton } from "@/shared/ui/SubmitButton"
 
-import { PRIZE_MAX_LENGTH } from "../../gacha/gacha"
+import { housePrize, PRIZE_MAX_LENGTH } from "../../gacha/gacha"
+import { capsuleLook } from "../../gacha/ui/capsuleLook"
+import { useErrorToast } from "../../ui/useErrorToast"
 import type { TripStepResult } from "../trip"
 import { registerPrize } from "../tripActions"
-
-import {
-  GachaMachine,
-  mintLabelPosition,
-  mintLabelStyle,
-} from "../../gacha/ui/GachaMachine"
-import { useErrorToast } from "../../ui/useErrorToast"
 
 type PrizeStepProps = {
   meetingId: string
@@ -28,119 +17,106 @@ type PrizeStepProps = {
 
 const initialResult: TripStepResult = { error: null }
 
-/**
- * 가는 사람이 뽑기에 넣을 조건을 적고 등록한다.
- * 민트 캡슐의 이름표를 눌러 적고, 아래 버튼으로 등록해야 저장된다.
- */
+const HOUSE_CAPSULES = ["yellow", "orange"] as const
+
+/** 적는 칸과, 그 높이를 재는 안 보이는 글이 같은 모양이어야 줄바꿈이 맞는다. */
+const writingStyle =
+  "col-start-1 row-start-1 w-full whitespace-pre-wrap break-keep px-[16px] py-[14px] text-center font-display text-[22px] leading-[1.35] [overflow-wrap:anywhere]"
+
+/** 가는 사람이 민트 캡슐에 조건을 바로 적어 넣는다. 아래 버튼을 눌러야 저장된다. */
 export function PrizeStep({ meetingId }: PrizeStepProps) {
   const [result, formAction] = useActionState(registerPrize, initialResult)
   const [prize, setPrize] = useState("")
-  const [writing, setWriting] = useState(false)
-  const inputRef = useRef<HTMLInputElement>(null)
 
   useErrorToast(result)
 
-  function handleAdd() {
-    const value = inputRef.current?.value.trim() ?? ""
-    if (value === "") {
-      toast.error("조건을 적어 주세요!")
-      return
-    }
-    setPrize(value)
-    setWriting(false)
+  /**
+   * 한 줄짜리 글이라 줄을 바꾸지 않고 키보드만 닫는다. 넣은 조건은 못 바꾸므로 Enter 로 저장하지 않는다.
+   * 한글을 조합하는 중의 Enter 는 글자를 끝내는 것이다.
+   */
+  function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key !== "Enter" || event.nativeEvent.isComposing) return
+    event.preventDefault()
+    event.currentTarget.blur()
   }
 
   return (
-    <>
-      <div className="mt-[12px]">
-        <GachaMachine
-          mintSlot={
-            <button
-              type="button"
-              aria-label="뽑기에 넣을 조건 적기"
-              className={cn(
-                mintLabelPosition,
-                prize
-                  ? mintLabelStyle
-                  : "flex h-[42px] w-[114px] items-center justify-center gap-[6px] rounded-lg bg-mint01 text-sm font-bold text-capsule",
-              )}
-              onClick={() => setWriting(true)}
-            >
-              {prize ? (
-                truncate(prize, 8)
-              ) : (
-                <>
-                  <Plus size={20} aria-hidden />
-                  조건 추가
-                </>
-              )}
-            </button>
-          }
-        />
+    <form action={formAction} className="flex flex-1 flex-col">
+      <input type="hidden" name="meetingId" value={meetingId} />
+
+      <div className="relative mx-auto my-auto flex aspect-square w-[min(356px,100%,40dvh)] items-center justify-center">
+        <svg
+          aria-hidden
+          viewBox="0 0 200 200"
+          className="absolute inset-0 h-full w-full"
+        >
+          <CapsuleShape
+            x={100}
+            y={100}
+            r={100}
+            tilt={0}
+            {...capsuleLook.mint}
+          />
+        </svg>
+        <div className="relative w-[280px] max-w-[calc(100vw-56px)] shrink-0">
+          <label
+            htmlFor="prize"
+            className="mb-[8px] block text-center text-capsule"
+          >
+            캡슐에 넣을 조건
+          </label>
+          <div className="grid rounded-2xl border-2 border-capsule bg-white focus-within:ring-[3px] focus-within:ring-capsule/40">
+            <span aria-hidden className={`${writingStyle} invisible`}>
+              {prize || " "}
+            </span>
+            <textarea
+              id="prize"
+              name="prize"
+              rows={1}
+              value={prize}
+              maxLength={PRIZE_MAX_LENGTH}
+              placeholder="아이스크림 사 주기"
+              enterKeyHint="done"
+              onChange={(event) =>
+                setPrize(event.target.value.replace(/\s*\n\s*/g, " "))
+              }
+              onKeyDown={handleKeyDown}
+              className={`${writingStyle} resize-none overflow-hidden bg-transparent text-capsule outline-none placeholder:text-muted`}
+            />
+          </div>
+        </div>
       </div>
 
-      <form action={formAction}>
-        <input type="hidden" name="meetingId" value={meetingId} />
-        <input type="hidden" name="prize" value={prize} />
-        <SubmitButton
-          theme="blue"
-          className={pinnedToBottom}
-          disabled={prize === ""}
-        >
-          뽑기 등록하기
-        </SubmitButton>
-      </form>
-
-      {writing && (
-        <Modal
-          onClose={() => setWriting(false)}
-          backdropClassName="bg-ink/90"
-          className="flex max-w-[500px] flex-col items-center bg-transparent"
-        >
-          <div className="w-full text-end">
-            <button
-              type="button"
-              aria-label="닫기"
-              className="p-[8px] text-white"
-              onClick={() => setWriting(false)}
+      <div className="mb-[20px] mt-[12px]">
+        <p className="text-capsule">같이 들어가는 캡슐</p>
+        <ul className="mt-[6px] flex flex-wrap gap-x-[20px] gap-y-[6px]">
+          {HOUSE_CAPSULES.map((color) => (
+            <li
+              key={color}
+              className="flex items-center gap-[8px] font-bold text-capsule"
             >
-              <X size={28} aria-hidden />
-            </button>
-          </div>
-          <p className="mb-[42px] text-center text-lg font-bold tracking-[-0.04px] text-white">
-            받고 싶은 조건을 추가해 주세요.
-          </p>
-          <div className="relative h-[360px] w-[360px] max-w-full">
-            <Image
-              src="/gacha/capsule-input.svg"
-              width={360}
-              height={360}
-              alt=""
-              priority
-            />
-            <input
-              type="text"
-              ref={inputRef}
-              defaultValue={prize}
-              maxLength={PRIZE_MAX_LENGTH}
-              autoFocus
-              aria-label="뽑기에 넣을 조건"
-              onKeyDown={(event) => {
-                if (event.key === "Enter") handleAdd()
-              }}
-              className="absolute left-1/2 top-[37.1%] h-[83px] w-[226px] -translate-x-1/2 -translate-y-1/2 rounded-2xl border p-[20px] text-center text-2xl font-bold tracking-[-0.54px] text-mint01 outline-none"
-            />
-          </div>
-          <Button
-            type="button"
-            theme="mint"
-            className={pinnedToBottom}
-            onClick={handleAdd}
-          >
-            뽑기에 넣기
-          </Button>
-        </Modal>
-      )}
-    </>
+              <svg aria-hidden viewBox="0 0 200 200" className="w-[34px]">
+                <CapsuleShape
+                  x={100}
+                  y={100}
+                  r={100}
+                  tilt={color === "yellow" ? -14 : 12}
+                  {...capsuleLook[color]}
+                />
+              </svg>
+              {housePrize[color]}
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <SubmitButton
+        theme="capsule"
+        className="w-full shrink-0"
+        disabled={prize.trim() === ""}
+      >
+        캡슐에 넣기
+      </SubmitButton>
+    </form>
   )
 }

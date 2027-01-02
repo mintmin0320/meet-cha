@@ -16,6 +16,7 @@ import {
   pickAddress,
   readSaved,
   report,
+  roomAboveButton,
   stopped,
 } from "./helpers.mjs"
 
@@ -131,13 +132,29 @@ try {
     (request) => /gacha-create(\?|$)/.test(request.url()),
   )
   await traveler.waitForURL(/gacha-create$/, { timeout: 20000 })
-  await traveler.getByRole("button", { name: "뽑기에 넣을 조건 적기" }).click()
-  await traveler.getByLabel("뽑기에 넣을 조건", { exact: true }).fill(PRIZE)
-  await traveler.getByRole("button", { name: "뽑기에 넣기" }).click()
+  const prizeField = traveler.getByLabel("캡슐에 넣을 조건")
+  await prizeField.fill("가".repeat(30))
+  await prizeField.press("Enter")
+  await traveler.waitForTimeout(1000)
+  check(
+    "조건을 적다가 Enter 를 눌러도 저장되지 않는다 — 넣은 조건은 못 바꾼다",
+    /gacha-create$/.test(traveler.url()),
+  )
+  const prizeRoom = await roomAboveButton(
+    traveler,
+    "캡슐에 넣기",
+    "form ul, form textarea",
+  )
+  check(
+    "짧은 화면에서도 「캡슐에 넣기」가 가장 긴 조건과 나머지 캡슐을 덮지 않는다",
+    prizeRoom >= 0,
+    `사이 ${Math.round(prizeRoom)}px`,
+  )
+  await prizeField.fill(PRIZE)
   await checkPressedOnce(
     traveler,
-    traveler.getByRole("button", { name: "뽑기 등록하기" }),
-    "뽑기 등록하기",
+    traveler.getByRole("button", { name: "캡슐에 넣기" }),
+    "캡슐에 넣기",
   )
   await traveler.waitForURL(/message-choice/, { timeout: 30000 })
   const note = await traveler
@@ -311,11 +328,23 @@ try {
     drawButton.click({ force: true }),
     lateDrawButton.click({ force: true }),
   ])
-  await receiver.getByText("뽑기 결과").waitFor({ timeout: 40000 })
-  await latecomer.getByText("뽑기 결과").waitFor({ timeout: 40000 })
+  await receiver.getByText("갚으면 돼요").waitFor({ timeout: 40000 })
+  await latecomer.getByText("갚으면 돼요").waitFor({ timeout: 40000 })
   const resultText = await receiver.locator("body").innerText()
+  const resultRoom = await roomAboveButton(
+    receiver,
+    "영수증에 붙이기",
+    "[role=dialog] p",
+    "나".repeat(30),
+  )
+  check(
+    "짧은 화면에서도 「영수증에 붙이기」가 가장 긴 결과를 덮지 않는다",
+    resultRoom >= 0,
+    `사이 ${Math.round(resultRoom)}px`,
+  )
   const drawn = [PRIZE, ...FIXED_PRIZES].find(
-    (prize) => resultText.lastIndexOf(prize) > resultText.indexOf("뽑기 결과"),
+    (prize) =>
+      resultText.lastIndexOf(prize) > resultText.indexOf("갚으면 돼요"),
   )
   check("받는 사람이 뽑아 결과를 본다", Boolean(drawn), drawn)
   const seats = [
@@ -341,7 +370,7 @@ try {
   )
 
   await receiver.reload()
-  await receiver.getByText("뽑기 결과").waitFor({ timeout: 15000 })
+  await receiver.getByText("갚으면 돼요").waitFor({ timeout: 15000 })
   check(
     "받는 사람이 다시 열어도 결과가 바뀌지 않고 다시 뽑을 수 없다",
     Boolean(drawn) &&
