@@ -153,12 +153,13 @@ describe("받는 사람이 보는 것", () => {
     }
   })
 
-  it("고른 경로의 시간과 요금, 걸린 조건, 한마디를 본다", () => {
+  it("고른 경로의 고생과 한마디를 본다", () => {
     expect(tripDrawView(meetingWith(prized, "딱 기다려"), now)).toEqual({
       ready: true,
+      transports: ["subway"],
       durationMinutes: 90,
       fareWon: 3000,
-      prize: "밥 사기",
+      transferCount: 1,
       note: "딱 기다려",
       draw: null,
       live: "before",
@@ -168,6 +169,13 @@ describe("받는 사람이 보는 것", () => {
       staleMinutes: null,
       elapsedMinutes: null,
     })
+  })
+
+  it("걸린 조건은 뽑기 전에는 실리지 않는다", () => {
+    const sent = JSON.stringify(
+      tripDrawView(meetingWith(prized, "딱 기다려"), now),
+    )
+    expect(sent).not.toContain("밥 사기")
   })
 
   it("가는 사람이 도착하면 걸린 시간을 안다 — 도착하지 못하고 끝났으면 걸린 시간은 없다", () => {
@@ -245,7 +253,6 @@ describe("받는 사람이 보는 것", () => {
   it("가는 사람이 준비를 마치기 전에는 조건도 한마디도 보이지 않는다", () => {
     expect(tripDrawView(meetingWith(prized, null), now)).toMatchObject({
       ready: false,
-      prize: null,
       note: null,
     })
   })

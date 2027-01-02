@@ -5,11 +5,11 @@ import { fareAnalogy, timeAnalogy } from "./burdenAnalogy"
 describe("timeAnalogy", () => {
   it("구간 경계에서 빗대는 말이 바뀐다", () => {
     expect(timeAnalogy(0)).toContain("컵라면")
-    expect(timeAnalogy(59)).toBe("59분이면 간단한 유튜브 동영상을 볼 수 있는")
-    expect(timeAnalogy(60)).toContain("1시간이면 축구")
-    expect(timeAnalogy(120)).toContain("2시간이면 어벤져스")
-    expect(timeAnalogy(300)).toContain("5시간이면 하루 일하는")
-    expect(timeAnalogy(600)).toContain("10시간이면 거의 비행기")
+    expect(timeAnalogy(59)).toBe("간단한 유튜브 동영상을 볼 수 있는")
+    expect(timeAnalogy(60)).toContain("축구")
+    expect(timeAnalogy(120)).toContain("어벤져스")
+    expect(timeAnalogy(300)).toContain("하루 일하는")
+    expect(timeAnalogy(600)).toContain("거의 비행기")
   })
 })
 
@@ -26,7 +26,8 @@ describe("fareAnalogy", () => {
     expect(fareAnalogy(30000)).toContain("탕후루")
   })
 
-  it("금액은 천 단위로 끊어 적는다", () => {
-    expect(fareAnalogy(12500)).toMatch(/^12,500원이면/)
+  it("숫자를 되풀이하지 않는다 — 영수증의 다른 줄에 있다", () => {
+    expect(fareAnalogy(12500)).not.toMatch(/12,?500/)
+    expect(timeAnalogy(125)).not.toMatch(/125|2시간/)
   })
 })

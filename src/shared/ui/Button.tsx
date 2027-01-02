@@ -4,7 +4,7 @@ import { cn } from "@/shared/lib/cn"
 
 import { Spinner } from "./Spinner"
 
-type ButtonTheme = "blue" | "mint" | "gradient"
+type ButtonTheme = "blue" | "mint" | "yellow" | "lift"
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   theme: ButtonTheme
@@ -15,7 +15,9 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 const themeStyle: Record<ButtonTheme, string> = {
   blue: "bg-blue01 text-white",
   mint: "bg-mint01 text-capsule",
-  gradient: "bg-capsule-gradient text-capsule",
+  // 파란 바탕 위 — 주된 버튼은 노랑, 둘째 버튼은 옅은 파랑
+  yellow: "bg-yellow01 text-ink",
+  lift: "bg-lift text-white",
 }
 
 /** 버튼 한 개가 차지하는 모양. 링크를 버튼처럼 보이게 할 때도 같은 값을 쓴다. */

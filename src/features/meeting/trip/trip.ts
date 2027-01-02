@@ -104,15 +104,15 @@ export function tripStepPath(meetingId: string, step: TripStep): string {
 
 /**
  * 링크를 받은 사람의 화면에 실리는 것 **전부**다. 여기 없는 값은 받는 사람의 브라우저로 가지 않는다 —
- * 가는 사람의 출발 지점과 그 좌표, 당일에 출발한 자리, 고르지 않은 경로 후보가 그렇다.
+ * 가는 사람의 출발 지점과 그 좌표, 당일에 출발한 자리, 고르지 않은 경로 후보, 뽑기 전에 걸려 있는 조건이 그렇다.
  */
 export type TripDrawView = {
   /** 가는 사람이 링크를 보낼 준비를 마쳤는가 */
   ready: boolean
+  transports: Transport[]
   durationMinutes: number
   fareWon: number
-  /** 걸린 조건. 준비를 마치기 전에는 null */
-  prize: string | null
+  transferCount: number
   /** 가는 사람이 남긴 한마디. 준비를 마치기 전에는 null */
   note: string | null
   /** 이미 뽑았으면 그 결과 */
@@ -148,9 +148,10 @@ export function tripDrawView(meeting: Meeting, now: Date): TripDrawView | null {
 
   return {
     ready,
+    transports: route?.transports ?? [],
     durationMinutes: route?.durationMinutes ?? 0,
     fareWon: route?.fareWon ?? 0,
-    prize: ready ? (spot.gacha?.prize ?? null) : null,
+    transferCount: route?.transferCount ?? 0,
     note: ready ? trip.note : null,
     draw: draw ? { capsule: draw.capsule, prize: draw.prize } : null,
     live,

@@ -4,17 +4,19 @@ import { cn } from "@/shared/lib/cn"
 import { Button, pinnedToBottom } from "@/shared/ui/Button"
 import { Modal } from "@/shared/ui/Modal"
 
-import { capsuleCardTone, type CardTone } from "./capsuleCardTone"
+import type { CapsuleColor } from "../gacha"
+
+import { capsuleCardTone } from "./capsuleCardTone"
 
 type CapsuleCardModalProps = {
-  /** 캡슐 색을 주면 그 색 카드로, `plain` 이면 기본 파랑 카드로 뜬다. */
-  tone: CardTone
+  /** 뽑힌 캡슐의 색 */
+  tone: CapsuleColor
   heading: string
   text: string
   onClose: () => void
 }
 
-/** 한 줄짜리 내용을 크게 보여 주는 카드 — 뽑기 결과와 받은 한마디가 같은 틀을 쓴다. */
+/** 한 줄짜리 내용을 크게 보여 주는 카드. 뽑기 결과가 쓴다. */
 export function CapsuleCardModal({
   tone,
   heading,

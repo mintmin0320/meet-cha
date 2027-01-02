@@ -2,7 +2,6 @@
 
 import { useActionState } from "react"
 
-import { pinnedToBottom } from "@/shared/ui/Button"
 import { SubmitButton } from "@/shared/ui/SubmitButton"
 
 import type { TripStepResult } from "../../trip/trip"
@@ -24,7 +23,7 @@ export function DepartButton({ meetingId }: DepartButtonProps) {
   return (
     <form action={formAction}>
       <input type="hidden" name="meetingId" value={meetingId} />
-      <SubmitButton theme="mint" className={`${pinnedToBottom} bottom-[68px]`}>
+      <SubmitButton theme="lift" className="w-full">
         지금 출발해요
       </SubmitButton>
     </form>

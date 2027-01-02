@@ -84,9 +84,7 @@ try {
 
   // 받는 사람: 가는 사람이 준비를 마치기 전에 들어온다
   await receiver.goto(inviteUrl)
-  const waiting = receiver.getByRole("button", {
-    name: "친구가 뽑기를 준비하고 있어요",
-  })
+  const waiting = receiver.getByText("친구가 영수증을 마저 쓰고 있어요")
   await waiting.waitFor({ timeout: 15000 })
   check(
     "링크를 열면 문 없이 약속이 보이고, 여는 것만으로 자리가 생기지 않는다",
@@ -95,7 +93,13 @@ try {
   )
   check(
     "가는 사람이 준비를 마치기 전에는 뽑을 수 없다",
-    await waiting.isDisabled(),
+    (await receiver.getByRole("button", { name: "뽑아서 갚기" }).count()) === 0,
+  )
+
+  check(
+    "경로를 고르기 전에는 영수증에 0원이나 0회를 적지 않는다",
+    (await receiver.getByText("어떤 길로 올지 고르고 있어요").isVisible()) &&
+      !(await receiver.getByText("교통비").isVisible()),
   )
 
   // 다른 사람들 — 링크는 여러 명이 본다
@@ -105,11 +109,9 @@ try {
   check(
     "브라우저 셋이 친구 링크를 열어도 모두 약속을 본다 — 「자리가 다 찼어요」가 나오지 않는다",
     (await latecomer
-      .getByRole("button", { name: "친구가 뽑기를 준비하고 있어요" })
+      .getByText("친구가 영수증을 마저 쓰고 있어요")
       .isVisible()) &&
-      (await third
-        .getByRole("button", { name: "친구가 뽑기를 준비하고 있어요" })
-        .isVisible()) &&
+      (await third.getByText("친구가 영수증을 마저 쓰고 있어요").isVisible()) &&
       !(await third.getByText("자리가 다 찼어요").isVisible()),
   )
   await third.context().close()
@@ -124,8 +126,8 @@ try {
   await traveler.waitForURL(/route-result/, { timeout: 20000 })
   await checkPressedOnce(
     traveler,
-    traveler.getByRole("link", { name: "뽑기 만들기" }),
-    "뽑기 만들기",
+    traveler.getByRole("link", { name: "갚을 것 정하기" }),
+    "갚을 것 정하기",
     (request) => /gacha-create(\?|$)/.test(request.url()),
   )
   await traveler.waitForURL(/gacha-create$/, { timeout: 20000 })
@@ -145,13 +147,13 @@ try {
   await traveler.getByRole("button", { name: note }).click()
   await checkPressedOnce(
     traveler,
-    traveler.getByRole("button", { name: "메시지 선택" }),
-    "메시지 선택",
+    traveler.getByRole("button", { name: "영수증에 적기" }),
+    "영수증에 적기",
   )
   await traveler.waitForURL(/\/share$/, { timeout: 20000 })
   check(
     "가는 사람이 주소부터 공유 화면까지 막힘 없이 간다",
-    await traveler.getByText("모두 끝났어요").isVisible(),
+    await traveler.getByRole("heading", { name: "준비가 됐어요" }).isVisible(),
   )
 
   // 공유 창이 닫혔다고 알려 주지 않는 기기를 흉내 낸다
@@ -163,7 +165,9 @@ try {
       return new Promise(() => {})
     }
   })
-  const shareButton = traveler.getByRole("button", { name: "뽑기 공유하기" })
+  const shareButton = traveler.getByRole("button", {
+    name: "친구에게 영수증 보내기",
+  })
   const shareBox = await shareButton.boundingBox()
   const pressShare = () =>
     traveler.mouse.click(
@@ -180,7 +184,7 @@ try {
   const shareCalls = await traveler.evaluate(() => window.shareCalls)
   await traveler.waitForTimeout(3500)
   check(
-    "「뽑기 공유하기」를 누르면 기다리는 표시가 보이고 공유 창은 한 번만 부른다. 답이 없어도 버튼은 다시 풀린다",
+    "「친구에게 영수증 보내기」를 누르면 기다리는 표시가 보이고 공유 창은 한 번만 부른다. 답이 없어도 버튼은 다시 풀린다",
     shareWaiting && shareCalls === 1 && (await shareButton.isEnabled()),
     `표시: ${shareWaiting}, 부름: ${shareCalls}번`,
   )
@@ -279,20 +283,16 @@ try {
     (await latecomer.locator("[data-ongoing]").count()) === 0,
   )
 
-  // 받는 사람: 기다리던 화면이 저절로 열리고 한마디가 먼저 뜬다
-  const drawButton = receiver.getByRole("button", { name: "RANDOM!" })
+  // 받는 사람: 기다리던 화면이 저절로 열리고 영수증에 한마디가 적혀 있다
+  const drawButton = receiver.getByRole("button", { name: "뽑아서 갚기" })
   await receiver
     .getByText("친구가 남긴 한마디")
     .waitFor({ timeout: 20000 })
     .catch(() => {})
   check(
-    "기다리던 받는 사람에게 준비가 끝나면 한마디가 저절로 뜬다",
+    "기다리던 받는 사람에게 준비가 끝나면 영수증에 한마디가 저절로 적힌다",
     await receiver.getByText(note).isVisible(),
   )
-  await receiver.keyboard.press("Escape")
-  if (await receiver.getByText("친구가 남긴 한마디").isVisible()) {
-    await receiver.mouse.click(5, 5)
-  }
 
   // 가는 사람은 뽑는 화면에 들어가지 못한다
   const travelerAgain = await traveler.context().newPage()
@@ -305,12 +305,8 @@ try {
 
   // 받는 사람과 또 한 사람이 같이 누른다 — 뽑기는 먼저 누른 한 사람의 것이다
   await latecomer.goto(inviteUrl)
-  const lateDrawButton = latecomer.getByRole("button", { name: "RANDOM!" })
+  const lateDrawButton = latecomer.getByRole("button", { name: "뽑아서 갚기" })
   await lateDrawButton.waitFor({ timeout: 20000 })
-  await latecomer.keyboard.press("Escape")
-  if (await latecomer.getByText("친구가 남긴 한마디").isVisible()) {
-    await latecomer.mouse.click(5, 5)
-  }
   await Promise.all([
     drawButton.click({ force: true }),
     lateDrawButton.click({ force: true }),

@@ -1,26 +1,37 @@
 "use client"
 
-import { Mail } from "lucide-react"
 import { useState } from "react"
 
 import type { Coordinates } from "@/shared/location/coordinates"
-import { Button, pinnedToBottom } from "@/shared/ui/Button"
+import { Button } from "@/shared/ui/Button"
 
 import type { CapsuleColor } from "../../gacha/gacha"
 import { formatDistance, type LiveTripPhase } from "../../liveTrip/liveTrip"
 import { LiveTripMap } from "../../liveTrip/ui/LiveTripMap"
 
-import { BurdenAnalogy } from "./BurdenAnalogy"
+import type { Transport } from "../trip"
+
+import { BurdenTotal } from "./BurdenTotal"
+import { aboveCapsules, CapsulePile } from "./CapsuleRow"
 import { DrawForm } from "./DrawForm"
 import { CapsuleCardModal } from "../../gacha/ui/CapsuleCardModal"
-import { GachaMachine } from "../../gacha/ui/GachaMachine"
+import {
+  BurdenRows,
+  Receipt,
+  ReceiptDivider,
+  ReceiptNote,
+  ReceiptTitle,
+} from "./Receipt"
 
 type TripDrawRoomProps = {
   meetingId: string
+  /** 아직 경로를 고르지 않았으면 빈 목록 */
+  transports: Transport[]
   durationMinutes: number
   fareWon: number
-  /** 걸린 조건. 가는 사람이 아직 등록하지 않았으면 null */
-  prize: string | null
+  transferCount: number
+  /** 가는 사람이 영수증을 다 썼는가. 그 전에는 뽑을 수 없다 */
+  ready: boolean
   /** 가는 사람이 남긴 한마디 */
   note: string | null
   /** 이미 뽑았으면 그 결과 */
@@ -43,17 +54,17 @@ const liveNotice: Partial<Record<LiveTripPhase, string>> = {
   ended: "공유가 끝났어요",
 }
 
-type OpenCard = "note" | "result" | null
-
 /**
- * 링크를 받은 사람의 화면. 친구가 얼마나 멀리 오는지 보고, 남긴 한마디를 읽고, 뽑는다.
- * 들어오면 한마디가 먼저 뜨고, 뽑은 뒤 돌아오면 결과가 뜬다.
+ * 링크를 받은 사람의 화면. 친구의 고생 영수증을 보고, 거기 적힌 한마디를 읽고, 뽑는다.
+ * 뽑은 뒤 돌아오면 결과가 먼저 뜬다.
  */
 export function TripDrawRoom({
   meetingId,
+  transports,
   durationMinutes,
   fareWon,
-  prize,
+  transferCount,
+  ready,
   note,
   draw,
   live,
@@ -62,16 +73,15 @@ export function TripDrawRoom({
   travelerAt,
   staleMinutes,
 }: TripDrawRoomProps) {
-  const [openCard, setOpenCard] = useState<OpenCard>(
-    draw ? "result" : note ? "note" : null,
-  )
+  const [showsResult, setShowsResult] = useState(draw !== null)
+  const burden = { transports, durationMinutes, fareWon, transferCount }
 
   return (
-    <main className="h-full w-full bg-white pb-[96px] pt-[28px]">
+    <main className="flex min-h-dvh w-full flex-col overflow-hidden bg-blue01 pt-[clamp(20px,6dvh,48px)]">
       {liveNotice[live] && (
         <p
           role="status"
-          className="mx-[16px] mb-[16px] rounded-lg bg-blue02 px-[16px] py-[12px] text-center font-bold text-blue01"
+          className="mx-[20px] mb-[16px] rounded-lg bg-white px-[16px] py-[12px] text-center font-bold text-blue01"
         >
           {liveNotice[live]}
           {remainingMeters !== null && (
@@ -91,7 +101,7 @@ export function TripDrawRoom({
       )}
       {/* 받는 사람은 지도만 본다 — 자기 위치를 묻지 않는다. */}
       {live === "onTheWay" && spot && (
-        <div className="mx-[16px] mb-[16px]">
+        <div className="mx-[20px] mb-[16px]">
           <LiveTripMap
             traveler={travelerAt}
             spot={spot}
@@ -101,62 +111,75 @@ export function TripDrawRoom({
           />
         </div>
       )}
-      <BurdenAnalogy
-        whose="친구의"
-        durationMinutes={durationMinutes}
-        fareWon={fareWon}
-      />
-      <div className="mt-[12px]">
-        <GachaMachine prizeLabel={prize ?? undefined}>
-          {note && (
-            <button
-              type="button"
-              aria-label="친구가 남긴 한마디 보기"
-              className="absolute right-[8%] top-[2%] flex h-[44px] w-[44px] items-center justify-center rounded-full bg-yellow01"
-              onClick={() => setOpenCard("note")}
-            >
-              <Mail size={22} aria-hidden className="text-capsule" />
-            </button>
+      <div className="px-[20px]">
+        <Receipt fromSlot={!ready}>
+          <ReceiptTitle caption="친구가 나를 만나러 오는 값">
+            고생 영수증
+          </ReceiptTitle>
+          <ReceiptDivider />
+          {transports.length > 0 ? (
+            <BurdenRows burden={burden} />
+          ) : (
+            <p className="break-keep text-center text-muted">
+              어떤 길로 올지 고르고 있어요
+            </p>
           )}
-        </GachaMachine>
+          {ready && (
+            <>
+              <ReceiptDivider />
+              <BurdenTotal
+                durationMinutes={durationMinutes}
+                fareWon={fareWon}
+              />
+            </>
+          )}
+          {note && (
+            <>
+              <ReceiptDivider />
+              <ReceiptNote label="친구가 남긴 한마디">{note}</ReceiptNote>
+            </>
+          )}
+          {draw && (
+            <>
+              <ReceiptDivider />
+              <ReceiptNote label="갚을 것">{draw.prize}</ReceiptNote>
+            </>
+          )}
+        </Receipt>
       </div>
 
-      {draw ? (
-        <Button
-          type="button"
-          theme="blue"
-          className={pinnedToBottom}
-          onClick={() => setOpenCard("result")}
-        >
-          결과 다시 보기
-        </Button>
-      ) : prize ? (
-        <DrawForm meetingId={meetingId} />
+      {ready ? (
+        <CapsulePile>
+          {draw ? (
+            <Button
+              type="button"
+              theme="yellow"
+              className={aboveCapsules}
+              onClick={() => setShowsResult(true)}
+            >
+              결과 다시 보기
+            </Button>
+          ) : (
+            <DrawForm meetingId={meetingId} place="receipt" />
+          )}
+        </CapsulePile>
       ) : (
-        <Button
-          type="button"
-          theme="gradient"
-          className={pinnedToBottom}
-          disabled
-        >
-          친구가 뽑기를 준비하고 있어요
-        </Button>
+        <div role="status" className="px-[20px] py-[48px] text-center">
+          <p className="break-keep text-lg font-bold text-white">
+            친구가 영수증을 마저 쓰고 있어요
+          </p>
+          <p className="break-keep text-mist">
+            다 쓰면 이 화면에서 바로 열려요.
+          </p>
+        </div>
       )}
 
-      {openCard === "note" && note && (
-        <CapsuleCardModal
-          tone="plain"
-          heading="친구가 남긴 한마디"
-          text={note}
-          onClose={() => setOpenCard(null)}
-        />
-      )}
-      {openCard === "result" && draw && (
+      {showsResult && draw && (
         <CapsuleCardModal
           tone={draw.capsule}
           heading="뽑기 결과"
           text={draw.prize}
-          onClose={() => setOpenCard(null)}
+          onClose={() => setShowsResult(false)}
         />
       )}
     </main>
