@@ -126,16 +126,25 @@ async function checkComingBack(person, away, awayOffline) {
     stayedWhileHidden && (await leaves(away.page)),
   )
 
+  const keepsScreen = async (page) => {
+    await page.waitForTimeout(1500)
+    return (
+      isOnTheWay(page) &&
+      (await page.getByRole("button", { name: "공유 끄기" }).count()) === 1
+    )
+  }
   await person.context().setOffline(true)
   await awayOffline.comeBack()
-  await awayOffline.page.waitForTimeout(1500)
-  const keptOffline =
-    isOnTheWay(awayOffline.page) &&
-    (await awayOffline.page.getByRole("button", { name: "공유 끄기" }).count())
+  const keptOffline = await keepsScreen(awayOffline.page)
+  // 기기는 연결됐다고 하는데 통신은 안 된다 — 지하철, 로그인해야 하는 와이파이
+  await awayOffline.page.route("**/*", (route) => route.abort())
   await person.context().setOffline(false)
+  const keptUnreachable = await keepsScreen(awayOffline.page)
+  await awayOffline.page.unroute("**/*")
   check(
-    "인터넷이 끊긴 채 돌아오면 보던 화면이 그대로 있고, 이어지면 지금 화면이 뜬다",
-    keptOffline === 1 && (await leaves(awayOffline.page)),
+    "인터넷이 끊겼거나 연결만 되고 통신이 안 되는 채 돌아오면 보던 화면이 그대로 있고, 통하면 지금 화면이 뜬다",
+    keptOffline && keptUnreachable && (await leaves(awayOffline.page)),
+    `${keptOffline} · ${keptUnreachable}`,
   )
   await away.page.close()
   await awayOffline.page.close()
