@@ -2,6 +2,30 @@
 
 가는 사람의 수고를 받는 쪽이 재밌게 체감하는 약속 서비스. 멀리 가는 사람이 뽑기에 조건을 걸어 링크를 보내고, 받은 친구들이 그 부담을 보고 뽑는다.
 
+## 한눈에 보기
+
+<img src="docs/plan/01.png" alt="밋챠: 멀리 가는 고생을 영수증으로 보내고, 친구가 뽑기로 갚는 약속 서비스" width="100%">
+
+<img src="docs/plan/02.png" alt="약속이 잡히면 누군가는 늘 더 멀리서 와요" width="100%">
+
+<img src="docs/plan/03.png" alt="고생은 영수증으로, 보답은 캡슐로: 고생을 보내고, 친구가 뽑고, 만나서 갚아요" width="100%">
+
+<img src="docs/plan/04.png" alt="만들기: 가는 사람이 영수증을 보내요" width="100%">
+
+<img src="docs/plan/05.png" alt="받기: 친구는 링크만 열면 돼요" width="100%">
+
+<img src="docs/plan/06.png" alt="만나는 날: 오는 길을 같이 지켜봐요" width="100%">
+
+<img src="docs/plan/07.png" alt="화면은 세 가지 모습으로 말해요" width="100%">
+
+<img src="docs/plan/08.png" alt="꼭 필요한 일만 맡아요: 해 주는 일과 일부러 뺀 것" width="100%">
+
+[PDF 로 보기](docs/plan/meet-cha-plan.pdf) · [글로 된 소개](docs/intro.md) · [디자인 기준](docs/design.md)
+
+> 그림 속 화면은 새 디자인의 시안이다. 지금 서비스는 이 모습으로 바꾸는 중이다.
+
+기획서를 다시 뽑으려면 `docs/plan/plan.html` 을 고치고 `pnpm plan` 을 돌린다. PDF 와 쪽별 PNG 가 새로 나온다(크롬과 인터넷이 필요하다).
+
 ## 시작하기
 
 ```bash
