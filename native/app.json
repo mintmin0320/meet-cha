@@ -21,7 +21,15 @@
           "locationAlwaysPermission": "화면을 꺼도 친구에게 남은 거리를 보여 주는 데 씁니다. 도착하거나 공유를 끄면 더 읽지 않습니다."
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#2F4BE0",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200
+        }
+      ]
     ],
     "scheme": "meetcha"
   }
